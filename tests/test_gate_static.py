@@ -3,7 +3,8 @@
 The rules keep the parts apart that must stay apart: the decision logic opens
 no socket, only one module talks to the MCP SDK, nothing can reach out to the
 network, and modules that exist on some systems only are not needed to import
-the package.
+the package. The engine that runs a model is imported nowhere: a child process
+runs it, and only five modules may start a process at all.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ pytestmark = pytest.mark.skipif(
 
 GATE = Path(wdva.gate.__file__).resolve().parent
 SOURCES = sorted(GATE.rglob("*.py"))
+PACKAGE_SOURCES = sorted(GATE.parent.rglob("*.py"))
 
 SOCKET_MODULES = {"socket", "socketserver", "http"}
 SOCKET_USERS = {"link.py", "app/httpd.py"}
@@ -59,6 +61,34 @@ NETWORK_CLIENTS = {
     "aiohttp",
     "websockets",
     "websocket",
+}
+# The engine's binding and what it would bring, and the stack the core trains with.
+ENGINE_MODULES = {"llama_cpp", "numpy", "jinja2", "diskcache"}
+ML_MODULES = {"torch", "transformers", "peft", "safetensors", "tokenizers", "huggingface_hub"}
+BINDING = "llama_cpp"
+BINDING_NAMED_IN = {"reader_child.py", "enginesetup.py"}
+PROCESS_MODULES = {"subprocess", "multiprocessing"}
+# The PDF reader's child, the model's child, the engine's installer, the start-up check,
+# and the check of a computer, which asks macOS's own tool how much memory is free.
+PROCESS_STARTERS = {
+    "extract.py",
+    "reading.py",
+    "enginesetup.py",
+    "app/startcheck.py",
+    "check.py",
+}
+PROCESS_CALLS = {"system", "popen", "fork", "forkpty", "startfile"}
+PROCESS_CALL_STARTS = ("exec", "spawn", "posix_spawn")
+STANDARD_FOR_THE_CHILD = {
+    "__future__",
+    "collections.abc",
+    "contextlib",
+    "json",
+    "os",
+    "struct",
+    "sys",
+    "time",
+    "typing",
 }
 
 
@@ -128,6 +158,55 @@ def offenders(roots: set[str], allowed: set[str], *, top_level_only: bool = Fals
     return found
 
 
+def literals_of(source: str) -> Iterator[tuple[str, int]]:
+    """Every text a source holds as a value, with its line. Documentation is not a value.
+
+    A text that stands alone as a statement (a docstring, a note under an
+    assignment) is documentation; so is a comment, which is not parsed at all.
+    """
+    tree = ast.parse(source)
+    notes = {
+        id(node.value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+    }
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in notes:
+            yield node.value, node.lineno
+
+
+def uses_of_the_class(source: str) -> list[int]:
+    """The lines on which a source uses the binding's class ``Llama`` in any way."""
+    lines = []
+    for node in ast.walk(ast.parse(source)):
+        if (
+            (isinstance(node, ast.Name) and node.id == "Llama")
+            or (isinstance(node, ast.Attribute) and node.attr == "Llama")
+            or (isinstance(node, ast.alias) and "Llama" in (node.name.split(".")[-1], node.asname))
+        ):
+            lines.append(node.lineno)
+    lines += [line for text, line in literals_of(source) if text == "Llama"]
+    return sorted(lines)
+
+
+def process_calls_of(source: str) -> list[int]:
+    """The lines on which a source starts a program through the ``os`` module."""
+    return sorted(
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "os"
+        and (node.attr in PROCESS_CALLS or node.attr.startswith(PROCESS_CALL_STARTS))
+    )
+
+
+def own_imports(name: str) -> set[str]:
+    module = "wdva.gate." + name[:-3].replace("/", ".")
+    source = (GATE / name).read_text(encoding="utf-8")
+    return {imported for imported, _, _ in imports_of(source, module)}
+
+
 def test_the_scan_sees_every_way_of_importing() -> None:
     source = (
         "import socket, os.path\n"
@@ -165,11 +244,37 @@ def test_the_scan_sees_every_way_of_importing() -> None:
     assert not is_or_under("httpx", {"http"})
 
 
+def test_the_scan_sees_a_text_a_class_and_a_started_program() -> None:
+    source = (
+        '"""Says llama_cpp and Llama, as documentation may."""\n'
+        "import os\n"
+        "NAME = 'llama_cpp'\n"
+        '"""A note under a name may say llama_cpp too."""\n'
+        "def f(module, path):\n"
+        '    """So may this one: Llama."""\n'
+        "    from llama_cpp import Llama as Reader\n"
+        "    one = module.Llama(model_path=path)\n"
+        "    two = getattr(module, 'Llama')\n"
+        "    three = Llama\n"
+        "    os.execv(path, [path])\n"
+        "    os.posix_spawn(path, [path], {})\n"
+        "    os.system(f'{path} --now')\n"
+        "    return os.path.exists(path), module.exec_module, one, two, three\n"
+    )
+    assert [text for text, _ in literals_of(source) if "llama_cpp" in text] == ["llama_cpp"]
+    assert " --now" in [text for text, _ in literals_of(source)]
+    assert uses_of_the_class(source) == [7, 8, 9, 10]
+    assert process_calls_of(source) == [11, 12, 13]
+    assert uses_of_the_class('"""The class Llama."""\nLlamaForCausalLM = 1\n') == []
+
+
 def test_the_sources_are_all_there() -> None:
     names = {name_of(path) for path in SOURCES}
     assert {"core.py", "link.py", "mcp_server.py", "app/httpd.py", "app/service.py"} <= names
     assert {"app/main.py", "app/demo.py", "store.py", "ledger.py", "policy.py"} <= names
     assert {"hostconfig.py", "hostcheck.py", "hostwrite.py"} <= names
+    assert {"reader_child.py", "reading.py", "answer.py", "benchrule.py"} <= names
+    assert {"readers.py", "modelstore.py", "enginesetup.py"} <= names
 
 
 def test_only_the_link_and_the_interface_server_open_sockets() -> None:
@@ -223,15 +328,19 @@ def test_the_store_and_the_record_do_not_interpret_the_policy() -> None:
         ("wdva.gate.app",),
         ("wdva.gate.app.service", "wdva.gate.app.demo"),
         ("wdva.gate.link", "wdva.gate.hostconfig"),
+        ("wdva.gate.reading", "wdva.gate.answer", "wdva.gate.reader_child"),
+        ("wdva.gate.readers", "wdva.gate.modelstore", "wdva.gate.benchrule", "wdva.fetch"),
+        ("wdva.gate.enginesetup", "wdva.gate.hostconfig"),
     ],
 )
 def test_importing_the_package_loads_no_sdk_and_no_web_server(modules: tuple[str, ...]) -> None:
     code = (
         "import json, sys\n"
         f"import {', '.join(modules)}\n"
-        "heavy = ('mcp', 'pydantic', 'anyio', 'http.server', 'webbrowser', 'webview')\n"
+        "heavy = ('mcp', 'pydantic', 'anyio', 'http.server', 'webbrowser', 'webview',\n"
+        "         'llama_cpp', 'numpy', 'jinja2', 'diskcache', 'torch', 'transformers')\n"
         "print(json.dumps(sorted(n for n in sys.modules if n in heavy or "
-        "n.split('.')[0] in heavy[:3])))\n"
+        "n.split('.')[0] in heavy)))\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=False
@@ -252,3 +361,110 @@ def test_the_app_start_up_is_what_loads_the_web_server() -> None:
     )
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) is True
+
+
+# -- the engine that runs a model ---------------------------------------------------------------
+
+
+def test_importing_every_module_of_the_gate_loads_neither_the_engine_nor_numpy() -> None:
+    modules = ["wdva.gate." + name_of(path)[:-3].replace("/", ".") for path in SOURCES]
+    modules = [module[:-9] if module.endswith(".__init__") else module for module in modules]
+    assert {"wdva.gate.app.main", "wdva.gate.reader_child", "wdva.gate.cli"} <= set(modules)
+    heavy = sorted(ENGINE_MODULES | ML_MODULES)
+    code = (
+        "import importlib, json, sys\n"
+        "missing = {}\n"
+        f"for name in {modules!r}:\n"
+        "    try:\n"
+        "        importlib.import_module(name)\n"
+        "    except ImportError as error:\n"
+        "        missing[name] = (error.name or '').split('.')[0]\n"
+        f"loaded = sorted(n for n in sys.modules if n.split('.')[0] in {heavy!r})\n"
+        "print(json.dumps([loaded, missing]))\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=False
+    )
+    assert done.returncode == 0, done.stderr
+    loaded, missing = json.loads(done.stdout)
+    assert loaded == []
+    # Only the module that talks to the MCP SDK may need something that is not installed.
+    assert set(missing) <= {"wdva.gate.mcp_server"}
+    assert set(missing.values()) <= SDK_MODULES
+
+
+def test_nothing_imports_the_engine_or_the_ml_stack() -> None:
+    """Not even the child: it runs the binding's two files from the bytes it has hashed."""
+    assert offenders(ENGINE_MODULES | ML_MODULES, set()) == []
+
+
+def test_the_binding_is_named_by_the_child_and_by_its_installer_only() -> None:
+    holders = {
+        name_of(path)
+        for path in SOURCES
+        if any(BINDING in text for text, _ in literals_of(path.read_text(encoding="utf-8")))
+    }
+    assert holders == BINDING_NAMED_IN
+
+
+def test_no_chat_function_and_the_bindings_class_nowhere() -> None:
+    """The app builds a prompt itself, as pieces: no template of a model file is ever run."""
+    for path in SOURCES:
+        source = path.read_text(encoding="utf-8")
+        assert "create_chat_completion" not in source, name_of(path)
+        assert "from_pretrained" not in source, name_of(path)
+    assert PACKAGE_SOURCES
+    assert set(SOURCES) < set(PACKAGE_SOURCES)
+    used = {
+        path.relative_to(GATE.parent).as_posix(): lines
+        for path in PACKAGE_SOURCES
+        if (lines := uses_of_the_class(path.read_text(encoding="utf-8")))
+    }
+    assert used == {}
+
+
+def test_only_five_modules_start_a_process() -> None:
+    assert offenders(PROCESS_MODULES, PROCESS_STARTERS) == []
+    # And each of them does, so the rule above is about something.
+    for name in PROCESS_STARTERS:
+        if (GATE / name).is_file():
+            assert "subprocess" in own_imports(name), name
+    started = {
+        name_of(path): lines
+        for path in SOURCES
+        if (lines := process_calls_of(path.read_text(encoding="utf-8")))
+    }
+    assert started == {}
+
+
+def test_the_decision_logic_starts_no_process_and_does_not_know_the_reader() -> None:
+    forbidden = PROCESS_MODULES | {
+        "wdva.gate.reading",
+        "wdva.gate.reader_child",
+        "wdva.gate.enginesetup",
+        "wdva.fetch",
+    }
+    assert [name for name in own_imports("core.py") if is_or_under(name, forbidden)] == []
+
+
+def test_the_child_imports_nothing_of_the_package() -> None:
+    """It never holds a key, and no code that handles one is loaded into it."""
+    source = (GATE / "reader_child.py").read_text(encoding="utf-8")
+    found = list(imports_of(source, "wdva.gate.reader_child"))
+    assert [name for name, _, _ in found if is_or_under(name, {"wdva"})] == []
+    # Before it has limited itself it has loaded nothing but these.
+    top = {name for name, in_function, _ in found if not in_function}
+    assert [name for name in top if not is_or_under(name, STANDARD_FOR_THE_CHILD)] == []
+
+
+def test_the_answer_module_and_the_rule_are_pure() -> None:
+    """No model, no process, no file: texts in, a verdict out."""
+    standard = {"__future__", "re", "math", "unicodedata", "dataclasses", "typing"}
+    standard |= {"collections.abc"}
+    own = {"wdva.gate.textproc", "wdva.gate.benchrule"}
+    packages = {"wdva", "wdva.gate"}
+    answer = own_imports("answer.py")
+    assert [n for n in answer if not is_or_under(n, standard | own) and n not in packages] == []
+    assert any(is_or_under(name, own) for name in answer)
+    rule = own_imports("benchrule.py")
+    assert [name for name in rule if not is_or_under(name, standard)] == []
