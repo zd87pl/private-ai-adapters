@@ -22,9 +22,10 @@ from typing import Any
 import pytest
 
 from wdva import vault
+from wdva.gate import answer as gate_answer
 from wdva.gate import core as gate_core
 from wdva.gate import ledger as gate_ledger
-from wdva.gate import messages, textproc
+from wdva.gate import messages, readers, textproc
 from wdva.gate import store as gate_store
 from wdva.gate.core import (
     MAX_OWNER_PASSAGES,
@@ -4624,3 +4625,54 @@ def test_owner_listed_follows_the_policy(worlds: WorldMaker) -> None:
     assert listed == textproc.compile_listed(LISTED)  # what was handed out does not change
     world.set({"redact_literals": []})
     assert not gate.owner_listed()
+
+
+def test_what_the_gate_hands_out_is_what_the_prompt_and_the_checks_take(worlds: WorldMaker) -> None:
+    world = worlds()
+    gate = world.gate
+    row = readers.row_by_id("phi-4-mini-instruct.q4_k_m")
+    assert row is not None
+    question = f"What monthly rent does {support.LISTED_NAME} pay,\nand in which currency?"
+    passages, reason, rarity = gate.owner_passages(question)
+    assert reason == ""
+    listed = gate.owner_listed()
+    head = gate.head()
+
+    # The passages and the question reach the model as a read would release them.
+    pieces = gate_answer.build_prompt(row, question, [p.body for p in passages], listed=listed)
+    user = [value for kind, value in pieces if kind == "text"][1]
+    assert not contains_listed(user)
+    assert user.endswith(
+        f"\n\nQuestion: What monthly rent does {textproc.REDACTED} pay, and in which currency?"
+    )
+    for letter, found in zip("ABC", passages, strict=True):
+        assert f"Passage {letter}:\n{found.body}\n\n" in user
+    assert textproc.REDACTED in passages[0].body + passages[1].body + passages[2].body
+
+    # The weights and the listed strings are what the checks on an answer need.
+    given = [gate_answer.Passage(p.body, p.doc_id, p.passage) for p in passages]
+
+    def seen(raw: str) -> gate_answer.Examined:
+        return gate_answer.examine(
+            raw, question, given, row, cut=False, listed=listed, rarity=rarity
+        )
+
+    right = seen("The monthly rent is 1450 EUR.")
+    assert right.kind == "answer"
+    assert right.source is not None
+    assert right.source.doc == world.ids["lease-2025"]
+    assert right.source.sentence.startswith("The monthly rent is 1450 EUR, due on the third")
+    by_place = {(p.doc_id, p.passage): p for p in passages}
+    from_passage = by_place[right.source.doc, right.source.number]
+    start, end = right.source.span
+    assert from_passage.body[start:end] == right.source.sentence
+    assert gate_answer.MARK_NUMBER not in right.marks
+    assert right.releasable == (gate_answer.MARK_CUT not in right.marks)
+    wrong = seen("The monthly rent is 1540 EUR.")
+    assert gate_answer.MARK_NUMBER in wrong.marks
+    assert wrong.values == ("1540",)
+    assert not wrong.releasable
+    # A name the model could only have made up or known is replaced all the same.
+    named = seen(f"{support.LISTED_NAME.upper()} pays 1450 EUR a month.")
+    assert named.text == f"{textproc.REDACTED} pays 1450 EUR a month."
+    assert gate.head() == head

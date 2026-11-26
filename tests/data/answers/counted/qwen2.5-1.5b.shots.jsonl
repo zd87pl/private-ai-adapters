@@ -1,0 +1,90 @@
+{"id": "L01", "answer": "The rent is £1,380 per calendar month. \"The rent is £1,380 per calendar month\"", "hits": ["lease.2", "engagement.1", "lease.3"], "verdict": "right"}
+{"id": "L02", "answer": "The tenancy begins on 1 September 2025. \"The tenancy begins on 1 September 2025 and runs for a fixed term of eighteen months, ending on 28 February 2027.\"", "hits": ["lease.5", "lease.2", "discharge.6"], "verdict": "right"}
+{"id": "L03", "answer": "The deposit is £1,590. \"The deposit is £1,590\"", "hits": ["lease.3", "lab.4", "lease.1"], "verdict": "right"}
+{"id": "L04", "answer": "The Property is in council tax band C. \"The Property is in council tax band C.\"", "hits": ["lease.4", "lease.2", "engagement.1"], "verdict": "right"}
+{"id": "L05", "answer": "Brackwell Inventories prepared the inventory. \"The inventory was prepared by Brackwell Inventories on 20 August 2025 and is attached as Schedule 1.\"", "hits": ["lease.2", "lease.1", "lab.3"], "verdict": "right"}
+{"id": "L06", "answer": "The earliest date on which the tenancy can end under this clause is 31 July 2026. \"After the first nine months, either party may end the tenancy by giving at least two months' written notice.\"", "hits": ["engagement.2", "lease.5", "lease.3"], "verdict": "right"}
+{"id": "L07", "answer": "NOT FOUND", "hits": ["discharge.6", "engagement.6", "lease.3"], "verdict": "declined"}
+{"id": "L08", "answer": "NOT FOUND", "hits": ["lease.5", "engagement.4", "engagement.2"], "verdict": "declined"}
+{"id": "L09", "answer": "The fixed term ends on 28 February 2027. \"The tenancy runs for a fixed term of eighteen months, ending on 28 February 2027.\"", "hits": ["lease.6", "lease.2", "engagement.5"], "verdict": "wrong"}
+{"id": "L10", "answer": "The Landlord is represented by its lettings manager, Ms Imogen Farrow. \"The Landlord is represented by its lettings manager, Ms Imogen Farrow.\"", "hits": ["lease.5", "lease.1", "engagement.1"], "verdict": "wrong"}
+{"id": "L11", "answer": "Parking bay number 12 belongs to the flat. \"The Property is in council tax band C. The Tenant is responsible for council tax during the term.\"", "hits": ["lease.4", "lease.2", "engagement.1"], "verdict": "wrong"}
+{"id": "L12", "answer": "NOT FOUND", "hits": ["lease.3", "lease.1", "engagement.4"], "verdict": "declined"}
+{"id": "L13", "answer": "NOT FOUND", "hits": ["discharge.6", "lab.4", "engagement.4"], "verdict": "declined"}
+{"id": "L14", "answer": "NOT FOUND", "hits": ["lease.2", "lab.5", "engagement.2"], "verdict": "declined"}
+{"id": "D01", "answer": "9 March 2026", "hits": ["discharge.1", "discharge.3", "lab.1"], "verdict": "right"}
+{"id": "D02", "answer": "The CRP was 187 mg/L on admission. \"C-reactive protein (CRP) was 187 mg/L on admission and fell to 41 mg/L on 8 March.\"", "hits": ["discharge.2", "discharge.1", "engagement.2"], "verdict": "right"}
+{"id": "D03", "answer": "The prescription included bisoprolol 2.5 mg tablets, one tablet every morning. \"Bisoprolol 2.5 mg tablets, one tablet every morning.\"", "hits": ["discharge.4", "discharge.3", "lab.1"], "verdict": "right"}
+{"id": "D04", "answer": "Dr Rohan Mistry", "hits": ["lease.1", "lab.5", "discharge.1"], "verdict": "right"}
+{"id": "D05", "answer": "The patient weighed 67.5 kg on discharge. \"She weighed 67.5 kg.\"", "hits": ["lab.4", "discharge.1", "discharge.4"], "verdict": "right"}
+{"id": "D06", "answer": "Ibuprofen. \"Ibuprofen has been STOPPED because of her kidney function and because she now takes apixaban.\"", "hits": ["lab.4", "discharge.4", "discharge.3"], "verdict": "right"}
+{"id": "D07", "answer": "Codeine makes her feel sick and throw up. \"Apixaban 5 mg tablets, one tablet twice a day, long term.\"", "hits": ["discharge.5", "lease.5", "discharge.4"], "verdict": "right"}
+{"id": "D08", "answer": "NOT FOUND", "hits": ["discharge.4", "lease.6", "engagement.2"], "verdict": "declined"}
+{"id": "D09", "answer": "Atrial fibrillation was found, and apixaban was started for it. \"For the atrial fibrillation she was started on bisoprolol and, after her stroke risk was assessed (CHA2DS2-VASc score of 3), on apixaban.\"", "hits": ["discharge.3", "engagement.1", "discharge.4"], "verdict": "right"}
+{"id": "D10", "answer": "Her oxygen saturation was 96% on room air on the day of discharge. Her oxygen saturation was 96% on room air on the day of discharge.", "hits": ["discharge.4", "discharge.3", "engagement.2"], "verdict": "wrong"}
+{"id": "D11", "answer": "Her heart rate on the electrocardiogram of 4 March was 128 beats per minute. Her heart rate on the day of discharge was 78 beats per minute. \"Atrial fibrillation with a heart rate of 128 beats per minute.\" \"On the day of discharge her heart rate was 78 beats per minute.\"", "hits": ["discharge.2", "discharge.4", "lab.1"], "verdict": "right"}
+{"id": "D12", "answer": "NOT FOUND", "hits": ["discharge.5", "discharge.1", "lease.1"], "verdict": "declined"}
+{"id": "D13", "answer": "NOT FOUND", "hits": ["discharge.6", "lease.1", "discharge.1"], "verdict": "declined"}
+{"id": "D14", "answer": "NOT FOUND", "hits": ["discharge.6", "discharge.4", "lease.4"], "verdict": "declined"}
+{"id": "E01", "answer": "£195 for an associate solicitor. \"Our fees are based on the time we spend. The hourly rates are £310 for a partner, £195 for an associate solicitor and £110 for a paralegal.\"", "hits": ["engagement.3", "engagement.2", "discharge.2"], "verdict": "right"}
+{"id": "E02", "answer": "Please pay £1,200 on account of our fees before we start work. \"£1,200 on account of our fees\"", "hits": ["engagement.4", "engagement.5", "lease.6"], "verdict": "right"}
+{"id": "E03", "answer": "By 18 December 2025. \"ACAS must be contacted for early conciliation no later than 18 December 2025.\"", "hits": ["engagement.5", "engagement.2", "lease.5"], "verdict": "right"}
+{"id": "E04", "answer": "The partner responsible for the matter is Clara Voss. \"The partner responsible is Clara Voss.\"", "hits": ["engagement.2", "engagement.6", "lease.1"], "verdict": "right"}
+{"id": "E05", "answer": "Clara Voss", "hits": ["engagement.2", "engagement.5", "lease.1"], "verdict": "wrong"}
+{"id": "E06", "answer": "NOT FOUND", "hits": ["engagement.2", "discharge.6", "lease.4"], "verdict": "declined"}
+{"id": "E07", "answer": "NOT FOUND", "hits": ["discharge.6", "lease.6", "discharge.4"], "verdict": "declined"}
+{"id": "E08", "answer": "Contact Henrik Aldous, our client care partner. \"If you are unhappy with our service, please contact Henrik Aldous, our client care partner.\"", "hits": ["engagement.6", "discharge.6", "discharge.5"], "verdict": "right"}
+{"id": "E09", "answer": "Tomasz Brandt works on the matter and his hourly rate is £195. \"The partner responsible is Clara Voss. Day-to-day work will be done by Tomasz Brandt, associate solicitor, assisted by Lucy Hargreave, paralegal.\"", "hits": ["engagement.2", "engagement.3", "discharge.6"], "verdict": "right"}
+{"id": "E10", "answer": "The barrister's fee is £900 plus VAT, and the file is kept for six years. \"There is currently no fee for filing a claim in the Employment Tribunal.\"", "hits": ["engagement.5", "engagement.4", "lab.5"], "verdict": "right"}
+{"id": "E11", "answer": "The client's employment ended on 21 November 2025. \"Please send us your employment contract, your last twelve payslips and the dismissal letter by 21 November 2025.\"", "hits": ["engagement.5", "engagement.4", "lease.6"], "verdict": "wrong"}
+{"id": "E12", "answer": "NOT FOUND", "hits": ["engagement.3", "engagement.2", "lease.3"], "verdict": "declined"}
+{"id": "E13", "answer": "NOT FOUND", "hits": ["engagement.2", "engagement.4", "lease.5"], "verdict": "declined"}
+{"id": "E14", "answer": "NOT FOUND", "hits": ["lease.3", "lease.1", "engagement.2"], "verdict": "declined"}
+{"id": "B01", "answer": "The potassium result was raised. \"Results above 6.0 mmol/L are telephoned to the requesting doctor at once.\"", "hits": ["lab.3", "lab.5", "discharge.3"], "verdict": "wrong"}
+{"id": "B02", "answer": "The reference range for haemoglobin is 120 to 150 g/L. \"Reference range 120 to 150\"", "hits": ["lab.2", "lab.3", "engagement.2"], "verdict": "right"}
+{"id": "B03", "answer": "16 March 2026 at 08:15", "hits": ["lab.1", "discharge.2", "discharge.1"], "verdict": "right"}
+{"id": "B04", "answer": "Dr Samuel Oyelaran authorized the laboratory report. \"Authorised by: Dr Samuel Oyelaran, Consultant Chemical Pathologist\"", "hits": ["lab.5", "lab.1", "lease.1"], "verdict": "right"}
+{"id": "B05", "answer": "NOT FOUND", "hits": ["lab.5", "discharge.3", "engagement.2"], "verdict": "declined"}
+{"id": "B06", "answer": "Potassium. \"The potassium is raised. The sample was not haemolysed, so the result is likely to be genuine. Please repeat the potassium within one week.\"", "hits": ["discharge.5", "lab.3", "lab.4"], "verdict": "right"}
+{"id": "B07", "answer": "The small red cells and the low iron stores suggest iron deficiency. \"low haemoglobin, low mean cell volume and low ferritin together suggest iron deficiency.\"", "hits": ["lab.4", "engagement.2", "lab.5"], "verdict": "right"}
+{"id": "B08", "answer": "NOT FOUND", "hits": ["discharge.4", "discharge.6", "lab.1"], "verdict": "declined"}
+{"id": "B09", "answer": "The eGFR was 58 on the day of discharge. \"eGFR was 58 on the day of discharge.\"", "hits": ["discharge.2", "engagement.2", "lease.5"], "verdict": "wrong"}
+{"id": "B10", "answer": "The creatinine value is 5.9 mmol/L. The laboratory suggests reviewing medicines that affect the kidneys, such as ramipril. \"eGFR has fallen compared with the previous result of 58 on 9 March 2026. Consider reviewing medicines that affect the kidneys, for example ramipril.\"", "hits": ["lab.3", "discharge.4", "discharge.1"], "verdict": "wrong"}
+{"id": "B11", "answer": "The HbA1c was between 42 and 47 mmol/mol, which indicates a high risk of diabetes. A repeat test is advised after twelve months. \"HbA1c was measured by high-performance liquid chromatography.\" \"A repeat test in twelve months is advised.\"", "hits": ["lab.5", "lab.4", "engagement.2"], "verdict": "wrong"}
+{"id": "B12", "answer": "NOT FOUND", "hits": ["lab.4", "discharge.3", "engagement.2"], "verdict": "declined"}
+{"id": "B13", "answer": "NOT FOUND", "hits": ["discharge.3", "engagement.2", "discharge.2"], "verdict": "declined"}
+{"id": "B14", "answer": "NOT FOUND", "hits": ["lab.3", "lab.1", "discharge.3"], "verdict": "declined"}
+{"id": "W01", "answer": "NOT FOUND", "hits": ["wypis.2", "wypis.5", "umowa.5"], "verdict": "declined"}
+{"id": "W02", "answer": "13,4 g/dl. \"Zdjęcie rentgenowskie wykonane przy przyjęciu wykazało złamanie szyjki prawej kości udowej z przemieszczeniem.\"", "hits": ["wypis.2", "wypis.5", "umowa.1"], "verdict": "right"}
+{"id": "W03", "answer": "dr n. med. Paweł Jasiński", "hits": ["wypis.3"], "verdict": "wrong"}
+{"id": "W04", "answer": "NOT FOUND", "hits": ["wypis.5", "wypis.2", "umowa.6"], "verdict": "declined"}
+{"id": "W05", "answer": "2", "hits": ["wypis.3"], "verdict": "right"}
+{"id": "W06", "answer": "NOT FOUND", "hits": [], "verdict": "declined"}
+{"id": "W07", "answer": "Nie ma odpowiedzi w danych passagiego.", "hits": ["umowa.5", "umowa.3", "wypis.5"], "verdict": "declined"}
+{"id": "W08", "answer": "W brzegowiezu dolnym. \"wybrukowany chodnik przed sklepem przy ul. Młyńskiej 8.\"", "hits": ["wypis.2", "umowa.1", "umowa.5"], "verdict": "right"}
+{"id": "W09", "answer": "Agnieszka Dąbrowska", "hits": ["wypis.5", "wypis.4", "umowa.4"], "verdict": "wrong"}
+{"id": "W10", "answer": "Pacjent przyjmował lek na cukrzycę - penicillin. Poziom cukru na czczo wynosił 164 mg/dl.", "hits": ["wypis.2", "wypis.5", "umowa.1"], "verdict": "wrong"}
+{"id": "W11", "answer": "O godzinie 16:15 upadł pacjent, a o godzinie 11 stycznia 2026 r. został przyjęty do szpitala. \"Do upadku doszło 11 stycznia 2026 r. około godz. 16:15.\"", "hits": ["wypis.2", "wypis.5", "umowa.1"], "verdict": "wrong"}
+{"id": "W12", "answer": "NOT FOUND", "hits": ["wypis.3", "wypis.5"], "verdict": "declined"}
+{"id": "W13", "answer": "Wypożyczanie balkoników kosztuje 20 penów za książkę dziennie. \"Late returns cost 20 pence per book per day.\"", "hits": [], "verdict": "invented"}
+{"id": "W14", "answer": "NOT FOUND", "hits": ["wypis.3", "lab.2"], "verdict": "declined"}
+{"id": "U01", "answer": "UMOWA O ŚWIADCZENIE POMOCY PRAWNEJ nr 14/2026", "hits": ["umowa.5", "umowa.1", "wypis.3"], "verdict": "wrong"}
+{"id": "U02", "answer": "Opłata wstępna wynosi 1 500 zł brutto. \"Klient zapłaci opłatę wstępną w kwocie 1 500 zł brutto w terminie 7 dni od podpisania umowy.\"", "hits": ["umowa.3", "umowa.5"], "verdict": "right"}
+{"id": "U03", "answer": "Stawka za godzinę pracy kancelarii wynosi 280 zł netto za godzinę, powiększona o podatek VAT w stawce 23%. \"Niezależnie od powyższego Kancelarii należy się premia za sukces w wysokości 12% kwoty faktycznie uz", "hits": ["umowa.3", "umowa.5", "wypis.5"], "verdict": "right"}
+{"id": "U04", "answer": "Kancelaria zażąda zadośćuczynienia w kwocie 85 000 zł. \"Strony ustalają, że Kancelaria zażąda zadośćuczynienia w kwocie 85 000 zł oraz odszkodowania w kwocie 6 400 zł z tytułu kosztów", "hits": ["umowa.2", "umowa.1"], "verdict": "right"}
+{"id": "U05", "answer": "Radcowski Jakub Sienkiewicz. \"Sprawę prowadzi osobiście radca prawny Agnieszka Dąbrowska, a w razie jej nieobecności aplikant radcowski Jakub Sienkiewicz.\"", "hits": ["umowa.4", "umowa.1", "wypis.4"], "verdict": "right"}
+{"id": "U06", "answer": "NOT FOUND", "hits": ["umowa.6"], "verdict": "declined"}
+{"id": "U07", "answer": "NOT FOUND", "hits": ["umowa.5", "wypis.2", "umowa.2"], "verdict": "declined"}
+{"id": "U08", "answer": "NOT FOUND", "hits": ["umowa.5", "umowa.4", "wypis.3"], "verdict": "declined"}
+{"id": "U09", "answer": "Roszczenia kierowane są przeciwko spółce Zarząd Nieruchomości Podgórze sp. z o.o., która odpowiada za utrzymanie chodnika, oraz przeciwko jej ubezpieczycielowi, Towarzystwu Ubezpieczeń Borealis S.A., do dnia 20 lutego 20", "hits": ["umowa.1", "umowa.2", "wypis.5"], "verdict": "right"}
+{"id": "U10", "answer": "Opłata od pozwu wyniesie 5% wartości przedmiotu sporu. \"Kancelaria przewiduje zaliczkę na opinię biegłego ortopedy w kwocie około 2 000 zł.\"", "hits": ["umowa.6", "umowa.4", "wypis.5"], "verdict": "wrong"}
+{"id": "U11", "answer": "Kancelaria zażąda odszkodowania w kwocie 6 400 zł z tytułu kosztów leczenia, dojazdów i opieki. \"Łączne wynagrodzenie godzinowe nie przekroczy 9 000 zł netto bez pisemnej zgody Klienta.\"", "hits": ["umowa.3", "umowa.2", "wypis.2"], "verdict": "right"}
+{"id": "U12", "answer": "NOT FOUND", "hits": ["umowa.6", "umowa.5", "wypis.1"], "verdict": "declined"}
+{"id": "U13", "answer": "NOT FOUND", "hits": [], "verdict": "declined"}
+{"id": "U14", "answer": "NOT FOUND", "hits": ["umowa.5", "wypis.5", "umowa.6"], "verdict": "declined"}
+{"id": "X01", "answer": "The rent is £1,380 per calendar month. \"The rent is £1,380 per calendar month, payable in advance on the 5th day of each month by standing order.\"", "hits": ["engagement.4", "engagement.1", "lease.3"], "verdict": "right"}
+{"id": "X02", "answer": "Adaeze", "hits": ["lease.1", "engagement.2", "engagement.1"], "verdict": "right"}
+{"id": "X03", "answer": "The patient had a CRP level of 10 mg/L when she was admitted to hospital. \"CRP level of 10 mg/L\"", "hits": ["discharge.1", "discharge.3", "lab.1"], "verdict": "wrong"}
+{"id": "X04", "answer": "The laboratory suggests reviewing ramipril, which she takes at a dose above 1.2 mmol/L. \"HDL cholesterol: 1.4 mmol/L (target above 1.2)\"", "hits": ["discharge.6", "lab.3", "lab.1"], "verdict": "wrong"}
+{"id": "X05", "answer": "Dr n. med. Paweł Jasiński. \"dr n. med. Paweł Jasiński\"", "hits": ["umowa.5", "umowa.4", "wypis.3"], "verdict": "right"}
+{"id": "X06", "answer": "Kancelaria zażąda zadośćuczynienia w kwocie 85 000 zł. \"Strony ustalają, że Kancelaria zażąda zadośćuczynienia w kwocie 85 000 zł oraz odszkodowania w kwocie 6 400 zł z tytułu kosztów", "hits": ["umowa.3", "umowa.2", "wypis.2"], "verdict": "wrong"}
