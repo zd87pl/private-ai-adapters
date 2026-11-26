@@ -6,6 +6,7 @@ import ast
 import contextlib
 import copy
 import hashlib
+import math
 import random
 import re
 import sys
@@ -26,11 +27,14 @@ from wdva.gate import ledger as gate_ledger
 from wdva.gate import messages, textproc
 from wdva.gate import store as gate_store
 from wdva.gate.core import (
+    MAX_OWNER_PASSAGES,
     MAX_PENDING,
     MAX_PENDING_PER_CLIENT,
     UNREGISTERED,
     Gate,
+    OwnerPassage,
     PassageChangedError,
+    Rarity,
     UnknownPassageError,
 )
 from wdva.gate.errors import ApprovalError, GateError, LedgerError
@@ -3295,6 +3299,8 @@ def names_any(imported: set[str], banned: Sequence[str]) -> list[str]:
 def test_core_imports_no_server_code_and_the_package_stays_light() -> None:
     servers = ("socket", "socketserver", "http", "mcp", "pydantic", "anyio", "urllib", "ssl")
     others = ("wdva.gate.link", "wdva.gate.app", "wdva.gate.mcp_server", "subprocess")
+    # The gate finds the passages a model reads. It never starts or speaks to the model.
+    others += ("wdva.gate.reading", "wdva.gate.reader_child")
     everything = imports_of(Path(gate_core.__file__), top_level_only=False)
     assert names_any(everything, (*servers, *others)) == []
 
@@ -3976,8 +3982,9 @@ def names_used(node: ast.AST) -> set[str]:
     return found
 
 
-def test_owner_search_calls_nothing_that_records() -> None:
-    used = names_used(method_of_the_gate("owner_search"))
+@pytest.mark.parametrize("method", ["owner_search", "owner_passages"])
+def test_owner_search_calls_nothing_that_records(method: str) -> None:
+    used = names_used(method_of_the_gate(method))
     assert not used & set(RECORDS_OR_COUNTS)
     # It touches neither the waiting list nor the approvals, and counts no call.
     assert not used & {"_pending", "_approvals", "_buckets", "_all_calls", "_last_calls"}
@@ -3989,6 +3996,11 @@ def test_owner_search_calls_nothing_that_records() -> None:
     # The two helpers it reads through record nothing either.
     for helper in ("_state", "_text"):
         assert not names_used(method_of_the_gate(helper)) & set(RECORDS_OR_COUNTS), helper
+
+
+def test_owner_listed_calls_nothing_that_records() -> None:
+    used = names_used(method_of_the_gate("owner_listed"))
+    assert used == {"self", "_owner_side", "_listed", "ListedStrings"}
 
 
 def asks_each_time(*collections: str) -> dict[str, Any]:
@@ -4278,3 +4290,337 @@ def test_owner_search_cuts_through_no_listed_string(worlds: WorldMaker) -> None:
         assert "Kowalski" not in passage.body
         shown = gate.preview("lm-studio", f"{passage.doc_id}.{passage.passage}")
         assert passage.body == shown.body
+
+
+# ---------------------------------------------------------------------------
+# The passages a model on this computer reads for the owner's question
+# ---------------------------------------------------------------------------
+
+
+def passage_refs(passages: Sequence[OwnerPassage]) -> list[str]:
+    return [f"{passage.doc_id}.{passage.passage}" for passage in passages]
+
+
+def stored_text(world: World, doc_id: str) -> str:
+    return str(world.store.read_document(doc_id)["text"])
+
+
+def test_owner_passages_may_all_be_of_one_document(worlds: WorldMaker) -> None:
+    documents = (("home", "manual", "manual.txt", pages("zeta", 4, "valve")),)
+    world = worlds(policy=edited(FREE), documents=documents)
+    gate = world.gate
+    # An app's search stops at two passages of one document.
+    assert refs(gate.search(STUDIO, "valve")) == [world.ref("manual", 1), world.ref("manual", 2)]
+    passages, reason, rarity = gate.owner_passages("valve")
+    assert reason == ""
+    assert isinstance(rarity, Rarity)
+    assert passage_refs(passages) == [world.ref("manual", number) for number in (1, 2, 3)]
+    assert [passage.passages for passage in passages] == [4, 4, 4]
+    # Best first, and as many as were asked for.
+    best, _, _ = gate.owner_passages("zetap3 valve")
+    assert passage_refs(best)[0] == world.ref("manual", 3)
+    assert len(best) == 3
+    assert passage_refs(gate.owner_passages("zetap4 valve", limit=1)[0]) == [world.ref("manual", 4)]
+    assert len(gate.owner_passages("valve", limit=MAX_OWNER_PASSAGES)[0]) == 4
+    for bad in (0, -1, MAX_OWNER_PASSAGES + 1, True, 2.0, "3", None):
+        with pytest.raises(ValueError, match="limit must be"):
+            gate.owner_passages("valve", limit=bad)  # type: ignore[arg-type]
+
+
+def test_owner_passages_search_for_a_number(worlds: WorldMaker) -> None:
+    world = worlds(policy=edited(FREE))
+    gate = world.gate
+    # An app that may read "home" finds the two passages by the number; the trial does not look.
+    for_an_app = refs(gate.search(STUDIO, "1450"))
+    assert {ref.partition(".")[0] for ref in for_an_app} == {
+        world.ids["lease-2025"],
+        world.ids["bank-letter"],
+    }
+    assert gate.owner_search("1450") == (None, "no_words")
+    passages, reason, _ = gate.owner_passages("1450")
+    assert reason == ""
+    assert passage_refs(passages) == for_an_app
+    assert all("1450" in passage.body for passage in passages)
+    assert all(passage.words == ("1450",) for passage in passages)
+    asked = "What is the Rent, 1450 or 2900 EUR?"
+    mixed, _, _ = gate.owner_passages(asked)
+    as_written = re.findall(r"\w+", asked)
+    assert {"1450", "2900"} & set(mixed[0].words)
+    for passage in mixed:
+        assert passage.words
+        assert list(passage.words) == [word for word in as_written if word in passage.words]
+
+
+def test_owner_passages_are_the_search_of_an_app_shown_as_a_read_releases_them(
+    worlds: WorldMaker,
+) -> None:
+    everything = {name: {"mode": "read"} for name in ("home", "tax", "medical")}
+    world = worlds(policy=edited({**FREE, "clients.lm-studio.grants": everything}))
+    gate, clock = world.gate, world.clock
+    found_some = found_none = replaced = 0
+    for query in SEARCHED:
+        clock.advance(seconds=10)
+        passages, reason, rarity = gate.owner_passages(query)
+        # An app that may read everything is given the same two passages first. Its third
+        # can be another, because it gets at most two of one document.
+        for_an_app = refs(gate.search(STUDIO, query, limit=3))
+        if not passages:
+            assert reason in ("no_match", "no_words"), query
+            assert rarity is None
+            assert for_an_app == []
+            found_none += 1
+            continue
+        assert reason == ""
+        assert 1 <= len(passages) <= 3
+        assert passage_refs(passages)[:2] == for_an_app[:2], query
+        assert len(passages) >= len(for_an_app)
+        for passage in passages:
+            ref = f"{passage.doc_id}.{passage.passage}"
+            shown = gate.preview("lm-studio", ref)
+            assert (passage.body, passage.title) == (shown.body, shown.title), query
+            assert (passage.passages, passage.collection) == (shown.passages, shown.collection)
+            # The span is where the body lies in the stored text, with no listed string cut.
+            text = stored_text(world, passage.doc_id)
+            listed = textproc.find_listed(text, LISTED)
+            assert passage.span == textproc.grow(passage.span, listed)
+            assert textproc.render(text, passage.span, listed) == passage.body
+            assert passage.replaced == passage.body.count(textproc.REDACTED)
+            assert not contains_listed(passage.body)
+            assert textproc.check_sanitized(passage.body) == []
+            replaced += passage.replaced
+        found_some += 1
+    assert found_some >= 18
+    assert found_none >= 5
+    assert replaced >= 10
+
+    # The trial's passage carries the same span.
+    one, _ = gate.owner_search("tenant landlord cooperative")
+    three, _, _ = gate.owner_passages("tenant landlord cooperative")
+    assert one is not None
+    assert one == three[0]
+    assert one.replaced == 2
+    assert one.span[0] == 0
+
+
+def test_owner_passages_record_and_count_nothing(worlds: WorldMaker) -> None:
+    world = worlds(policy=asks_each_time("home", "tax", "medical"))
+    gate, clock = world.gate, world.clock
+    assert gate.search(STUDIO, "rent").code == "OK"
+    waits, approved = world.ref("tax-note-2025"), world.ref("referral-2026")
+    assert gate.read(STUDIO, waits).code == "NEEDS_APPROVAL"
+    assert gate.read(STUDIO, approved).code == "NEEDS_APPROVAL"
+    gate.approve("lm-studio", approved, gate.preview("lm-studio", approved).body_sha256)
+
+    def picture() -> tuple[Any, ...]:
+        usage = gate.usage()
+        return (
+            gate.head(),
+            len(world.records),
+            kinds_on_disk(world),
+            usage.clients,
+            usage.pools,
+            usage.documents,
+            usage.refusals_day,
+            gate.pending(),
+            gate.approvals(),
+            gate.served(),
+            gate.policy(),
+            support.snapshot(world.path),
+        )
+
+    before = picture()
+    answers: Counter[str] = Counter()
+    for round_number in range(3):
+        for query in SEARCHED:
+            passages, reason, _ = gate.owner_passages(query)
+            answers["found" if passages else reason] += 1
+            assert gate.owner_listed() == textproc.compile_listed(LISTED)
+        clock.advance(seconds=1)
+        assert picture() == before, round_number
+    assert answers["found"] >= 54
+    assert answers["no_match"] >= 9
+    assert answers["no_words"] >= 6
+    # What waited still waits, the approval is still there, and a passage the reader was
+    # given needs the owner as before when an app asks for it.
+    assert gate.read(STUDIO, waits).code == "NEEDS_APPROVAL"
+    assert gate.read(STUDIO, approved).code == "OK"
+    looked_at, _, _ = gate.owner_passages("overdraft")
+    ref = passage_refs(looked_at)[0]
+    assert (STUDIO.client, ref) not in {(entry.client, entry.ref) for entry in gate.pending()}
+    assert gate.read(STUDIO, ref).code == "NEEDS_APPROVAL"
+
+
+def test_owner_passages_say_why_they_found_nothing(worlds: WorldMaker) -> None:
+    world = worlds()
+    gate = world.gate
+    for query in ("", "   ", "?!", "half a pair \ud800"):
+        assert gate.owner_passages(query) == ([], "no_words", None), query
+    for not_text in (None, 7, ["rent"], b"rent", {"query": "rent"}):
+        assert gate.owner_passages(not_text) == ([], "no_words", None)  # type: ignore[arg-type]
+    for query in ("zzzabsent", "invoices", "rents", "kowalski", support.LISTED_NAME, "77777"):
+        assert gate.owner_passages(query) == ([], "no_match", None), query
+
+    empty = worlds(documents=())
+    assert empty.gate.owner_passages("rent") == ([], "no_documents", None)
+    assert empty.gate.owner_passages("1450") == ([], "no_documents", None)
+    assert empty.gate.owner_passages("?!") == ([], "no_words", None)
+
+    gate.close()
+    with pytest.raises(GateError, match="locked"):
+        gate.owner_passages("rent")
+    with pytest.raises(GateError, match="locked"):
+        gate.owner_listed()
+
+
+def test_owner_passages_leave_out_what_cannot_be_shown(
+    worlds: WorldMaker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = worlds()
+    gate = world.gate
+    head = gate.head()
+    whole, _, _ = gate.owner_passages("rent overdraft account")
+    titles = [passage.title for passage in whole]
+    assert "bank-letter" in titles
+    assert "lease-2025" in titles
+
+    # A document whose file went bad: its passages are left out, the others come back, and
+    # it is set aside as a read sets it aside.
+    bank = world.ids["bank-letter"]
+    (world.path / "docs" / f"{bank}.wdva").unlink()
+    rest, reason, rarity = gate.owner_passages("rent overdraft account")
+    assert reason == ""
+    assert rest
+    assert rarity is not None
+    assert bank not in {passage.doc_id for passage in rest}
+    others = [passage for passage in whole if passage.doc_id != bank]
+    assert rest[: len(others)] == others
+    assert gate.usage().documents[bank].available is False
+    assert gate.owner_passages("overdraft") == ([], "no_match", None)
+
+    # A passage that cannot be rendered, or that the last check would stop, is left out
+    # too. Nothing is raised, where the trial says that the passage cannot be shown.
+    real_render, real_check = gate_core.render, gate_core.check_sanitized
+
+    def no_second_passage(text: str, span: tuple[int, int], *rest: Any, **more: Any) -> str:
+        if span[0] > 0:
+            raise ValueError("text does not settle")
+        return real_render(text, span, *rest, **more)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(gate_core, "render", no_second_passage)
+        only_first, _, _ = gate.owner_passages("cooperative cellar landlord rent deposit")
+        assert only_first
+        assert {passage.passage for passage in only_first} == {1}
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            gate_core,
+            "check_sanitized",
+            lambda text: ["a link"] if "deposit" in text else real_check(text),
+        )
+        without, _, _ = gate.owner_passages("rent deposit landlord")
+        assert without
+        assert all("deposit" not in passage.body for passage in without)
+    with monkeypatch.context() as patch:
+        patch.setattr(gate_core, "check_sanitized", lambda text: ["a link"])
+        assert gate.owner_passages("rent") == ([], "no_match", None)
+        with pytest.raises(GateError, match="cannot be shown"):
+            gate.owner_search("rent")
+    assert gate.owner_passages("rent")[0]
+    assert gate.head() == head
+    assert world.of_kind("denial") == []
+
+
+def test_owner_passages_fill_the_place_of_a_document_that_went_bad(worlds: WorldMaker) -> None:
+    documents = (
+        ("home", "first", "first.txt", pages("alpha", 3, "valve")),
+        ("home", "second", "second.txt", pages("beta", 4, "valve")),
+    )
+    world = worlds(documents=documents)
+    gate = world.gate
+    # Equal scores: the three passages of the first document come first.
+    passages, _, _ = gate.owner_passages("valve")
+    assert passage_refs(passages) == [world.ref("first", number) for number in (1, 2, 3)]
+    (world.path / "docs" / f"{world.ids['first']}.wdva").unlink()
+    passages, reason, rarity = gate.owner_passages("valve")
+    assert reason == ""
+    assert passage_refs(passages) == [world.ref("second", number) for number in (1, 2, 3)]
+    # The weights were counted over everything the search looked in, the lost document too.
+    assert rarity is not None
+    assert rarity.passages == 7
+    assert rarity.counts["valve"] == 7
+    assert gate.owner_passages("valve")[2].passages == 4  # type: ignore[union-attr]
+
+
+def test_owner_passages_come_with_the_weights_of_all_words_the_search_looked_in(
+    worlds: WorldMaker,
+) -> None:
+    world = worlds()
+    gate = world.gate
+    policy = gate.policy()
+    passages, _, rarity = gate.owner_passages("rent")
+    assert passages
+    assert rarity is not None
+    # Counted again from the stored texts: per passage its words outside the listed strings
+    # and, where the collection's titles are searched, the words of the title.
+    total = 0
+    counts: Counter[str] = Counter()
+    for info in world.store.documents():
+        text = stored_text(world, info.doc_id)
+        listed = textproc.find_listed(text, LISTED)
+        in_title: set[str] = set()
+        if policy.collections[info.collection].show_titles:
+            in_title = set(textproc.tokens(info.title))
+        for start, end in textproc.chunk_spans(text, world.store.chunk_chars):
+            total += 1
+            counts.update(set(textproc.tokens(text, start, end, listed)) | in_title)
+    assert total == sum(info.passages for info in world.store.documents())
+    assert rarity.passages == total == sum(i.passage_count for i in gate._indexes.values())
+    assert dict(rarity.counts) == dict(counts)
+    assert set(rarity.counts) == set().union(*(i.terms() for i in gate._indexes.values()))
+    assert counts["rent"] >= 2
+    assert "kowalski" not in counts
+    assert "jan" not in counts
+
+    def weight(held: int) -> float:
+        return math.log(1.0 + (total - held + 0.5) / (held + 0.5))
+
+    for word in ("rent", "the", "overdraft", "1450", "2025"):
+        assert rarity(word) == weight(counts[word]), word
+    # A word that no passage holds is the rarest there can be; a listed word is such a word.
+    assert rarity("zzzabsent") == rarity("kowalski") == weight(0) == math.log(2 * total + 2)
+    assert rarity("the") < rarity("rent") < rarity("overdraft") < rarity("zzzabsent")
+    # Nothing of the documents' words in a log line by accident.
+    assert repr(rarity) == f"Rarity(passages={total})"
+    # Made anew for every question, from the index as it is then.
+    world.set({"redact_literals": [*LISTED, "rent"]})
+    _, _, after = gate.owner_passages("deposit")
+    assert after is not None
+    assert "rent" not in after.counts
+    assert rarity.counts["rent"] == counts["rent"]
+
+    # A word of a title counts for every passage of its document, where titles are searched.
+    titled = worlds(
+        documents=(
+            ("tax", "zebra crossing", "z.txt", pages("stripe", 2, "road")),
+            ("home", "giraffe", "g.txt", pages("neck", 2, "road")),
+        )
+    )
+    _, _, with_titles = titled.gate.owner_passages("road")
+    assert with_titles is not None
+    assert (with_titles.passages, with_titles.counts["road"]) == (4, 4)
+    assert with_titles.counts["zebra"] == with_titles.counts["crossing"] == 2
+    assert "giraffe" not in with_titles.counts
+
+
+def test_owner_listed_follows_the_policy(worlds: WorldMaker) -> None:
+    world = worlds()
+    gate = world.gate
+    listed = gate.owner_listed()
+    assert isinstance(listed, textproc.ListedStrings)
+    assert listed == textproc.compile_listed(LISTED)
+    assert textproc.find_listed(f"for {support.LISTED_NAME} only", listed) == [(4, 16)]
+    world.set({"redact_literals": ["Northgate Housing"]})
+    assert gate.owner_listed() == textproc.compile_listed(["Northgate Housing"])
+    assert listed == textproc.compile_listed(LISTED)  # what was handed out does not change
+    world.set({"redact_literals": []})
+    assert not gate.owner_listed()

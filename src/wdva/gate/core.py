@@ -32,11 +32,12 @@ What a call under a client name can get is decided here and nowhere else:
   length is measured like that of any result.
 * The strings the owner listed are replaced in everything that leaves, and
   every piece of document text is checked once more before it is recorded.
-* One method shows the owner a passage that no client asked for:
-  :meth:`Gate.owner_search`, the search by the owner's own words. It uses the
-  index and the rendering of a client's search and read, gives what it finds
-  to the owner's side only, and records and counts nothing, because nothing
-  left.
+* Two methods show the owner passages that no client asked for:
+  :meth:`Gate.owner_search`, the search by the owner's own words, and
+  :meth:`Gate.owner_passages`, which finds what a model on the owner's own
+  computer reads to answer the owner's question. They use the index and the
+  rendering of a client's search and read, give what they find to the owner's
+  side only, and record and count nothing, because nothing left.
 
 The limits hold for calls made through the gate while the record is intact.
 Client names are labels: any program running as the owner can call under any
@@ -57,7 +58,7 @@ import threading
 import unicodedata
 from collections import Counter, OrderedDict, deque
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from types import MappingProxyType
 from typing import Any
@@ -113,6 +114,7 @@ from wdva.gate.types import Caller, Preview, Reply
 
 __all__ = [
     "DAY",
+    "MAX_OWNER_PASSAGES",
     "MAX_PENDING",
     "MAX_PENDING_PER_CLIENT",
     "REASON_UNREADABLE",
@@ -131,6 +133,7 @@ __all__ = [
     "PendingApproval",
     "PoolUsage",
     "Preview",
+    "Rarity",
     "Reply",
     "SessionStart",
     "UnknownPassageError",
@@ -145,6 +148,9 @@ MAX_PENDING = 200
 
 MAX_PENDING_PER_CLIENT = 50
 """How many passages of one client can wait; beyond it that client's oldest is forgotten."""
+
+MAX_OWNER_PASSAGES = 8
+"""The most passages :meth:`Gate.owner_passages` returns for one question."""
 
 DAY = timedelta(hours=24)
 THIRTY_DAYS = timedelta(days=30)
@@ -168,6 +174,9 @@ _DEFAULT_RESULTS = 5
 _NUMBER_CHARS = 32
 _TRANSPORTS = ("stdio", "cli", "python")
 _QUOTES = "\"'`"
+# How many hits beyond the ones asked for the owner's question looks at, as the measured
+# search did. They take the place of a passage that cannot be shown.
+_OWNER_SPARE = 6
 _REF = re.compile(r"(d-[0-9a-f]{12})\.([0-9]{1,5})")
 _WORD = re.compile(r"\w+")
 _REPLACEMENT = "\N{REPLACEMENT CHARACTER}"
@@ -321,12 +330,39 @@ class OwnerPassage:
     collection: str
     passage: int
     passages: int
+    span: Span
+    """Where it lies in the document's stored text, widened to cut through no listed string."""
     body: str
     """The text as a read would release it: the listed strings replaced, cleaned again."""
     replaced: int
     """How many listed strings were replaced in ``body``."""
     words: tuple[str, ...]
     """The words of the query that found the passage, in the query's order, as written."""
+
+
+@dataclass(frozen=True)
+class Rarity:
+    """How rare each word is among the passages a search by the owner's question looked in.
+
+    Called with a folded word, as :func:`~wdva.gate.textproc.tokens` gives it,
+    it returns the weight the search itself gives that word: large for a word
+    that few passages hold, largest for one that none holds. The counts are
+    the index's own, so a word inside a listed string counts as held by no
+    passage, and a word of a title counts for every passage of its document
+    where titles are searched.
+
+    It is for the owner's side only, and for as long as one question is being
+    answered: ``counts`` names every word of the owner's documents.
+    """
+
+    passages: int
+    """How many passages were looked in."""
+    counts: Mapping[str, int] = field(repr=False)
+    """In how many of them each word stands. Not in ``repr()``, so that no log line holds it."""
+
+    def __call__(self, word: str) -> float:
+        held = self.counts.get(word, 0)
+        return math.log(1.0 + (self.passages - held + 0.5) / (held + 0.5))
 
 
 # ---------------------------------------------------------------------------
@@ -527,6 +563,19 @@ def _clean_title(title: str) -> str:
 def _matches_in(matches: Sequence[Span], span: Span) -> int:
     """How many of ``matches`` share a character with ``span``."""
     return sum(1 for start, end in matches if start < span[1] and end > span[0])
+
+
+def _rarity(indexes: Iterable[CollectionIndex]) -> Rarity:
+    """How rare each word is over all passages of ``indexes`` together."""
+    passages = 0
+    counts: dict[str, int] = {}
+    for index in indexes:
+        passages += index.passage_count
+        # The index has no call that says in how many passages a word stands, and one
+        # search per word would take seconds in a large vault. Its postings say it at once.
+        for term, postings in index._postings.items():
+            counts[term] = counts.get(term, 0) + len(postings)
+    return Rarity(passages, counts)
 
 
 def _sha256(text: str) -> str:
@@ -1860,12 +1909,126 @@ class Gate:
                     collection=collection,
                     passage=hit.passage,
                     passages=index.passages(hit.doc_id),
+                    span=span,
                     body=body,
                     replaced=_matches_in(listed, span),
                     words=tuple(written.get(term, term) for term in terms if term in held),
                 ),
                 "",
             )
+
+    def owner_passages(
+        self, query: str, *, limit: int = 3
+    ) -> tuple[list[OwnerPassage], str, Rarity | None]:
+        """The passages a model on the owner's computer reads for the owner's question.
+
+        Returns ``(passages, "", rarity)`` with one to ``limit`` passages, best
+        first, or ``([], reason, None)`` with the reasons of
+        :meth:`owner_search`: ``"no_words"``, ``"no_documents"`` and
+        ``"no_match"``.
+
+        Every collection is searched with the index a client's search uses,
+        for whole words. Three things differ from :meth:`owner_search`,
+        because what is found here is read on this computer and does not
+        leave. A word with a digit is searched for. All the passages may be of
+        one document. And a passage that cannot be shown, or whose document
+        has gone bad, is left out and the next best takes its place; nothing
+        is raised for it.
+
+        Each passage is cut and rendered as a read renders it, so the listed
+        strings are replaced before any model sees the text. ``rarity`` says
+        how rare each word is among all the passages the search looked in
+        (:class:`Rarity`); the choice of a source sentence for an answer needs
+        it. It is made anew for every call and is the owner's side's to drop.
+
+        As :meth:`owner_search`, this is the owner looking at the owner's own
+        text: nothing is appended to the record, counted against a limit or
+        an allowance, put on the waiting list or approved. Raises
+        :class:`~wdva.gate.errors.GateError` once the gate is locked, and
+        :class:`ValueError` when ``limit`` is not a whole number from 1 to
+        :data:`MAX_OWNER_PASSAGES`.
+        """
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise ValueError("limit must be a whole number")
+        if not 1 <= limit <= MAX_OWNER_PASSAGES:
+            raise ValueError(f"limit must be from 1 to {MAX_OWNER_PASSAGES}")
+        with self._owner_side():
+            text = _plain_text(query)
+            if text is None:
+                return [], "no_words", None
+            asked = text[:MAX_QUERY_CHARS]
+            terms = query_terms(asked)
+            if not terms:
+                return [], "no_words", None
+            state = self._state()
+            if not state.documents:
+                return [], "no_documents", None
+            wanted = limit + _OWNER_SPARE
+            found = merge_hits(
+                (
+                    index.search(terms, wanted, per_document=limit)
+                    for index in self._indexes.values()
+                ),
+                wanted,
+            )
+            if not found:
+                return [], "no_match", None
+            # Counted before a document that has gone bad is set aside: over what was searched.
+            rarity = _rarity(self._indexes.values())
+            written: dict[str, str] = {}
+            for word in _WORD.findall(unicodedata.normalize("NFC", asked)):
+                written.setdefault(fold(word), word)
+            texts: dict[str, str | None] = {}
+            passages: list[OwnerPassage] = []
+            for hit in found:
+                if hit.doc_id not in texts:
+                    texts[hit.doc_id] = self._text(hit.doc_id)
+                stored = texts[hit.doc_id]
+                info = state.documents.get(hit.doc_id)
+                collection = self._where.get(hit.doc_id)
+                if stored is None or info is None or collection is None:
+                    continue
+                index = self._indexes[collection]
+                listed = index.listed(hit.doc_id)
+                span = grow(index.span(hit.doc_id, hit.passage), listed)
+                try:
+                    body = render(stored, span, listed)
+                except ValueError:
+                    continue
+                if check_sanitized(body):
+                    continue
+                held = set(tokens(stored, hit.start, hit.end, listed))
+                if index.show_titles:
+                    held.update(tokens(info.title, matches=find_listed(info.title, self._listed)))
+                passages.append(
+                    OwnerPassage(
+                        doc_id=hit.doc_id,
+                        title=info.title,
+                        collection=collection,
+                        passage=hit.passage,
+                        passages=index.passages(hit.doc_id),
+                        span=span,
+                        body=body,
+                        replaced=_matches_in(listed, span),
+                        words=tuple(written.get(term, term) for term in terms if term in held),
+                    )
+                )
+                if len(passages) == limit:
+                    break
+            if not passages:
+                return [], "no_match", None
+            return passages, "", rarity
+
+    def owner_listed(self) -> ListedStrings:
+        """The owner's listed strings as they are in force, ready for a search of a text.
+
+        For the owner's side only: with them the strings are replaced in the
+        owner's question before a model on this computer reads it, and in what
+        the model wrote. No client is given them, and nothing is recorded.
+        Raises :class:`~wdva.gate.errors.GateError` once the gate is locked.
+        """
+        with self._owner_side():
+            return self._listed
 
     # -- the owner's changes ----------------------------------------------------
 
