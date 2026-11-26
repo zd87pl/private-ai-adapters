@@ -59,7 +59,10 @@ mcp = [
     "pydantic>=2.12; python_version >= '3.11'",
 ]
 # The document gate with everything it can use: the MCP server and PDF text extraction.
-gate = ["wdva[mcp,pdf]"]
+# typing-extensions is here for the answering engine, which `wdva gate setup` installs
+# without its own requirements: the engine's two Python files that the model's process runs
+# import it, and this is the bound the engine asks for.
+gate = ["wdva[mcp,pdf]", "typing-extensions>=4.5.0"]
 all = ["wdva[ml,pdf,langchain,mcp]"]
 # Enough to run the test suite. ML tests are skipped unless `ml` is installed too.
 # PyNaCl gives the vault tests a second, independent cipher implementation
@@ -114,6 +117,7 @@ include = [
     "/tests",
     "/docs",
     "/examples",
+    "/requirements",
     "/README.md",
     "/CHANGELOG.md",
     "/SECURITY.md",

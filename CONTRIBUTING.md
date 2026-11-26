@@ -228,10 +228,14 @@ right to submit the work under that licence.
    - A version that takes its place is listed with the address and hash of its
      ready file for each platform, the hash of every file of it that runs, and
      a fresh score of each default model made through the product's own path.
-     `requirements/answers.txt` is made again (its first lines say how), and
-     `bash tests/answers_install_refusal.sh` must pass with the new file.
+     `requirements/answers.txt` is made again with
+     `python requirements/make_answers_lock.py` (the same when what the extra
+     `gate` requires has changed), and `bash tests/answers_install_refusal.sh`
+     must pass with the new file.
    The package's own requirements name no engine: `wdva gate setup` installs
    it from that list, so nothing about the engine changes in `pyproject.toml`.
+   The extra `gate` does name `typing-extensions`, which the engine's files
+   import and the engine's installer is told not to bring.
 2. Set the version in `src/wdva/_version.py`. It is the only place the version
    is written down.
 3. Move the "Unreleased" entries in `CHANGELOG.md` under the new version and

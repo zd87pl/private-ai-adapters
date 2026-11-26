@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import copy
 import hashlib
+import importlib.metadata
 import importlib.util
 import json
 import os
@@ -857,11 +858,23 @@ def test_the_licence_is_the_one_the_binding_states(real_engine: InstalledEngine)
 
 
 LOCK = ROOT / "requirements" / "answers.txt"
-# A source package holds the tests and not this file; a checkout must have it.
+LOCK_MAKER = ROOT / "requirements" / "make_answers_lock.py"
+# A checkout and a source package hold this file and the script that makes it; a folder
+# of tests that was copied out of one does not.
 in_the_repository = pytest.mark.skipif(
     not LOCK.is_file() and not (ROOT / ".git").exists(),
     reason="the lock file is not part of this install",
 )
+
+
+def lock_maker() -> Any:
+    """The script that makes the lock file, loaded as a module without running it."""
+    spec = importlib.util.spec_from_file_location("make_answers_lock", LOCK_MAKER)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def requirements() -> list[str]:
@@ -897,12 +910,13 @@ def test_every_requirement_of_the_lock_file_is_fixed_by_version_and_hash() -> No
         names.add(found.group(1).lower())
     # What the extra `gate` requires, by pyproject.toml, is all there.
     project = (ROOT / "pyproject.toml").read_text(encoding="utf-8").split("[project.scripts]")[0]
-    for name in ("pycryptodome", "mcp", "pydantic", "pypdf"):
+    for name in ("pycryptodome", "mcp", "pydantic", "pypdf", "typing-extensions"):
         assert f'"{name}>=' in project, name
         assert name in names, name
     # The module the engine's Python files import comes with it on every Python.
     extension = next(line for line in lines if line.startswith("typing-extensions=="))
     assert ";" not in extension.split("--hash")[0]
+    assert "#   wdva[gate]" in LOCK.read_text(encoding="utf-8").split("typing-extensions==")[1]
     # What the model's process does not use is not installed for it.
     assert not {"numpy", "jinja2", "diskcache", "markupsafe"} & names
 
@@ -916,6 +930,84 @@ def test_the_lock_file_says_the_two_lines_that_use_it() -> None:
     assert first in head
     assert second in head
     assert shlex.split(second)[-1] == f"wdva @ {hostconfig.REPOSITORY}"
+
+
+def test_the_extra_gate_requires_what_the_engines_files_import() -> None:
+    """Decision L4.2: the model's process needs it, so this package asks for it itself."""
+    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    extras = project.split("[project.optional-dependencies]")[1].split("[project.scripts]")[0]
+    (gate,) = re.findall(r"^gate = \[(.*)\]$", extras, re.M)
+    assert gate == '"wdva[mcp,pdf]", "typing-extensions>=4.5.0"'
+    assert enginesetup._BESIDE == ("typing_extensions",)
+    # No marker: on every Python, and not by way of another package's requirements.
+    assert ";" not in gate
+    if importlib.util.find_spec("llama_cpp") is not None:
+        # The bound is the one the binding itself states.
+        asked = importlib.metadata.requires("llama-cpp-python") or []
+        assert "typing-extensions>=4.5.0" in asked
+
+
+@in_the_repository
+def test_the_lock_file_is_what_the_script_beside_it_writes() -> None:
+    """Decision L4.12: the script lives in the tree, and the file is its output.
+
+    uv's lines are taken from the file itself, so nothing is asked of a package index
+    here: what is held is the head, the order of the parts and the engine's lines.
+    """
+    maker = lock_maker()
+    text = LOCK.read_text(encoding="utf-8")
+    assert maker.LOCK == LOCK
+    assert maker.MARKERS == MARKERS
+    (uv,) = re.findall(r"^# How it is made: .* with uv ([0-9.]+)\. The script$", text, re.M)
+    head_ends = text.index("\n", text.rindex("\n# ", 0, text.index("==")) + 1) + 1
+    base = text[head_ends : text.index(maker.ENGINE)]
+    assert base.startswith("annotated-types==")
+    assert maker.lock_text(base, uv) == text
+    # What comes from uv's own file is named as the extra, not as a file of the script.
+    assert maker.lock_text(base.replace("wdva[gate]", "-r gate.in"), uv) == text
+    assert "".join(maker.engine_lines()) == text.split(maker.ENGINE)[1]
+    assert LOCK_MAKER.read_text(encoding="utf-8").startswith(
+        "# SPDX-License-Identifier: Apache-2.0\n# Copyright 2025 Enclave\n"
+    )
+
+
+@in_the_repository
+@pytest.mark.skipif(sys.version_info < (3, 11), reason="reading pyproject.toml needs tomllib")
+def test_the_script_pins_what_the_extra_gate_requires_and_sends_no_name_of_this_package() -> None:
+    maker = lock_maker()
+    wanted = maker.requirements_of("gate", maker.project_table())
+    assert wanted == [
+        "pycryptodome>=3.19",
+        "typing-extensions>=4.5.0",
+        "mcp>=2.3,<3; python_version >= '3.11'",
+        "pydantic>=2.12; python_version >= '3.11'",
+        "pypdf>=7.0.1",
+    ]
+    # Only these lines are handed to the package index: none names this package.
+    assert not [line for line in wanted if "wdva" in line.lower()]
+    pinned = {line.split("==")[0].lower() for line in requirements() if "==" in line.split()[0]}
+    for line in wanted:
+        assert re.split(r"[<>=!~; ]", line, maxsplit=1)[0].lower() in pinned, line
+    # An extra that names another extra of this package stands for theirs, each line once.
+    made_up = {
+        "dependencies": ["a>=1"],
+        "optional-dependencies": {
+            "x": ["wdva[y, z]", "b"],
+            "y": ["c", "wdva[z]"],
+            "z": ["d", "a>=1"],
+        },
+    }
+    assert maker.requirements_of("x", made_up) == ["a>=1", "b", "c", "d"]
+    with pytest.raises(maker.CannotMake):
+        maker.requirements_of("no-such-extra", made_up)
+
+
+def test_the_pinned_road_travels_in_the_source_package() -> None:
+    """Decision L4.12: ``requirements/`` is part of the source package."""
+    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    included = project.split("[tool.hatch.build.targets.sdist]")[1].split("]")[0]
+    assert '"/requirements",' in included
+    assert '"/tests",' in included
 
 
 def test_the_refusal_script_tries_both_installers_with_the_commands_arguments() -> None:

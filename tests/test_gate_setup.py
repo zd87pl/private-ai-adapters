@@ -401,6 +401,14 @@ def test_an_engine_that_is_not_the_measured_one_is_said_and_the_listed_one_offer
     assert installer.commands == [command]
     assert ("--reinstall-package" in command.argv or "--force-reinstall" in command.argv) is replace
     assert console.said[-1] == ENGINE_OK
+    # Decision L4.13: also the form that fetches the file afresh is run only after a yes.
+    assert console.asked == ["Install it now? [y/N] "]
+    if state == "other_files":
+        (scene.packages / "llama_cpp" / "lib" / "libllama.so").write_bytes(b"other bytes")
+        declined, never_run = Console("n"), Installer(scene)
+        assert setup(scene, declined, installer=never_run, no_model=True) == 1
+        assert declined.said[-1] == "Nothing was installed."
+        assert never_run.commands == []
     # Asked no, it stays as it is.
     put_engine(scene.packages, "9.9.8")
     scene.listed = made_up_list()
@@ -414,7 +422,9 @@ def test_an_engine_that_lacks_a_package_is_not_put_right_by_its_installer(scene:
     (scene.packages / "typing_extensions.py").unlink()
     console, installer = Console("y"), Installer(scene)
     assert setup(scene, console, installer=installer) == 2
+    # Decision L4.2: the check's own last line, and the two sentences that follow it there.
     lacking = [
+        "FAILED: answers are not installed.",
         "The engine's files are there, but a Python package they need is not: typing_extensions.",
         'Installing this app with its extra "gate" brings it.',
     ]
@@ -424,7 +434,7 @@ def test_an_engine_that_lacks_a_package_is_not_put_right_by_its_installer(scene:
     without_engine(scene)
     console, installer = Console("y"), Installer(scene, "lacking")
     assert setup(scene, console, installer=installer) == 2
-    assert console.said[-2:] == lacking
+    assert console.said[-3:] == lacking
     assert len(installer.commands) == 1
 
 

@@ -307,7 +307,12 @@ def _engine_starts(listed: Readers, machine: Machine) -> str:
 
 
 def _incomplete(found: InstalledEngine, say: Say) -> int:
-    """The engine's installer does not bring what its files import; say what does."""
+    """The engine's installer does not bring what its files import; say what does.
+
+    The check's own line for an install without the extra ``gate``, and the
+    two sentences it prints after it.
+    """
+    say(check.ENGINE_LINES["incomplete"])
     say(INCOMPLETE[0].format(lacks=", ".join(found.lacks)))
     say(INCOMPLETE[1])
     return EXIT_NOT_READY
