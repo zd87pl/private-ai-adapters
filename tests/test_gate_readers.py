@@ -1,0 +1,904 @@
+"""The list of measured models: its strict reading, the engine's files, and which row answers.
+
+The made-up lists below are the shipped one with its rows replaced, so that a
+test of the rule that picks a default never depends on which models are listed.
+"""
+
+from __future__ import annotations
+
+import ast
+import collections
+import copy
+import dataclasses
+import hashlib
+import inspect
+import json
+import platform
+import sys
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import wdva.gate
+from wdva.gate import benchrule, readers
+from wdva.gate.errors import GateError
+from wdva.gate.readers import GIB, Readers, ReadersError, Row
+
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32", reason="the gate does not run on Windows yet"
+)
+
+SHIPPED: dict[str, Any] = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
+ANSWERS = Path(__file__).resolve().parent / "data" / "answers"
+DEFAULT_ROW = "phi-4-mini-instruct.q4_k_m"
+THIS_MACHINE = 16_868_675_584
+"""The memory of the machine the stage was built on, as the system reports it: "16 GB"."""
+
+
+def shipped() -> dict[str, Any]:
+    return copy.deepcopy(SHIPPED)
+
+
+def product_score(right: int, wrong: int, invented: int, by: str = "a person") -> dict[str, Any]:
+    return {
+        "date": "2026-12-01",
+        "engine": "0.3.38",
+        "path": "the product's own child and prompt builder; a Linux CPU",
+        "search": "whole words, 3 passages",
+        "by_rule": {
+            "right": right,
+            "declined": 0,
+            "open": 72 - right,
+            "absent_declined": 18 - invented,
+            "absent_open": invented,
+        },
+        "marked": [marking(right, wrong, invented, by)],
+        "independently_checked": False,
+        "product_path": True,
+    }
+
+
+def marking(right: int, wrong: int, invented: int, by: str = "a person") -> dict[str, Any]:
+    return {
+        "by": by,
+        "right": right,
+        "wrong": wrong,
+        "declined": 72 - right - wrong,
+        "absent_declined": 18 - invented,
+        "invented": invented,
+        "polish_right_of_24": 0,
+    }
+
+
+def made_up_row(
+    ident: str,
+    *,
+    needs_gb: float = 4.6,
+    right: int = 48,
+    wrong: int = 12,
+    invented: int = 2,
+    by_maker: bool = False,
+    size: int = 1000,
+    status: str = "product-path",
+) -> dict[str, Any]:
+    row = copy.deepcopy(SHIPPED["rows"][0])
+    row["id"] = ident
+    row["file"]["name"] = f"{ident}.gguf"
+    row["file"]["sha256"] = hashlib.sha256(ident.encode()).hexdigest()
+    row["file"]["bytes"] = size
+    row["file"]["maker"] = row["maker"] if by_maker else "somebody else"
+    row["memory"]["needs_gb"] = needs_gb
+    row["memory"]["peak_measured_gb"] = None
+    row["scores"] = [row["scores"][0], product_score(right, wrong, invented)]
+    row["status"] = status
+    return row
+
+
+def made_up(*rows: dict[str, Any]) -> Readers:
+    data = shipped()
+    data["rows"] = list(rows)
+    return readers.parse(data)
+
+
+# -- strict reading -------------------------------------------------------------------------
+
+
+def test_the_shipped_list_parses_and_every_row_has_every_field() -> None:
+    listed = readers.load()
+    assert listed == readers.parse(shipped())
+    assert listed is readers.load()
+    assert listed.rows
+    assert [row.as_dict() for row in listed.rows] == SHIPPED["rows"]
+    for row in listed.rows:
+        assert len(row.file.sha256) == 64
+        assert len(row.file.revision) == len(row.original.revision) == 40
+        assert row.licence in readers.ALLOWED_LICENCES == ("MIT", "Apache-2.0")
+        assert row.scores
+        assert row.prompt.layout
+        assert row.prompt.system
+        markers = {text for _, text in row.tokens.markers}
+        assert {text for kind, text in row.prompt.layout if kind == "marker"} <= markers
+        assert set(row.prompt.ends) <= markers
+        ids = [ident for ident, _ in (*row.tokens.markers, *row.tokens.text)]
+        assert len(ids) == len(set(ids))
+    assert dict(listed.budget_gb) == {32: 12, 16: 6, 8: 3}
+
+
+def test_the_list_is_read_from_the_package_and_from_nowhere_else() -> None:
+    package = Path(wdva.gate.__file__).resolve().parent
+    assert package / "data" / "readers.json" == readers.DATA_FILE
+    assert not inspect.signature(readers.load).parameters
+    source = Path(readers.__file__).read_text(encoding="utf-8")
+    assert source.count(".read_bytes(") == 1
+    for word in ("open(", "read_text(", "environ", "getenv"):
+        assert word not in source, word
+
+
+def test_a_file_that_is_not_strict_json_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    twice = tmp_path / "readers.json"
+    twice.write_text('{"format": 1, "format": 1}', encoding="utf-8")
+    readers.load.cache_clear()
+    try:
+        monkeypatch.setattr(readers, "DATA_FILE", twice)
+        with pytest.raises(ReadersError, match="not valid JSON"):
+            readers.load()
+    finally:
+        monkeypatch.undo()
+        readers.load.cache_clear()
+    assert readers.load().rows
+
+
+# Objects whose keys are names of files or of platforms, not fields.
+MAPS = {"libraries", "python_files", "files"}
+
+
+def objects_of(value: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[Any, ...]]:
+    """The place of every object in a JSON value, the value itself included."""
+    if isinstance(value, dict):
+        yield path
+        for key, item in value.items():
+            yield from objects_of(item, (*path, key))
+    elif isinstance(value, list):
+        for at, item in enumerate(value):
+            yield from objects_of(item, (*path, at))
+
+
+def at_place(value: Any, path: tuple[Any, ...]) -> Any:
+    for step in path:
+        value = value[step]
+    return value
+
+
+def test_removing_or_adding_a_key_at_any_level_is_refused() -> None:
+    tried = 0
+    for place in objects_of(SHIPPED):
+        fields = not place or place[-1] not in MAPS
+        if fields:
+            for key in at_place(SHIPPED, place):
+                data = shipped()
+                del at_place(data, place)[key]
+                with pytest.raises(ReadersError, match="missing the key"):
+                    readers.parse(data)
+                tried += 1
+        if fields or place[-1] == "files":
+            data = shipped()
+            at_place(data, place)["one_more"] = None
+            with pytest.raises(ReadersError, match=r"unknown (key|platform)"):
+                readers.parse(data)
+            tried += 1
+    assert tried > 100
+    # A ready file's own maps take any path, and nothing that is not one.
+    for name in ("libraries", "python_files"):
+        data = shipped()
+        data["engine"]["versions"][0]["files"]["manylinux_x86_64"][name]["one_more"] = None
+        with pytest.raises(ReadersError, match=f"{name}.*one_more.* must be text"):
+            readers.parse(data)
+
+
+def row_of(data: dict[str, Any]) -> dict[str, Any]:
+    row: dict[str, Any] = data["rows"][0]
+    return row
+
+
+def engine_file_of(data: dict[str, Any]) -> dict[str, Any]:
+    entry: dict[str, Any] = data["engine"]["versions"][0]["files"]["manylinux_x86_64"]
+    return entry
+
+
+def set_in(*path: Any, to: Any) -> Callable[[dict[str, Any]], None]:
+    def change(data: dict[str, Any]) -> None:
+        at_place(data, path[:-1])[path[-1]] = to
+
+    return change
+
+
+def second_row(**changes: Any) -> Callable[[dict[str, Any]], None]:
+    def change(data: dict[str, Any]) -> None:
+        row = copy.deepcopy(row_of(data))
+        row["id"] = "another"
+        row["file"]["name"] = "another.gguf"
+        for key, value in changes.items():
+            if key in row["file"]:
+                row["file"][key] = value
+            else:
+                row[key] = value
+        data["rows"].append(row)
+
+    return change
+
+
+def a_library(name: str, digest: str = "0" * 64) -> Callable[[dict[str, Any]], None]:
+    def change(data: dict[str, Any]) -> None:
+        engine_file_of(data)["libraries"][name] = digest
+
+    return change
+
+
+def measured_only(data: dict[str, Any]) -> dict[str, Any]:
+    """The first row as it stands before any run through the product's path is stored."""
+    row = row_of(data)
+    row["scores"] = [score for score in row["scores"] if not score["product_path"]]
+    row["status"] = "measured"
+    return row
+
+
+def add_product_score(row: dict[str, Any], *, marked: bool = True) -> None:
+    score = product_score(48, 12, 2)
+    score["date"] = row["scores"][-1]["date"]
+    if not marked:
+        score["marked"] = []
+    row["scores"].append(score)
+    row["status"] = "product-path"
+
+
+def status_without_a_product_score(data: dict[str, Any]) -> None:
+    measured_only(data)["status"] = "product-path"
+
+
+def product_path_without_marks(data: dict[str, Any]) -> None:
+    add_product_score(measured_only(data), marked=False)
+
+
+def withdrawn_and_measured(data: dict[str, Any]) -> None:
+    data["engine"]["withdrawn"] = [{"version": "0.3.38", "why": "It has a flaw."}]
+
+
+def version_twice(data: dict[str, Any]) -> None:
+    data["engine"]["versions"].append(copy.deepcopy(data["engine"]["versions"][0]))
+
+
+def scores_newest_first(data: dict[str, Any]) -> None:
+    row_of(data)["scores"].insert(0, product_score(48, 12, 2))
+
+
+def token_twice(data: dict[str, Any]) -> None:
+    row_of(data)["tokens"]["text"].append(row_of(data)["tokens"]["markers"][0])
+
+
+def no_user_slot(data: dict[str, Any]) -> None:
+    layout = row_of(data)["prompt"]["layout"]
+    layout.remove(["slot", "user"])
+
+
+REFUSED: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
+    ("a 63-character hash", set_in("rows", 0, "file", "sha256", to="a" * 63), "file.sha256"),
+    ("a hash in capitals", set_in("rows", 0, "file", "sha256", to="A" * 64), "file.sha256"),
+    ("a 39-character revision", set_in("rows", 0, "file", "revision", to="a" * 39), "revision"),
+    ("a branch for a revision", set_in("rows", 0, "original", "revision", to="main"), "revision"),
+    ("a licence off the list", set_in("rows", 0, "licence", to="Gemma"), "allowed list"),
+    ("a row without a score", set_in("rows", 0, "scores", to=[]), "at least one score"),
+    (
+        "a layout marker that is no token of the row",
+        set_in("rows", 0, "prompt", "layout", 0, to=["marker", "<|im_start|>"]),
+        "tokens.markers does not hold",
+    ),
+    (
+        "an end marker that is no token of the row",
+        set_in("rows", 0, "prompt", "ends", to=["<|im_end|>"]),
+        "tokens.markers does not hold",
+    ),
+    (
+        "a slot that does not exist",
+        set_in("rows", 0, "prompt", "layout", 1, to=["slot", "x"]),
+        "slot",
+    ),
+    ("a layout without the question", no_user_slot, 'the slot "user"'),
+    ("an unknown status", set_in("rows", 0, "status", to="listed"), "status must be one of"),
+    ("an unknown role", set_in("rows", 0, "role", to="judge"), "role must be one of"),
+    (
+        "the status that answers without a product-path score",
+        status_without_a_product_score,
+        "no score has product_path true",
+    ),
+    ("the status that answers without a marking", product_path_without_marks, "nobody marked"),
+    ("two rows with one id", second_row(id=DEFAULT_ROW), "two rows have the id"),
+    (
+        "two files with one name",
+        second_row(name="PHI-4-mini-instruct-q4_k_m.gguf", sha256="b" * 64),
+        "two different files are named",
+    ),
+    ("a file name with a folder", set_in("rows", 0, "file", "name", to="a/b.gguf"), "file.name"),
+    (
+        "a file that is no model file",
+        set_in("rows", 0, "file", "name", to="check.json"),
+        "file.name",
+    ),
+    ("another format", set_in("format", to=2), "format must be 1"),
+    ("a format that is no number", set_in("format", to=True), "format must be 1"),
+    ("a budget above the computer", set_in("budget_gb", "16", to=17), "budget_gb.16"),
+    ("true for a size", set_in("rows", 0, "file", "bytes", to=True), "whole number"),
+    (
+        "an engine file on another host",
+        set_in(
+            "engine",
+            "versions",
+            0,
+            "files",
+            "manylinux_x86_64",
+            "url",
+            to="https://example.com/a/engine.whl",
+        ),
+        "on github.com",
+    ),
+    (
+        "an engine file over plain http",
+        set_in(
+            "engine",
+            "versions",
+            0,
+            "files",
+            "manylinux_x86_64",
+            "url",
+            to="http://github.com/a/engine.whl",
+        ),
+        "https address",
+    ),
+    ("a library path that climbs out", a_library("../outside.so"), "not a path inside"),
+    ("a library path from the root", a_library("/usr/lib/libc.so"), "not a path inside"),
+    ("a library with a short hash", a_library("lib64/new.so", "0" * 63), "64 lower-case"),
+    (
+        "an engine version without a ready file",
+        set_in("engine", "versions", 0, "files", to={}),
+        "at least one platform",
+    ),
+    ("an engine version twice", version_twice, "names 0.3.38 twice"),
+    (
+        "a withdrawn version without its sentence",
+        set_in("engine", "withdrawn", to=[{"version": "0.3.37"}]),
+        'missing the key "why"',
+    ),
+    (
+        "a withdrawn version with more than its sentence",
+        set_in("engine", "withdrawn", to=[{"version": "0.3.37", "why": "A flaw.", "by": "x"}]),
+        'unknown key "by"',
+    ),
+    ("a version both measured and withdrawn", withdrawn_and_measured, "measured and as withdrawn"),
+    (
+        "an engine line without its two numbers",
+        set_in("engine", "versions", 0, "gpu_layers_line", to="offloaded layers to GPU"),
+        "gpu_layers_line",
+    ),
+    (
+        "worked examples",
+        set_in("rows", 0, "prompt", "worked_examples", to=[["q", "a"]]),
+        "worked_examples must be empty",
+    ),
+    ("an adapter form", set_in("rows", 0, "adapter_form", to="gguf"), "adapter_form must be null"),
+    ("sampling", set_in("rows", 0, "decoding", "temperature", to=1), "temperature"),
+    (
+        "more new tokens than the context holds",
+        set_in("rows", 0, "decoding", "max_new_tokens", to=4096),
+        "max_new_tokens",
+    ),
+    (
+        "rule counts that are not 72",
+        set_in("rows", 0, "scores", 0, "by_rule", "right", to=49),
+        "must count to 72",
+    ),
+    (
+        "marks that are not 18",
+        set_in("rows", 0, "scores", 0, "marked", 0, "invented", to=3),
+        "must count to 18",
+    ),
+    ("scores with the newest first", scores_newest_first, "oldest first"),
+    ("a date that is no day", set_in("rows", 0, "scores", 0, "date", to="2026-02-30"), "calendar"),
+    ("a token named twice", token_twice, "twice"),
+    (
+        "a need below the measured peak",
+        set_in("rows", 0, "memory", "needs_gb", to=4.0),
+        "less than the measured peak",
+    ),
+    (
+        "a label without the letter",
+        set_in("rows", 0, "prompt", "passage_label", to="Passage:"),
+        "passage_label",
+    ),
+    (
+        "a thinking mode that does not exist",
+        set_in("rows", 0, "prompt", "thinking", "kind", to="off"),
+        "thinking.kind",
+    ),
+    ("rows that are no list", set_in("rows", to={}), "rows must be a list"),
+]
+
+
+@pytest.mark.parametrize(
+    ("change", "says"), [case[1:] for case in REFUSED], ids=[c[0] for c in REFUSED]
+)
+def test_what_the_reader_refuses(change: Callable[[dict[str, Any]], None], says: str) -> None:
+    data = shipped()
+    change(data)
+    with pytest.raises(ReadersError) as caught:
+        readers.parse(data)
+    assert says in str(caught.value)
+    assert isinstance(caught.value, GateError)
+    assert isinstance(caught.value, ValueError)
+
+
+def test_what_is_read_cannot_be_changed() -> None:
+    listed = readers.load()
+    row = listed.rows[0]
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        row.status = "product-path"  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        listed.budget_gb[16] = 60  # type: ignore[index]
+    with pytest.raises(TypeError):
+        listed.versions[0].files["manylinux_x86_64"].runs["x"] = "y"  # type: ignore[index]
+    plain = row.as_dict()
+    plain["tokens"]["markers"].clear()
+    plain["file"]["sha256"] = ""
+    assert row.as_dict() == SHIPPED["rows"][0]
+
+
+def test_nothing_in_the_code_names_a_model() -> None:
+    source = Path(readers.__file__).read_text(encoding="utf-8").casefold()
+    for row in SHIPPED["rows"]:
+        names = [row["id"], row["name"], row["maker"], row["file"]["name"], row["file"]["maker"]]
+        names += [*row["file"]["hub"].split("/"), *row["original"]["hub"].split("/")]
+        for name in names:
+            assert name.casefold() not in source, name
+
+
+def test_the_module_needs_the_standard_library_and_two_modules_of_the_package() -> None:
+    tree = ast.parse(Path(readers.__file__).read_text(encoding="utf-8"))
+    imported: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            assert node.level == 0
+            imported.add(node.module or "")
+    ours = {name for name in imported if name.split(".")[0] == "wdva"}
+    assert ours == {"wdva._util", "wdva.gate.errors"}
+    assert {name.split(".")[0] for name in imported - ours} <= {
+        "__future__",
+        "collections",
+        "dataclasses",
+        "datetime",
+        "functools",
+        "json",
+        "math",
+        "os",
+        "pathlib",
+        "platform",
+        "re",
+        "sys",
+        "types",
+        "typing",
+    }
+
+
+# -- the shipped row ------------------------------------------------------------------------
+
+
+def test_the_default_row_names_its_tokens_and_its_file() -> None:
+    row = readers.row_by_id(DEFAULT_ROW)
+    assert row is not None
+    assert row.role == "reader"
+    ids = {text: ident for ident, text in row.tokens.markers}
+    assert len(row.tokens.markers) == 14
+    assert row.tokens.text == ()
+    assert [ids[name] for name in ("<|system|>", "<|user|>", "<|assistant|>", "<|end|>")] == [
+        200022,
+        200021,
+        200019,
+        200020,
+    ]
+    assert ids["<|endoftext|>"] == 199999
+    assert row.prompt.ends == ("<|end|>", "<|endoftext|>")
+    assert row.prompt.thinking.kind == "none"
+    assert row.prompt.passages == 3
+    assert (row.decoding.temperature, row.decoding.max_new_tokens) == (0, 80)
+    assert (row.decoding.repeat_penalty, row.decoding.context_tokens) == (1.0, 4096)
+    # The names that are printed: the short one, the maker's own, and who made the file.
+    assert (row.name, row.full_name) == ("Phi-4-mini", "Phi-4-mini-instruct")
+    assert (row.maker, row.licence) == ("Microsoft", "MIT")
+    assert row.file.maker == "unsloth"
+    assert row.file.maker in row.file.made_by
+    assert not row.by_its_maker
+    assert readers.row_by_id("no-such-row") is None
+
+
+def test_the_address_of_a_file_names_one_revision() -> None:
+    row = readers.load().rows[0]
+    assert readers.DOWNLOAD_HOSTS == ("huggingface.co", "hf.co")
+    assert readers.address(row) == (
+        f"https://huggingface.co/{row.file.hub}/resolve/{row.file.revision}/{row.file.name}"
+    )
+    assert "/main/" not in readers.address(row)
+
+
+def test_the_stored_score_is_what_the_rule_counts_on_the_stored_answers() -> None:
+    row = readers.row_by_id(DEFAULT_ROW)
+    assert row is not None
+    stored = next(score for score in row.scores if not score.product_path)
+
+    def lines(name: str) -> list[dict[str, Any]]:
+        text = (ANSWERS / name).read_text(encoding="utf-8")
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    questions = {question["id"]: question for question in lines("questions.jsonl")}
+    counted: collections.Counter[str] = collections.Counter()
+    for answer in lines(f"{row.id}.jsonl"):
+        question = questions[answer["id"]]
+        where = "absent_" if question["gold"] == "absent" else ""
+        counted[where + benchrule.klass(question, answer["answer"])] += 1
+    assert dataclasses.asdict(stored.by_rule) == {
+        "right": counted["right"],
+        "declined": counted["declined"],
+        "open": counted["neither"],
+        "absent_declined": counted["absent_declined"],
+        "absent_open": counted["absent_neither"],
+    }
+    assert (stored.by_rule.right, stored.by_rule.declined, stored.by_rule.open) == (48, 10, 14)
+    assert (stored.by_rule.absent_declined, stored.by_rule.absent_open) == (16, 2)
+    assert [(m.right, m.wrong, m.declined, m.invented) for m in stored.marked] == [
+        (48, 12, 12, 2),
+        (48, 14, 10, 2),
+    ]
+
+
+# -- the engine -----------------------------------------------------------------------------
+
+
+def test_the_engine_block_names_a_ready_file_and_what_runs_for_every_platform() -> None:
+    listed = readers.load()
+    assert listed.binding == "llama-cpp-python"
+    current = listed.current
+    assert current is not None
+    assert current is listed.versions[0] is listed.engine(current.version)
+    assert current.gpu_layers_line.count("%d") == 2
+    assert set(current.files) == set(readers.PLATFORM_KEYS)
+    for key, ready in current.files.items():
+        assert current.file(key) is ready
+        assert ready.url.startswith("https://github.com/")
+        assert ready.url.endswith(".whl")
+        assert current.version in ready.url
+        assert ready.bytes > 20_000_000
+        assert len(ready.sha256) == 64
+        # The two files of the binding that the answering process imports, and no other.
+        assert set(ready.python_files) == {
+            "llama_cpp/llama_cpp.py",
+            "llama_cpp/_ctypes_extensions.py",
+        }
+        assert dict(ready.runs) == {**ready.python_files, **ready.libraries}
+        assert len(ready.runs) == len(ready.python_files) + len(ready.libraries)
+        assert all(len(digest) == 64 for digest in ready.runs.values())
+    measured = listed.engine("0.3.38")
+    assert measured is not None
+    assert {key: len(ready.libraries) for key, ready in measured.files.items()} == {
+        "macosx_11_0_arm64": 45,
+        "manylinux_x86_64": 38,
+        "manylinux_aarch64": 38,
+    }
+    # What a process on Linux was seen to load is among what is listed.
+    assert {
+        "llama_cpp/lib/libllama.so",
+        "llama_cpp/lib/libggml.so.1",
+        "llama_cpp/lib/libggml-base.so.1",
+        "llama_cpp/lib/libggml-cpu.so.1",
+        "llama_cpp_python.libs/libgomp-a34b3233.so.1.0.0",
+    } <= set(measured.files["manylinux_x86_64"].libraries)
+    assert current.file("win_amd64") is None
+    assert current.file(None) is None
+    assert listed.engine("0.0.1") is None
+    assert listed.engine(None) is None
+
+
+@pytest.mark.parametrize(
+    ("system", "machine", "key"),
+    [
+        ("darwin", "arm64", "macosx_11_0_arm64"),
+        ("linux", "x86_64", "manylinux_x86_64"),
+        ("linux", "aarch64", "manylinux_aarch64"),
+        ("darwin", "x86_64", None),
+        ("win32", "AMD64", None),
+        ("linux", "arm64", "manylinux_aarch64"),
+        ("linux", "riscv64", None),
+        ("win32", "ARM64", None),
+        ("freebsd14", "amd64", None),
+    ],
+)
+def test_the_platform_key(system: str, machine: str, key: str | None) -> None:
+    assert readers.platform_key(system, machine) == key
+    assert key is None or key in readers.PLATFORM_KEYS
+
+
+def test_the_platform_key_of_the_running_python() -> None:
+    assert readers.platform_key() == readers.platform_key(sys.platform, platform.machine())
+    assert readers.platform_key("darwin") == readers.platform_key("darwin", platform.machine())
+
+
+def test_what_the_list_says_of_an_installed_engine() -> None:
+    listed = readers.load()
+    assert readers.ENGINE_STATES == ("none", "ok", "not_measured", "withdrawn")
+    assert readers.engine_state(listed, None) == "none"
+    assert readers.engine_state(listed, "0.3.38") == "ok"
+    assert readers.engine_state(listed, "0.3.37") == "not_measured"
+    assert readers.engine_state(listed, "0.3.38.post1") == "not_measured"
+    assert dict(listed.withdrawn) == {}
+    data = shipped()
+    data["engine"]["withdrawn"] = [{"version": "0.3.37", "why": "It reads past a buffer."}]
+    flawed = readers.parse(data)
+    assert readers.engine_state(flawed, "0.3.37") == "withdrawn"
+    assert flawed.withdrawn["0.3.37"] == "It reads past a buffer."
+    assert readers.engine_state(flawed, "0.3.38") == "ok"
+    # The last measured version withdrawn: nothing is left to install.
+    data["engine"]["versions"] = []
+    data["engine"]["withdrawn"] = [{"version": "0.3.38", "why": "It reads past a buffer."}]
+    empty = readers.parse(data)
+    assert empty.current is None
+    assert readers.engine_state(empty, "0.3.38") == "withdrawn"
+
+
+# -- which row answers ----------------------------------------------------------------------
+
+
+def test_the_memory_of_this_computer() -> None:
+    memory = readers.physical_memory()
+    assert isinstance(memory, int)
+    assert memory > 2**28
+    assert readers.tier(memory) in (None, 8, 16, 32)
+
+
+@pytest.mark.parametrize(
+    ("memory", "size"),
+    [
+        (8 * GIB, 8),
+        (16 * GIB, 16),
+        (32 * GIB, 32),
+        (128 * GIB, 32),
+        (THIS_MACHINE, 16),
+        (30 * GIB, 32),
+        (30 * GIB - 1, 16),
+        (15 * GIB, 16),
+        (15 * GIB - 1, 8),
+        (int(7.5 * GIB), 8),
+        (int(7.5 * GIB) - 1, None),
+        (4 * GIB, None),
+        (0, None),
+    ],
+)
+def test_the_tier_of_a_computer(memory: int, size: int | None) -> None:
+    assert readers.tier(memory) == size
+
+
+def test_a_row_fits_inside_the_budget_with_room_for_the_search_model() -> None:
+    budget = readers.load().budget_gb
+
+    def row(needs_gb: float) -> Row:
+        return made_up(made_up_row("a", needs_gb=needs_gb)).rows[0]
+
+    assert (readers.SEARCH_MODEL_GB, readers.GPU_HEADROOM_GB) == (0.6, 1.0)
+    # 3 of 8, 6 of 16, 12 of 32, each less 0.6: the edge itself fits.
+    assert readers.fits(row(2.4), 8 * GIB, budget)
+    assert not readers.fits(row(2.5), 8 * GIB, budget)
+    assert readers.fits(row(5.4), 16 * GIB, budget)
+    assert not readers.fits(row(5.5), 16 * GIB, budget)
+    assert readers.fits(row(11.4), 32 * GIB, budget)
+    assert not readers.fits(row(11.5), 128 * GIB, budget)
+    assert not readers.fits(row(0.1), 4 * GIB, budget)
+    assert readers.fits(row(4.6), THIS_MACHINE, budget)
+    # The limit of the graphics processor: one GB of room, and "not known" is no bound.
+    assert readers.fits(row(4.6), 32 * GIB, budget, None)
+    assert readers.fits(row(4.5), 32 * GIB, budget, 11 * GIB // 2)
+    assert not readers.fits(row(4.5), 32 * GIB, budget, 11 * GIB // 2 - 1)
+    assert not readers.fits(row(11.5), 32 * GIB, budget, 24 * GIB)
+
+
+def chosen(listed: Readers, gib: float, **more: Any) -> str | None:
+    row = readers.choose(int(gib * GIB), readers=listed, **more)
+    return None if row is None else row.id
+
+
+def test_the_row_is_chosen_by_the_computers_memory() -> None:
+    listed = made_up(
+        made_up_row("small", needs_gb=2.3, wrong=18, invented=2),
+        made_up_row("middle", needs_gb=4.6, wrong=12, invented=2),
+        made_up_row("large", needs_gb=9.0, wrong=3, invented=0),
+    )
+    assert chosen(listed, 4) is None
+    assert chosen(listed, 8) == "small"
+    assert chosen(listed, 16) == "middle"
+    assert chosen(listed, 32) == "large"
+    assert chosen(listed, 128) == "large"
+    assert [row.id for row in readers.fitting(16 * GIB, readers=listed)] == ["small", "middle"]
+    # Two rows, as the list will have them: the larger from 32 GB up, nothing for 8 GB.
+    two = made_up(
+        made_up_row("first", needs_gb=4.6, wrong=12, invented=2),
+        made_up_row("second", needs_gb=6.2, right=47, wrong=3, invented=0, by_maker=True),
+    )
+    assert [chosen(two, gib) for gib in (8, 16, 32, 128)] == [None, "first", "second", "second"]
+    assert chosen(made_up(), 32) is None
+
+
+def test_the_limit_of_the_graphics_processor_can_rule_a_row_out() -> None:
+    listed = made_up(
+        made_up_row("middle", needs_gb=4.6, wrong=12),
+        made_up_row("large", needs_gb=9.0, wrong=3, invented=0),
+    )
+    assert chosen(listed, 32, gpu_limit_bytes=None) == "large"
+    assert chosen(listed, 32, gpu_limit_bytes=22 * GIB) == "large"
+    assert chosen(listed, 32, gpu_limit_bytes=9 * GIB) == "middle"
+    assert chosen(listed, 32, gpu_limit_bytes=5 * GIB) is None
+    assert readers.choose(32 * GIB, 9 * GIB, readers=listed) is listed.rows[0]
+
+
+def test_a_row_can_be_asked_for_by_its_id() -> None:
+    listed = made_up(
+        made_up_row("small", needs_gb=2.3, wrong=18),
+        made_up_row("middle", needs_gb=4.6, wrong=12),
+        made_up_row("large", needs_gb=9.0, wrong=3, invented=0),
+        made_up_row("unproven", needs_gb=2.3, status="measured"),
+    )
+    assert chosen(listed, 32) == "large"
+    assert chosen(listed, 32, reader="small") == "small"
+    assert chosen(listed, 16, reader="small") == "small"
+    # Asking does not make a row fit, and does not make one answer that may not.
+    assert chosen(listed, 16, reader="large") is None
+    assert chosen(listed, 32, reader="unproven") is None
+    assert chosen(listed, 32, reader="no-such-row") is None
+    unproven = readers.row_by_id("unproven", readers=listed)
+    assert unproven is not None
+    assert unproven.status == "measured"
+    assert readers.row_by_id("no-such-row", readers=listed) is None
+
+
+def test_a_row_that_a_check_found_too_large_here_is_passed_over() -> None:
+    listed = made_up(
+        made_up_row("middle", needs_gb=4.6, wrong=12),
+        made_up_row("large", needs_gb=9.0, wrong=3, invented=0),
+    )
+    assert chosen(listed, 32, without={"large"}) == "middle"
+    assert chosen(listed, 32, without=["large", "middle"]) is None
+    assert chosen(listed, 32, without={"large"}, reader="large") is None
+
+
+def default_of(*rows: dict[str, Any]) -> str | None:
+    row = readers.default_among(made_up(*rows).rows)
+    return None if row is None else row.id
+
+
+def test_a_row_more_than_three_right_answers_below_the_best_is_dropped() -> None:
+    assert (
+        default_of(made_up_row("a", right=48, wrong=14), made_up_row("b", right=44, wrong=1)) == "a"
+    )
+    assert (
+        default_of(made_up_row("a", right=48, wrong=14), made_up_row("b", right=45, wrong=1)) == "b"
+    )
+
+
+def test_the_fewest_wrong_plus_invented_wins() -> None:
+    more = made_up_row("more", right=48, wrong=12, invented=2)
+    fewer = made_up_row("fewer", right=47, wrong=3, invented=0)
+    assert default_of(more, fewer) == "fewer"
+    assert default_of(fewer, more) == "fewer"
+    # An invented answer counts as a wrong one does.
+    assert (
+        default_of(made_up_row("a", wrong=10, invented=0), made_up_row("b", wrong=4, invented=3))
+        == "b"
+    )
+
+
+def test_within_two_the_makers_own_file_comes_first_and_then_the_smaller() -> None:
+    third_party = made_up_row("third-party", wrong=3, invented=0, size=1000)
+    makers = made_up_row("makers", wrong=5, invented=0, by_maker=True, size=9000)
+    assert default_of(third_party, makers) == "makers"
+    assert default_of(third_party, made_up_row("makers", wrong=6, invented=0, by_maker=True)) == (
+        "third-party"
+    )
+    smaller = made_up_row("smaller", wrong=4, invented=0, by_maker=True, size=5000)
+    assert default_of(makers, smaller, third_party) == "smaller"
+    twin = made_up_row("twin", wrong=4, invented=0, by_maker=True, size=5000)
+    assert default_of(twin, smaller) == "twin"
+    assert default_of(smaller, twin) == "smaller"
+
+
+def test_where_two_people_marked_the_more_cautious_count_is_used() -> None:
+    disputed = made_up_row("disputed", right=48, wrong=3, invented=0)
+    disputed["scores"][-1]["marked"].append(marking(48, 9, 1, "a second person"))
+    plain = made_up_row("plain", right=48, wrong=6, invented=0)
+    # 3 by one marking, 10 by the other: the row counts as 10.
+    assert default_of(disputed, plain) == "plain"
+    lower = made_up_row("lower", right=48, wrong=3, invented=0)
+    lower["scores"][-1]["marked"].append(marking(43, 3, 0, "a second person"))
+    assert default_of(lower, made_up_row("steady", right=47, wrong=20, invented=2)) == "steady"
+
+
+def test_a_row_that_may_not_answer_is_never_a_default() -> None:
+    proven = made_up(made_up_row("proven")).rows[0]
+    assert readers.may_answer(proven)
+    assert readers.STATUS_ANSWERS == "product-path"
+    unproven = made_up(made_up_row("unproven", wrong=0, invented=0, status="measured")).rows[0]
+    refused = dataclasses.replace(proven, id="refused", status="refused")
+    searcher = dataclasses.replace(proven, id="searcher", role="search")
+    other_terms = dataclasses.replace(proven, id="other-terms", licence="Gemma")
+    unmarked = dataclasses.replace(
+        proven,
+        id="unmarked",
+        scores=(*proven.scores[:-1], dataclasses.replace(proven.scores[-1], marked=())),
+    )
+    for row in (unproven, refused, searcher, other_terms, unmarked):
+        assert not readers.may_answer(row), row.id
+        assert readers.default_among([row]) is None
+        assert readers.default_among([row, proven]) is proven
+    assert readers.default_among([]) is None
+    listed = made_up(made_up_row("unproven", wrong=0, invented=0, status="measured"))
+    for gib in (8, 16, 32, 128):
+        assert chosen(listed, gib) is None
+        assert readers.fitting(gib * GIB, readers=listed) == ()
+
+
+def test_whatever_the_shipped_list_chooses_was_measured_through_the_product_and_marked() -> None:
+    for gib in (4, 8, 16, 32, 64, 128):
+        row = readers.choose(gib * GIB)
+        if row is not None:
+            score = row.product_score
+            assert score is not None
+            assert score.marked
+            assert row.status == "product-path"
+            assert row.licence in readers.ALLOWED_LICENCES
+
+
+def test_only_its_status_and_a_product_path_score_keep_the_default_row_from_answering() -> None:
+    # The default row alone, first as it stands before a run through the product's path
+    # is stored, then with what such a run adds: one more entry in its scores, marked,
+    # and the status. Nothing else stands between the row and a computer it fits.
+    data = shipped()
+    data["rows"] = [row for row in data["rows"] if row["id"] == DEFAULT_ROW]
+    row = measured_only(data)
+    before = readers.parse(data)
+    assert [chosen(before, gib) for gib in (8, 16, 32, 128)] == [None, None, None, None]
+    assert chosen(before, 16, reader=DEFAULT_ROW) is None
+    add_product_score(row)
+    after = readers.parse(data)
+    assert [chosen(after, gib) for gib in (8, 16, 32, 128)] == [
+        None,
+        DEFAULT_ROW,
+        DEFAULT_ROW,
+        DEFAULT_ROW,
+    ]
+    assert readers.choose(THIS_MACHINE, readers=after) is after.rows[0]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "On purpose until the acceptance run of stage 1a is stored: the default row has "
+        'status "measured" and no score with product_path true, and only "product-path" '
+        "lets a row answer. Whoever stores that run adds the marked score to the row's "
+        'scores in gate/data/readers.json, sets its status to "product-path", and takes '
+        "this mark away; with the mark left in place this test then fails as an "
+        "unexpected pass."
+    ),
+)
+def test_the_shipped_list_has_a_default_for_16_gb_and_for_32_gb() -> None:
+    for gib in (16, 32, 128):
+        row = readers.choose(gib * GIB)
+        assert row is not None
+        assert row.role == "reader"
+    assert readers.choose(THIS_MACHINE) is not None

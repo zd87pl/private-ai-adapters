@@ -1,0 +1,285 @@
+{
+  "format": 1,
+  "benchmark": "answers-v1: 6 invented documents, 90 questions (72 with an answer, 18 without; 24 + 6 Polish)",
+  "engine": {
+    "binding": "llama-cpp-python",
+    "versions": [
+      {
+        "version": "0.3.38",
+        "gpu_layers_line": "offloaded %d/%d layers to GPU",
+        "files": {
+          "macosx_11_0_arm64": {
+            "url": "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38-metal/llama_cpp_python-0.3.38-py3-none-macosx_11_0_arm64.whl",
+            "bytes": 29495461,
+            "sha256": "268bc30ee8eac4f8256b2702654436d968807529225d8c64f55e63a96208e62b",
+            "python_files": {
+              "llama_cpp/_ctypes_extensions.py": "a7864ec4b9ed9a0341bc545e8622af91132866c759cdbab053eeebb04d46d9c3",
+              "llama_cpp/llama_cpp.py": "c7b8198ab2967476058c8b87f56fcf9be7ac20aab04fa58cd4917f72d64353d1"
+            },
+            "libraries": {
+              "lib/libggml-base.1.0.0.dylib": "00ff9d89177cc24f95979aedc7f8836a75f6c12678e34046ab170d60391f106e",
+              "lib/libggml-base.1.dylib": "00ff9d89177cc24f95979aedc7f8836a75f6c12678e34046ab170d60391f106e",
+              "lib/libggml-base.dylib": "00ff9d89177cc24f95979aedc7f8836a75f6c12678e34046ab170d60391f106e",
+              "lib/libggml-blas.1.0.0.dylib": "3ab93781731e3410faa758da7a152c670728b08df4a33d65e7cc42b9b9fb1c7c",
+              "lib/libggml-blas.1.dylib": "3ab93781731e3410faa758da7a152c670728b08df4a33d65e7cc42b9b9fb1c7c",
+              "lib/libggml-blas.dylib": "3ab93781731e3410faa758da7a152c670728b08df4a33d65e7cc42b9b9fb1c7c",
+              "lib/libggml-cpu.1.0.0.dylib": "d95f7f44c2515bfdf92053cbed33ee1478e1165d2d36f3a79dd07a4603cf3465",
+              "lib/libggml-cpu.1.dylib": "d95f7f44c2515bfdf92053cbed33ee1478e1165d2d36f3a79dd07a4603cf3465",
+              "lib/libggml-cpu.dylib": "d95f7f44c2515bfdf92053cbed33ee1478e1165d2d36f3a79dd07a4603cf3465",
+              "lib/libggml-metal.1.0.0.dylib": "df1f8af860645c7fc6159287de688cf0c77bf1287e01633f36c22e7197b74852",
+              "lib/libggml-metal.1.dylib": "df1f8af860645c7fc6159287de688cf0c77bf1287e01633f36c22e7197b74852",
+              "lib/libggml-metal.dylib": "df1f8af860645c7fc6159287de688cf0c77bf1287e01633f36c22e7197b74852",
+              "lib/libggml.1.0.0.dylib": "33e3b3d438add20c70d3cc20c25b66b83638be3b9b8982b2bc69b27f1f910255",
+              "lib/libggml.1.dylib": "33e3b3d438add20c70d3cc20c25b66b83638be3b9b8982b2bc69b27f1f910255",
+              "lib/libggml.dylib": "33e3b3d438add20c70d3cc20c25b66b83638be3b9b8982b2bc69b27f1f910255",
+              "lib/libllama-common.1.0.0.dylib": "cee01cab918fbe503b4ca759e3890a9bfd7435d9e543c19283ef13d4a5d4e2ad",
+              "lib/libllama-common.1.dylib": "cee01cab918fbe503b4ca759e3890a9bfd7435d9e543c19283ef13d4a5d4e2ad",
+              "lib/libllama-common.dylib": "cee01cab918fbe503b4ca759e3890a9bfd7435d9e543c19283ef13d4a5d4e2ad",
+              "lib/libllama.1.0.0.dylib": "0a52af68a41a104e4d12072768bc5d68b4c05d5c56bbcc1ab500e2d2f4dbc9da",
+              "lib/libllama.1.dylib": "0a52af68a41a104e4d12072768bc5d68b4c05d5c56bbcc1ab500e2d2f4dbc9da",
+              "lib/libllama.dylib": "0a52af68a41a104e4d12072768bc5d68b4c05d5c56bbcc1ab500e2d2f4dbc9da",
+              "lib/libmtmd.1.0.0.dylib": "3cc0aeefb114c1cac847d5fc36078539f9955af98eeda19aa135a509500cc7a6",
+              "lib/libmtmd.1.dylib": "3cc0aeefb114c1cac847d5fc36078539f9955af98eeda19aa135a509500cc7a6",
+              "lib/libmtmd.dylib": "3cc0aeefb114c1cac847d5fc36078539f9955af98eeda19aa135a509500cc7a6",
+              "llama_cpp/lib/libggml-base.1.0.0.dylib": "00ff9d89177cc24f95979aedc7f8836a75f6c12678e34046ab170d60391f106e",
+              "llama_cpp/lib/libggml-base.1.dylib": "00ff9d89177cc24f95979aedc7f8836a75f6c12678e34046ab170d60391f106e",
+              "llama_cpp/lib/libggml-base.dylib": "00ff9d89177cc24f95979aedc7f8836a75f6c12678e34046ab170d60391f106e",
+              "llama_cpp/lib/libggml-blas.1.0.0.dylib": "3ab93781731e3410faa758da7a152c670728b08df4a33d65e7cc42b9b9fb1c7c",
+              "llama_cpp/lib/libggml-blas.1.dylib": "3ab93781731e3410faa758da7a152c670728b08df4a33d65e7cc42b9b9fb1c7c",
+              "llama_cpp/lib/libggml-blas.dylib": "3ab93781731e3410faa758da7a152c670728b08df4a33d65e7cc42b9b9fb1c7c",
+              "llama_cpp/lib/libggml-cpu.1.0.0.dylib": "d95f7f44c2515bfdf92053cbed33ee1478e1165d2d36f3a79dd07a4603cf3465",
+              "llama_cpp/lib/libggml-cpu.1.dylib": "d95f7f44c2515bfdf92053cbed33ee1478e1165d2d36f3a79dd07a4603cf3465",
+              "llama_cpp/lib/libggml-cpu.dylib": "d95f7f44c2515bfdf92053cbed33ee1478e1165d2d36f3a79dd07a4603cf3465",
+              "llama_cpp/lib/libggml-metal.1.0.0.dylib": "df1f8af860645c7fc6159287de688cf0c77bf1287e01633f36c22e7197b74852",
+              "llama_cpp/lib/libggml-metal.1.dylib": "df1f8af860645c7fc6159287de688cf0c77bf1287e01633f36c22e7197b74852",
+              "llama_cpp/lib/libggml-metal.dylib": "df1f8af860645c7fc6159287de688cf0c77bf1287e01633f36c22e7197b74852",
+              "llama_cpp/lib/libggml.1.0.0.dylib": "33e3b3d438add20c70d3cc20c25b66b83638be3b9b8982b2bc69b27f1f910255",
+              "llama_cpp/lib/libggml.1.dylib": "33e3b3d438add20c70d3cc20c25b66b83638be3b9b8982b2bc69b27f1f910255",
+              "llama_cpp/lib/libggml.dylib": "33e3b3d438add20c70d3cc20c25b66b83638be3b9b8982b2bc69b27f1f910255",
+              "llama_cpp/lib/libllama.1.0.0.dylib": "0a52af68a41a104e4d12072768bc5d68b4c05d5c56bbcc1ab500e2d2f4dbc9da",
+              "llama_cpp/lib/libllama.1.dylib": "0a52af68a41a104e4d12072768bc5d68b4c05d5c56bbcc1ab500e2d2f4dbc9da",
+              "llama_cpp/lib/libllama.dylib": "0a52af68a41a104e4d12072768bc5d68b4c05d5c56bbcc1ab500e2d2f4dbc9da",
+              "llama_cpp/lib/libmtmd.1.0.0.dylib": "3cc0aeefb114c1cac847d5fc36078539f9955af98eeda19aa135a509500cc7a6",
+              "llama_cpp/lib/libmtmd.1.dylib": "3cc0aeefb114c1cac847d5fc36078539f9955af98eeda19aa135a509500cc7a6",
+              "llama_cpp/lib/libmtmd.dylib": "3cc0aeefb114c1cac847d5fc36078539f9955af98eeda19aa135a509500cc7a6"
+            }
+          },
+          "manylinux_x86_64": {
+            "url": "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "bytes": 33067224,
+            "sha256": "9a27213ff2b65614f3a25d87cf1721829588ed475650e84ded16a8dedb033426",
+            "python_files": {
+              "llama_cpp/_ctypes_extensions.py": "a7864ec4b9ed9a0341bc545e8622af91132866c759cdbab053eeebb04d46d9c3",
+              "llama_cpp/llama_cpp.py": "c7b8198ab2967476058c8b87f56fcf9be7ac20aab04fa58cd4917f72d64353d1"
+            },
+            "libraries": {
+              "lib64/libggml-base.so": "74776cabf0efdcab76215a253e6936960842278fce296653276683ccd170cb2c",
+              "lib64/libggml-base.so.1": "74776cabf0efdcab76215a253e6936960842278fce296653276683ccd170cb2c",
+              "lib64/libggml-base.so.1.0.0": "74776cabf0efdcab76215a253e6936960842278fce296653276683ccd170cb2c",
+              "lib64/libggml-cpu.so": "f51a96351e3c45cb444f14378ebe43954e98638c386b5a4b43e6e3cdcd4e34c1",
+              "lib64/libggml-cpu.so.1": "f51a96351e3c45cb444f14378ebe43954e98638c386b5a4b43e6e3cdcd4e34c1",
+              "lib64/libggml-cpu.so.1.0.0": "f51a96351e3c45cb444f14378ebe43954e98638c386b5a4b43e6e3cdcd4e34c1",
+              "lib64/libggml.so": "8508e1e4551dcfecea0129d105adb6aef1fbfc8319d4b3566db3048d1bc6d8bd",
+              "lib64/libggml.so.1": "8508e1e4551dcfecea0129d105adb6aef1fbfc8319d4b3566db3048d1bc6d8bd",
+              "lib64/libggml.so.1.0.0": "8508e1e4551dcfecea0129d105adb6aef1fbfc8319d4b3566db3048d1bc6d8bd",
+              "lib64/libllama-common.so": "f32ef6f8a97fdfab6fb519396e2eb74ee581d57e543327f49122e1c6095176d9",
+              "lib64/libllama-common.so.1": "f32ef6f8a97fdfab6fb519396e2eb74ee581d57e543327f49122e1c6095176d9",
+              "lib64/libllama-common.so.1.0.0": "f32ef6f8a97fdfab6fb519396e2eb74ee581d57e543327f49122e1c6095176d9",
+              "lib64/libllama.so": "1e2845cc82f005c833352a8984c43863bca8396e055c691681d248dab7ed2a0e",
+              "lib64/libllama.so.1": "1e2845cc82f005c833352a8984c43863bca8396e055c691681d248dab7ed2a0e",
+              "lib64/libllama.so.1.0.0": "1e2845cc82f005c833352a8984c43863bca8396e055c691681d248dab7ed2a0e",
+              "lib64/libmtmd.so": "d921984015bc2c6a4f457840d4fed7f37219720181edd7f239d224ee0cafda7b",
+              "lib64/libmtmd.so.1": "d921984015bc2c6a4f457840d4fed7f37219720181edd7f239d224ee0cafda7b",
+              "lib64/libmtmd.so.1.0.0": "d921984015bc2c6a4f457840d4fed7f37219720181edd7f239d224ee0cafda7b",
+              "llama_cpp/lib/libggml-base.so": "8574c3d2a7cc40b6ff4f3e6c9c50bdf3e509ebcbc24ba56b11f5c603acdf0774",
+              "llama_cpp/lib/libggml-base.so.1": "8574c3d2a7cc40b6ff4f3e6c9c50bdf3e509ebcbc24ba56b11f5c603acdf0774",
+              "llama_cpp/lib/libggml-base.so.1.0.0": "8574c3d2a7cc40b6ff4f3e6c9c50bdf3e509ebcbc24ba56b11f5c603acdf0774",
+              "llama_cpp/lib/libggml-cpu.so": "ac7d9d300c0cde755b778975e0a4662065acfbd14f9f4a0e59e561f179a02711",
+              "llama_cpp/lib/libggml-cpu.so.1": "ac7d9d300c0cde755b778975e0a4662065acfbd14f9f4a0e59e561f179a02711",
+              "llama_cpp/lib/libggml-cpu.so.1.0.0": "ac7d9d300c0cde755b778975e0a4662065acfbd14f9f4a0e59e561f179a02711",
+              "llama_cpp/lib/libggml.so": "8dc153c2d98472eacb3138b64158537c86c4c7cf835390aa60d10c7885ebc479",
+              "llama_cpp/lib/libggml.so.1": "8dc153c2d98472eacb3138b64158537c86c4c7cf835390aa60d10c7885ebc479",
+              "llama_cpp/lib/libggml.so.1.0.0": "8dc153c2d98472eacb3138b64158537c86c4c7cf835390aa60d10c7885ebc479",
+              "llama_cpp/lib/libllama.so": "3936c0503296d4c8f9686bfa151bd9f8091fffa60ac5d7eef30e59c734a5c8d6",
+              "llama_cpp/lib/libllama.so.1": "3936c0503296d4c8f9686bfa151bd9f8091fffa60ac5d7eef30e59c734a5c8d6",
+              "llama_cpp/lib/libllama.so.1.0.0": "3936c0503296d4c8f9686bfa151bd9f8091fffa60ac5d7eef30e59c734a5c8d6",
+              "llama_cpp/lib/libmtmd.so": "f2000fc20f659ae2eba78cab3a9a62beef93b33ce9737d906e4e00441374e6dd",
+              "llama_cpp/lib/libmtmd.so.1": "f2000fc20f659ae2eba78cab3a9a62beef93b33ce9737d906e4e00441374e6dd",
+              "llama_cpp/lib/libmtmd.so.1.0.0": "f2000fc20f659ae2eba78cab3a9a62beef93b33ce9737d906e4e00441374e6dd",
+              "llama_cpp_python.libs/libggml-1c6e2acf.so.1.0.0": "887843f2739c341e940d95000d646a880d3c04e567d2c0a3efe9fcaf59debdfc",
+              "llama_cpp_python.libs/libggml-base-875295a2.so.1.0.0": "d4c4470b1f0557c4c60f5e26bf0790897d86388f2b753dad39521c6febcb695f",
+              "llama_cpp_python.libs/libggml-cpu-1287e52e.so.1.0.0": "059454b0508ab51b1c8efbcadf636eb3d01f1325adca04bb30adfded109f59fb",
+              "llama_cpp_python.libs/libgomp-a34b3233.so.1.0.0": "3a7eaece7231911be2fbb1b3e7cb4cb5c2e0f84e0c2bb73739472b5a1feec8c1",
+              "llama_cpp_python.libs/libllama-281e1d89.so.1.0.0": "d46f59296e5d8fc0a975b35126d09f0f1b41a7af7c809190cfe8dadcad9139ab"
+            }
+          },
+          "manylinux_aarch64": {
+            "url": "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+            "bytes": 30613997,
+            "sha256": "ba02704e16b02e2f6f85b0c9b01f6efcb86b8427385f825788493d949a80778a",
+            "python_files": {
+              "llama_cpp/_ctypes_extensions.py": "a7864ec4b9ed9a0341bc545e8622af91132866c759cdbab053eeebb04d46d9c3",
+              "llama_cpp/llama_cpp.py": "c7b8198ab2967476058c8b87f56fcf9be7ac20aab04fa58cd4917f72d64353d1"
+            },
+            "libraries": {
+              "lib64/libggml-base.so": "60a381b9174f0eb4bab5498a798fb7f8436eb9066334f3e206654d49b8e6827b",
+              "lib64/libggml-base.so.1": "60a381b9174f0eb4bab5498a798fb7f8436eb9066334f3e206654d49b8e6827b",
+              "lib64/libggml-base.so.1.0.0": "60a381b9174f0eb4bab5498a798fb7f8436eb9066334f3e206654d49b8e6827b",
+              "lib64/libggml-cpu.so": "44a9766e525d40174d975e865a63752574fc3d99a2d6a01743388fdf475c9a2e",
+              "lib64/libggml-cpu.so.1": "44a9766e525d40174d975e865a63752574fc3d99a2d6a01743388fdf475c9a2e",
+              "lib64/libggml-cpu.so.1.0.0": "44a9766e525d40174d975e865a63752574fc3d99a2d6a01743388fdf475c9a2e",
+              "lib64/libggml.so": "8ba4649b469677a7c7cb316cfd5f92a4595b07d819f722d1b3ca3591da9a7639",
+              "lib64/libggml.so.1": "8ba4649b469677a7c7cb316cfd5f92a4595b07d819f722d1b3ca3591da9a7639",
+              "lib64/libggml.so.1.0.0": "8ba4649b469677a7c7cb316cfd5f92a4595b07d819f722d1b3ca3591da9a7639",
+              "lib64/libllama-common.so": "f8e788a80ec767e3fd8efe112793b9387dfcdb7a4d97ed9aed41affaaba4482c",
+              "lib64/libllama-common.so.1": "f8e788a80ec767e3fd8efe112793b9387dfcdb7a4d97ed9aed41affaaba4482c",
+              "lib64/libllama-common.so.1.0.0": "f8e788a80ec767e3fd8efe112793b9387dfcdb7a4d97ed9aed41affaaba4482c",
+              "lib64/libllama.so": "6d6d6c76047c1bf831b16fb72818fbf1cf12fe6bff6d7a2b5064bd151e094d16",
+              "lib64/libllama.so.1": "6d6d6c76047c1bf831b16fb72818fbf1cf12fe6bff6d7a2b5064bd151e094d16",
+              "lib64/libllama.so.1.0.0": "6d6d6c76047c1bf831b16fb72818fbf1cf12fe6bff6d7a2b5064bd151e094d16",
+              "lib64/libmtmd.so": "57e5257405adadadcc986529bbfdcdfa8fee2ac23e0c95b767c31bd63dfb97f3",
+              "lib64/libmtmd.so.1": "57e5257405adadadcc986529bbfdcdfa8fee2ac23e0c95b767c31bd63dfb97f3",
+              "lib64/libmtmd.so.1.0.0": "57e5257405adadadcc986529bbfdcdfa8fee2ac23e0c95b767c31bd63dfb97f3",
+              "llama_cpp/lib/libggml-base.so": "1970dd875ab2418339d70af0aa9a6119bba3ae67e63af4329ef962494c60c6aa",
+              "llama_cpp/lib/libggml-base.so.1": "1970dd875ab2418339d70af0aa9a6119bba3ae67e63af4329ef962494c60c6aa",
+              "llama_cpp/lib/libggml-base.so.1.0.0": "1970dd875ab2418339d70af0aa9a6119bba3ae67e63af4329ef962494c60c6aa",
+              "llama_cpp/lib/libggml-cpu.so": "6b9a7c601d5124a7c44b4c224a8dc9993c30650b37c6fc0d54a5008dd55f51e6",
+              "llama_cpp/lib/libggml-cpu.so.1": "6b9a7c601d5124a7c44b4c224a8dc9993c30650b37c6fc0d54a5008dd55f51e6",
+              "llama_cpp/lib/libggml-cpu.so.1.0.0": "6b9a7c601d5124a7c44b4c224a8dc9993c30650b37c6fc0d54a5008dd55f51e6",
+              "llama_cpp/lib/libggml.so": "9951dabdd42c048a20f7e6c4e10d4a7ab016b4ba29dd94b346591a011d7d67c9",
+              "llama_cpp/lib/libggml.so.1": "9951dabdd42c048a20f7e6c4e10d4a7ab016b4ba29dd94b346591a011d7d67c9",
+              "llama_cpp/lib/libggml.so.1.0.0": "9951dabdd42c048a20f7e6c4e10d4a7ab016b4ba29dd94b346591a011d7d67c9",
+              "llama_cpp/lib/libllama.so": "044e0f4fb13ac0bff9651171234ee00257a0ca6dd05a25131fbca2a5098ca391",
+              "llama_cpp/lib/libllama.so.1": "044e0f4fb13ac0bff9651171234ee00257a0ca6dd05a25131fbca2a5098ca391",
+              "llama_cpp/lib/libllama.so.1.0.0": "044e0f4fb13ac0bff9651171234ee00257a0ca6dd05a25131fbca2a5098ca391",
+              "llama_cpp/lib/libmtmd.so": "4a2caadac3a138fec28418bb3e610e6d0fb55976d80684a72cdbc9786a75fdd6",
+              "llama_cpp/lib/libmtmd.so.1": "4a2caadac3a138fec28418bb3e610e6d0fb55976d80684a72cdbc9786a75fdd6",
+              "llama_cpp/lib/libmtmd.so.1.0.0": "4a2caadac3a138fec28418bb3e610e6d0fb55976d80684a72cdbc9786a75fdd6",
+              "llama_cpp_python.libs/libggml-04ea50d9.so.1.0.0": "f272c1db718272bb1a356a55b9b77ce950de5f291b7607fca9893a58abeeb917",
+              "llama_cpp_python.libs/libggml-base-f524533a.so.1.0.0": "a6077b93cd57e2ff48936c5466c94e50bb1d72d3790d134690bda5dab457cfe6",
+              "llama_cpp_python.libs/libggml-cpu-8be9c901.so.1.0.0": "bca44d2208c90d2c5d5c68cc51d3641884970c1b7d9be8188733d0d4f23960f9",
+              "llama_cpp_python.libs/libgomp-d22c30c5.so.1.0.0": "053187ea2b36543b67d37805ff3e8188f5d57674b31f698fe87cfe2221a43ed9",
+              "llama_cpp_python.libs/libllama-7ec82166.so.1.0.0": "87e2ea40831904fdb34ef494c52b85a2deac68b03f02ffcd9089b18decef8f57"
+            }
+          }
+        }
+      }
+    ],
+    "withdrawn": []
+  },
+  "budget_gb": {"32": 12, "16": 6, "8": 3},
+  "rows": [
+    {
+      "id": "phi-4-mini-instruct.q4_k_m",
+      "role": "reader",
+      "name": "Phi-4-mini",
+      "maker": "Microsoft",
+      "licence": "MIT",
+      "parameters": 3836021760,
+      "original": {
+        "hub": "microsoft/Phi-4-mini-instruct",
+        "revision": "cfbefacb99257ffa30c83adab238a50856ac3083"
+      },
+      "file": {
+        "hub": "unsloth/Phi-4-mini-instruct-GGUF",
+        "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+        "name": "Phi-4-mini-instruct-Q4_K_M.gguf",
+        "bytes": 2491874272,
+        "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
+        "bits": 4,
+        "made_by": "a third party (unsloth), March 2025",
+        "maker": "unsloth"
+      },
+      "memory": {
+        "needs_gb": 4.6,
+        "peak_measured_gb": 4.46,
+        "measured_on": "Linux x86-64, CPU, context 4,096",
+        "on_a_mac": null
+      },
+      "tokens": {
+        "markers": [
+          [3251, "�"],
+          [199999, "<|endoftext|>"],
+          [200018, "<|endofprompt|>"],
+          [200019, "<|assistant|>"],
+          [200020, "<|end|>"],
+          [200021, "<|user|>"],
+          [200022, "<|system|>"],
+          [200023, "<|tool|>"],
+          [200024, "<|/tool|>"],
+          [200025, "<|tool_call|>"],
+          [200026, "<|/tool_call|>"],
+          [200027, "<|tool_response|>"],
+          [200028, "<|tag|>"],
+          [200029, "<｜PAD▁TOKEN｜>"]
+        ],
+        "text": []
+      },
+      "prompt": {
+        "id": "ctx-1",
+        "system": "You answer questions about the user's documents, using only the passages given. Reply with one short sentence, then the exact words from a passage that support it, in double quotes. Answer in the language of the question. If the passages do not contain the answer, reply exactly: NOT FOUND",
+        "user_form": "passages-then-question-1",
+        "passage_label": "Passage {letter}:",
+        "worked_examples": [],
+        "passages": 3,
+        "layout": [
+          ["marker", "<|system|>"],
+          ["slot", "system"],
+          ["marker", "<|end|>"],
+          ["marker", "<|user|>"],
+          ["slot", "user"],
+          ["marker", "<|end|>"],
+          ["marker", "<|assistant|>"]
+        ],
+        "ends": ["<|end|>", "<|endoftext|>"],
+        "thinking": {"kind": "none"}
+      },
+      "decoding": {
+        "temperature": 0,
+        "max_new_tokens": 80,
+        "repeat_penalty": 1.0,
+        "context_tokens": 4096
+      },
+      "refuse_if_output_has": ["<|system|>", "<|user|>", "<|assistant|>", "<think>"],
+      "adapter_form": null,
+      "scores": [
+        {
+          "date": "2026-11-26",
+          "engine": "0.3.38",
+          "path": "reference tokenizer; a Linux CPU",
+          "search": "whole words, 3 passages, at most 2 of one document",
+          "by_rule": {
+            "right": 48,
+            "declined": 10,
+            "open": 14,
+            "absent_declined": 16,
+            "absent_open": 2
+          },
+          "marked": [
+            {
+              "by": "the runtime scout",
+              "right": 48,
+              "wrong": 12,
+              "declined": 12,
+              "absent_declined": 16,
+              "invented": 2,
+              "polish_right_of_24": 17
+            },
+            {
+              "by": "the measurement of 2026-11-26",
+              "right": 48,
+              "wrong": 14,
+              "declined": 10,
+              "absent_declined": 16,
+              "invented": 2,
+              "polish_right_of_24": 16
+            }
+          ],
+          "independently_checked": false,
+          "product_path": false
+        }
+      ],
+      "status": "measured"
+    }
+  ]
+}
