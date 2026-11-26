@@ -439,6 +439,56 @@ def test_what_the_reader_refuses(change: Callable[[dict[str, Any]], None], says:
     assert isinstance(caught.value, ValueError)
 
 
+def places_of(value: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[Any, ...]]:
+    """The place of every value below the top of a JSON value."""
+    children = value.items() if isinstance(value, dict) else enumerate(value)
+    for key, item in children:
+        yield (*path, key)
+        if isinstance(item, (dict, list)):
+            yield from places_of(item, (*path, key))
+
+
+OF_ANOTHER_KIND: list[Any] = [
+    None,
+    True,
+    0,
+    -1,
+    1.5,
+    1e308,
+    10**30,
+    "",
+    "x",
+    " x",
+    "x\n",
+    [],
+    [1],
+    [[]],
+    {},
+    {"a": 1},
+]
+
+
+def test_a_wrong_value_anywhere_is_refused_as_such_or_read_whole() -> None:
+    # Every value of the list in turn replaced by values of other kinds. Whatever the
+    # reader lets through can be asked every question; nothing ends in another error.
+    tried = 0
+    for place in places_of(SHIPPED):
+        for value in OF_ANOTHER_KIND:
+            data = shipped()
+            at_place(data, place[:-1])[place[-1]] = value
+            tried += 1
+            try:
+                listed = readers.parse(data)
+            except ReadersError:
+                continue
+            for gib in (8, 16, 32):
+                readers.choose(gib * GIB, 20 * GIB, readers=listed)
+            for row in listed.rows:
+                readers.address(row)
+                assert readers.parse({**data, "rows": [row.as_dict()]}).rows == (row,)
+    assert tried > 4000
+
+
 def test_what_is_read_cannot_be_changed() -> None:
     listed = readers.load()
     row = listed.rows[0]

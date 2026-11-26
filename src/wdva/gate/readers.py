@@ -49,7 +49,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, NoReturn
 
-from wdva._util import strict_json_loads
+from wdva._util import MAX_SAFE_INTEGER, strict_json_loads
 from wdva.gate.errors import GateError
 
 __all__ = [
@@ -160,6 +160,8 @@ _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _URL = re.compile(r"https://([a-z0-9.-]+)/[A-Za-z0-9._~%+/-]+\.whl")
 _INSIDE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._+-]*(?:/[A-Za-z0-9_][A-Za-z0-9._+-]*)*")
 _HEX = "0123456789abcdef"
+_MOST_GB = 1024
+_MOST_TOKEN = 2**31 - 1
 
 
 class ReadersError(GateError, ValueError):
@@ -453,20 +455,19 @@ def _list(value: Any, path: str) -> list[Any]:
     return value
 
 
-def _whole(value: Any, path: str, low: int, high: int | None = None) -> int:
+def _whole(value: Any, path: str, low: int, high: int = MAX_SAFE_INTEGER) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         _fail(f"{path} must be a whole number, not {_show(value)}")
-    if value < low or (high is not None and value > high):
-        limit = f"at least {low:,}" if high is None else f"between {low:,} and {high:,}"
-        _fail(f"{path} must be {limit}, not {_show(value)}")
+    if not low <= value <= high:
+        _fail(f"{path} must be from {low:,} to {high:,}, not {_show(value)}")
     return value
 
 
-def _number(value: Any, path: str) -> float:
+def _gigabytes(value: Any, path: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         _fail(f"{path} must be a number, not {_show(value)}")
-    if not math.isfinite(value) or value <= 0:
-        _fail(f"{path} must be more than 0, not {_show(value)}")
+    if not math.isfinite(value) or not 0 < value <= _MOST_GB:
+        _fail(f"{path} must be more than 0 and at most {_MOST_GB:,}, not {_show(value)}")
     return value
 
 
@@ -601,7 +602,8 @@ def _pairs(value: Any, path: str) -> tuple[tuple[int, str], ...]:
     for at, entry in enumerate(_list(value, path)):
         if not isinstance(entry, list) or len(entry) != 2:
             _fail(f"{path}[{at}] must be a token's id and its text")
-        pairs.append((_whole(entry[0], f"{path}[{at}][0]", 0), _text(entry[1], f"{path}[{at}][1]")))
+        ident = _whole(entry[0], f"{path}[{at}][0]", 0, _MOST_TOKEN)
+        pairs.append((ident, _text(entry[1], f"{path}[{at}][1]")))
     return tuple(pairs)
 
 
@@ -742,13 +744,13 @@ def _score(value: Any, path: str) -> Score:
 
 def _memory(value: Any, path: str) -> Memory:
     items = _object(value, path, _keys(Memory))
-    needs = _number(items["needs_gb"], f"{path}.needs_gb")
+    needs = _gigabytes(items["needs_gb"], f"{path}.needs_gb")
     peak = items["peak_measured_gb"]
-    if peak is not None and _number(peak, f"{path}.peak_measured_gb") > needs:
+    if peak is not None and _gigabytes(peak, f"{path}.peak_measured_gb") > needs:
         _fail(f"{path}.needs_gb must not be less than the measured peak ({_show(peak)})")
     on_a_mac = items["on_a_mac"]
     if on_a_mac is not None:
-        _number(on_a_mac, f"{path}.on_a_mac")
+        _gigabytes(on_a_mac, f"{path}.on_a_mac")
     return Memory(
         needs_gb=needs,
         peak_measured_gb=peak,
