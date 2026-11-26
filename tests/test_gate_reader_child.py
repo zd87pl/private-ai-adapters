@@ -991,7 +991,7 @@ def test_a_library_that_is_not_on_the_list_ends_the_engines_use(
         assert child.ask(request) == NOT_MEASURED
         load = {"op": "load", "path": "/nowhere", "bytes": 1, "sha256": "0" * 64, "context": 64}
         assert child.ask({**request, **load, "markers": [], "text": []}) == NOT_MEASURED
-        assert child.ask({"op": "tokens", "pieces": [["text", "a"]]}) == BAD_REQUEST
+        assert child.ask({"op": "tokens", "pieces": [["text", "a"]]}) == NOT_MEASURED
         assert binding.notes() == []
         assert child.end() == 0
     finally:

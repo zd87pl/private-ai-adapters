@@ -739,10 +739,17 @@ def test_the_real_child_loads_and_answers(
         back = reader.tokens([["text", first["text"]]], back=True)
         assert back["text"] == first["text"]
         assert len(back["ids"]) == first["tokens_written"]
-        ids = reader.tokens(prompt(row, "hello"))["ids"]
+        whole = reader.tokens(prompt(row, "hello"), back=True)
         marker_ids = {token for token, _ in row["tokens"]["markers"]}
         wanted = sum(1 for kind, _ in row["prompt"]["layout"] if kind == "marker")
-        assert sum(1 for token in ids if token in marker_ids) == wanted
+        assert sum(1 for token in whole["ids"] if token in marker_ids) == wanted
+        # Text comes back without special tokens: the layout's markers are not shown in it.
+        assert "hello" in whole["text"]
+        assert not [
+            name
+            for kind, name in row["prompt"]["layout"]
+            if kind == "marker" and name in whole["text"]
+        ]
 
         after = reader.info()
         assert after["modules"] == info["modules"]  # no template engine, no numpy, no class Llama

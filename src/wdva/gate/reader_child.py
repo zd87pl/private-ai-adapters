@@ -700,8 +700,6 @@ class _Engine:
         if len(set(markers.values())) != len(markers):
             raise Refused("bad_file")  # a marker's name must be exactly one token of the file
         self._layers_form = None if form is None else _layers_pattern(_text(form))
-        self._layers = None
-        self._by_device = {}
         self._no_memory = False
         self._watching = True
         try:
@@ -779,6 +777,9 @@ class _Engine:
         settings.vocab_only = vocab_only
         for through in ("descriptor", "dev_fd", "path"):
             os.lseek(fd, 0, os.SEEK_SET)
+            # What the engine's lines said of a try that failed is not said of the next.
+            self._layers = None
+            self._by_device = {}
             model = None
             if through == "descriptor":
                 model = self._from_open_file(fd, settings)
@@ -1143,7 +1144,9 @@ def _serve(out: int) -> int:
                     else:
                         reply = engine.load(request)
                 elif op in ("tokens", "answer"):
-                    if engine is None or engine.spoiled or engine.vocab is None:
+                    if engine is not None and engine.spoiled:
+                        raise Refused("engine_not_measured")
+                    if engine is None or engine.vocab is None:
                         raise Refused("bad_request")
                     if op == "answer":
                         reply = engine.answer(request)
