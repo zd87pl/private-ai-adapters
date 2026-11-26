@@ -390,6 +390,21 @@ class Readers:
                 return known
         return None
 
+    def engine_files(self, key: str | None) -> Mapping[str, Mapping[str, str]]:
+        """For each measured version, the files of it that run on one platform.
+
+        By version, then by path, each file's SHA-256: what the answering
+        process is handed, so that it can hold the engine it finds installed
+        against the list before it imports any of it. A version without a
+        ready file for the platform key is left out.
+        """
+        files: dict[str, Mapping[str, str]] = {}
+        for known in self.versions:
+            ready = known.file(key)
+            if ready is not None:
+                files[known.version] = ready.runs
+        return MappingProxyType(files)
+
 
 # ---------------------------------------------------------------------------
 # Strict reading

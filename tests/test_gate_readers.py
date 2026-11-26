@@ -655,6 +655,12 @@ def test_the_engine_block_names_a_ready_file_and_what_runs_for_every_platform() 
     } <= set(measured.files["manylinux_x86_64"].libraries)
     assert current.file("win_amd64") is None
     assert current.file(None) is None
+    # By version and then by path: the form the answering process is handed.
+    for key in readers.PLATFORM_KEYS:
+        ready = current.files[key]
+        assert listed.engine_files(key) == {current.version: ready.runs}
+    assert listed.engine_files("win_amd64") == {}
+    assert listed.engine_files(None) == {}
     assert listed.engine("0.0.1") is None
     assert listed.engine(None) is None
 
