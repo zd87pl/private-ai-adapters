@@ -4323,6 +4323,8 @@ def test_owner_passages_may_all_be_of_one_document(worlds: WorldMaker) -> None:
     assert len(best) == 3
     assert passage_refs(gate.owner_passages("zetap4 valve", limit=1)[0]) == [world.ref("manual", 4)]
     assert len(gate.owner_passages("valve", limit=MAX_OWNER_PASSAGES)[0]) == 4
+    # As many as a prompt has letters for, and no more.
+    assert MAX_OWNER_PASSAGES == gate_answer.MAX_PASSAGES == 8
     for bad in (0, -1, MAX_OWNER_PASSAGES + 1, True, 2.0, "3", None):
         with pytest.raises(ValueError, match="limit must be"):
             gate.owner_passages("valve", limit=bad)  # type: ignore[arg-type]
@@ -4401,6 +4403,30 @@ def test_owner_passages_are_the_search_of_an_app_shown_as_a_read_releases_them(
     assert one == three[0]
     assert one.replaced == 2
     assert one.span[0] == 0
+
+
+def test_owner_passages_cut_through_no_listed_string(worlds: WorldMaker) -> None:
+    # A listed string that lies across the border of two passages, as for the trial.
+    text = "orchard " * 99 + support.LISTED_NAME + " meadow" * 60 + "\n"
+    world = worlds(documents=(("medical", "walks", "walks.txt", text),))
+    gate = world.gate
+    passages, _, _ = gate.owner_passages("meadow orchard")
+    first, second = sorted(passages, key=lambda found: found.passage)
+    assert (first.passage, second.passage) == (1, 2)
+    stored = stored_text(world, first.doc_id)
+    at = stored.index(support.LISTED_NAME)
+    name = (at, at + len(support.LISTED_NAME))
+    # Each span is widened over the whole string, so the two share it.
+    assert first.span == (0, name[1])
+    assert second.span == (name[0], len(stored))
+    assert first.span[1] > textproc.chunk_spans(stored)[0][1] > second.span[0]
+    for found in (first, second):
+        assert found.replaced == 1
+        assert not contains_listed(found.body)
+        shown = gate.preview("lm-studio", f"{found.doc_id}.{found.passage}")
+        assert found.body == shown.body
+    assert first.body.endswith("orchard " + textproc.REDACTED)
+    assert second.body.startswith(textproc.REDACTED + " meadow")
 
 
 def test_owner_passages_record_and_count_nothing(worlds: WorldMaker) -> None:
