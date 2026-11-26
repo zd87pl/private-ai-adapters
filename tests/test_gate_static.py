@@ -463,6 +463,25 @@ def test_the_child_imports_nothing_of_the_package() -> None:
     assert [name for name in top if not is_or_under(name, STANDARD_FOR_THE_CHILD)] == []
 
 
+def test_the_child_switches_flash_attention_off() -> None:
+    """Every score on file was made with it off.
+
+    Held by reading the source, because the tiny model of the engine tests
+    answers the same either way: no answer of theirs would show the switch.
+    """
+    tree = ast.parse((GATE / "reader_child.py").read_text(encoding="utf-8"))
+    set_to = [
+        node.value.attr if isinstance(node.value, ast.Attribute) else ast.dump(node.value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Assign)
+        and any(
+            isinstance(target, ast.Attribute) and target.attr == "flash_attn_type"
+            for target in node.targets
+        )
+    ]
+    assert set_to == ["LLAMA_FLASH_ATTN_TYPE_DISABLED"]
+
+
 def test_the_answer_module_and_the_rule_are_pure() -> None:
     """No model, no process, no file: texts in, a verdict out."""
     standard = {"__future__", "re", "math", "unicodedata", "dataclasses", "typing"}
