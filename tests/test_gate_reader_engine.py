@@ -41,6 +41,8 @@ ROW: dict[str, Any] = json.loads((DATA / "tiny_row.json").read_text(encoding="ut
 REFERENCE: dict[str, Any] = json.loads((DATA / "tiny-reference.json").read_text(encoding="utf-8"))
 CASES: list[dict[str, Any]] = REFERENCE["cases"]
 MARKER_IDS = {token for token, _ in ROW["tokens"]["markers"]}
+# The child's file as the app names it when it starts the child.
+CHILD_FILE = reading.child_argv()[4]
 END, PAD = 2, 3
 
 Engine = dict[str, dict[str, str]]
@@ -610,7 +612,10 @@ def test_under_a_trace_the_child_opens_no_socket_and_writes_no_file(
     assert len(found) > 100
     child = found[0][0]
     assert found[0][1] == "execve"
-    assert "reader_child" in found[0][2]
+    # The trace cuts a long word of the command short, so the child's file is
+    # looked for among the opened files further down.
+    assert '"-I", "-X", "utf8", "' in found[0][2]
+    assert '"-m"' not in found[0][2]
     # A program the child started would be another process that runs another file.
     others = {pid for pid, name, _ in found[1:] if name == "execve"}
     assert child not in others
@@ -644,21 +649,17 @@ def test_under_a_trace_the_child_opens_no_socket_and_writes_no_file(
     binding = {line.split('"')[1] for line in opened if "/llama_cpp/" in line and ".py" in line}
     assert {Path(path).name for path in binding} == {"llama_cpp.py", "_ctypes_extensions.py"}
 
-    # Before its own first act the child has imported the package it is a
-    # module of, and with it the cipher library of the vaults. Where cffi is
-    # not installed, that library asks the system's `file` program what kind of
-    # program Python is. Nothing else may have been started, and nothing where
-    # cffi is there.
-    early = [line for name, line in calls[1:own] if name in STARTING_CALLS]
-    early += [line for pid, name, line in found if pid in others and name == "execve"]
-    if early:
-        assert importlib.util.find_spec("cffi") is None, early
-        assert len([line for line in early if CALL.match(line).group(2) != "execve"]) == 1, early
-        assert all('["file", "-b", ' in line for line in early if " execve(" in line), early
-        pytest.xfail(
-            "started by its module name, the child imports the package before it limits "
-            "itself, and without cffi the cipher library then runs the system's `file`"
-        )
+    # The child is started by the path of its file (decision L4.1), so Python
+    # has imported nothing of the package and nothing of the cipher library
+    # before the child's first line: of the package's files only the child's
+    # own was opened, and no program and no process was started at any time,
+    # before the child limited itself or after.
+    assert others == set()
+    assert [line for name, line in calls[1:] if name in STARTING_CALLS] == []
+    paths = {line.split('"')[1] for line in opened if '"' in line}
+    package = os.path.dirname(os.path.dirname(CHILD_FILE))
+    assert {path for path in paths if (path + os.sep).startswith(package + os.sep)} == {CHILD_FILE}
+    assert [path for path in paths if "/Crypto/" in path or "/Cryptodome/" in path] == []
 
 
 # -- the script that makes the file, and the script that proves a row --------------------------
@@ -808,6 +809,6 @@ def test_no_child_is_left_behind() -> None:
     mine = [
         line
         for line in listing.stdout.splitlines()
-        if line.split()[1:2] == [str(os.getpid())] and "wdva.gate.reader_child" in line
+        if line.split()[1:2] == [str(os.getpid())] and "reader_child" in line
     ]
     assert mine == []

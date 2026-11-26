@@ -2,11 +2,12 @@
 # Copyright 2025 Enclave
 """The parent's side of the child process that runs the answering model.
 
-:class:`ReaderProcess` starts the child (:mod:`wdva.gate.reader_child`), hands
-it one request at a time and waits for one reply, each with a deadline. The
-child gets a nearly empty environment and a fixed command line: never a key, a
-passphrase, a path into a vault, a document id or a title. What it writes to
-standard error is thrown away, because an engine's messages can quote a prompt.
+:class:`ReaderProcess` starts the child (the file of
+:mod:`wdva.gate.reader_child`, by its path), hands it one request at a time and
+waits for one reply, each with a deadline. The child gets a nearly empty
+environment and a fixed command line: never a key, a passphrase, a path into a
+vault, a document id or a title. What it writes to standard error is thrown
+away, because an engine's messages can quote a prompt.
 
 Every failure is a :class:`ReaderError` that carries one word and no text: the
 child refused (:class:`ReaderRefused`, one of the child's codes), the child is
@@ -51,6 +52,8 @@ __all__ = [
 ]
 
 _CHILD_ENVIRONMENT = ("PATH", "HOME", "LANG", "TMPDIR")
+# The file that lies beside this one, whatever the module was imported as.
+_CHILD_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reader_child.py")
 _CHECK_FLAG = "--check"
 _NO_FILE_LIMIT_FLAG = "--no-fsize-limit"
 _CHECK_TIMEOUT_SECONDS = 60.0
@@ -67,12 +70,17 @@ the folder that holds the package (``llama_cpp/lib/libllama.so``) and the SHA-25
 
 
 def child_argv() -> list[str]:
-    """The command that starts the child.
+    """The command that starts the child: this Python, and the child's file by its path.
 
-    ``-I`` keeps the environment and the current directory from adding to the
-    child's import path; ``-X utf8`` fixes its encoding.
+    By its path and not by its module name, because for a module name Python
+    first imports the packages the module lies in, and with them the code that
+    handles keys and the cipher library, into the process that runs the model.
+    Started by its path the child holds nothing of this package but its own
+    file. ``-I`` keeps the environment, the current directory and the folder
+    of that file from adding to the child's import path; ``-X utf8`` fixes its
+    encoding.
     """
-    return [sys.executable, "-I", "-X", "utf8", "-m", "wdva.gate.reader_child"]
+    return [sys.executable, "-I", "-X", "utf8", _CHILD_FILE]
 
 
 def child_environment() -> dict[str, str]:

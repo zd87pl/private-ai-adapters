@@ -450,10 +450,11 @@ def test_the_decision_logic_starts_no_process_and_does_not_know_the_reader() -> 
 
 
 def test_the_child_imports_nothing_of_the_package() -> None:
-    """It never holds a key, and by itself it loads no code that handles one.
+    """It never holds a key, and no code that handles one is loaded into its process.
 
-    Python does load the package before the child's first line, because the
-    child is started by its module name (:func:`wdva.gate.reading.child_argv`).
+    The child is started by the path of its file
+    (:func:`wdva.gate.reading.child_argv`), so Python imports no package for
+    it before its first line; what the child imports itself is read here.
     """
     source = (GATE / "reader_child.py").read_text(encoding="utf-8")
     found = list(imports_of(source, "wdva.gate.reader_child"))

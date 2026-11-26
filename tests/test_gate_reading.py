@@ -15,6 +15,7 @@ import importlib.metadata
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -92,10 +93,86 @@ def ask(reader: ReaderProcess, **more: Any) -> dict[str, Any]:
 # -- how the child is started ---------------------------------------------------------
 
 
-def test_the_real_command_is_isolated() -> None:
+CHILD_FILE = Path(reader_child.__file__).resolve()
+IMPORTED = re.compile(r"^import time:\s+\d+ \|\s+\d+ \|\s+(\S+)\s*$", re.MULTILINE)
+# The package, and the cipher library of the vaults under the two names it is installed as.
+NOT_FOR_THE_CHILD = {"wdva", "Crypto", "Cryptodome"}
+
+
+def test_the_real_command_is_isolated_and_names_the_childs_file_by_its_path() -> None:
     argv = reading.child_argv()
-    assert argv == [sys.executable, "-I", "-X", "utf8", "-m", "wdva.gate.reader_child"]
-    assert argv[1:4] == ["-I", "-X", "utf8"]
+    assert argv[:4] == [sys.executable, "-I", "-X", "utf8"]
+    assert len(argv) == 5
+    assert "-m" not in argv
+    assert os.path.isabs(argv[4])
+    assert Path(argv[4]).resolve() == CHILD_FILE
+    assert CHILD_FILE.name == "reader_child.py"
+    assert CHILD_FILE.parent == Path(reading.__file__).resolve().parent
+    # The stand-in is started with the same words.
+    stand_in = reader_stand_in.command("table.json")
+    assert stand_in[:4] == argv[:4]
+    assert stand_in[5:] == ["table.json"]
+
+
+def imported_by(command: list[str]) -> list[str]:
+    """Every module a Python has imported when ``command --check`` ends, by Python's own listing."""
+    done = subprocess.run(
+        [*command[:4], "-X", "importtime", *command[4:], "--check"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        env=reading.child_environment(),
+        timeout=120,
+        check=False,
+    )
+    # 0: the engine is installed; 1: it is not. Either way the child ran to its end.
+    assert done.returncode in (0, 1), done.stderr[-2000:]
+    report = reader_child.frame_object(done.stdout[4:])
+    assert report["installed"] is (done.returncode == 0)
+    return IMPORTED.findall(done.stderr.decode("utf-8", "replace"))
+
+
+def test_started_by_its_path_the_child_imports_nothing_of_the_package_or_the_cipher_library() -> (
+    None
+):
+    """Decision L4.1: no code that handles a key is in the process that runs a model file.
+
+    Python lists every module it imports. From the start of the process to the
+    end of ``--check``, which looks for the engine, none is of this package and
+    none of the cipher library.
+    """
+    names = imported_by(reading.child_argv())
+    # The listing is this process's and reaches into the child's own lines.
+    assert {"json", "struct", "importlib.metadata"} <= set(names)
+    assert [name for name in names if name.split(".")[0] in NOT_FOR_THE_CHILD] == []
+    assert [name for name in names if "reader_child" in name] == []
+
+
+def test_started_by_its_module_name_the_child_would_hold_the_package() -> None:
+    """The counterpart: the listing does show the package where Python imports it."""
+    by_name = [sys.executable, "-I", "-X", "utf8", "-m", "wdva.gate.reader_child"]
+    names = imported_by(by_name)
+    assert {"wdva", "wdva.gate"} <= set(names)
+
+
+def test_the_folder_of_the_childs_file_is_not_on_its_import_path(tmp_path: Path) -> None:
+    """So no file that lies beside the child is imported in the place of a module it asks for."""
+    script = tmp_path / "folder" / "script.py"
+    script.parent.mkdir()
+    script.write_text("import json, sys\nprint(json.dumps(sys.path))\n", encoding="utf-8")
+    (script.parent / "json.py").write_text("raise SystemExit(9)\n", encoding="utf-8")
+    argv = reading.child_argv()
+    done = subprocess.run(
+        [*argv[:4], str(script)],
+        capture_output=True,
+        text=True,
+        cwd=script.parent,
+        env=reading.child_environment(),
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    path = [os.path.realpath(entry or ".") for entry in json.loads(done.stdout)]
+    assert os.path.realpath(script.parent) not in path
 
 
 def test_the_child_gets_six_names_and_nothing_of_the_store(
@@ -909,6 +986,6 @@ def test_no_child_is_left_behind() -> None:
         line
         for line in listing.stdout.splitlines()
         if line.split()[1:2] == [str(os.getpid())]
-        and ("reader_stand_in" in line or "wdva.gate.reader_child" in line)
+        and ("reader_stand_in" in line or "reader_child" in line)
     ]
     assert mine == []

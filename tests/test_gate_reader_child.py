@@ -32,7 +32,8 @@ pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the gate does not run on Windows yet"
 )
 
-REAL_CHILD = [sys.executable, "-I", "-X", "utf8", "-m", "wdva.gate.reader_child"]
+# The child as the app starts it: by the path of its file (see tests/test_gate_reading.py).
+REAL_CHILD = [sys.executable, "-I", "-X", "utf8", os.path.abspath(reader_child.__file__)]
 ENGINE_INSTALLED = importlib.util.find_spec("llama_cpp") is not None
 
 

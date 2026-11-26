@@ -4,9 +4,9 @@
 
 A model file is a third party's, and the engine that reads it is a large piece
 of native code. The app holds the store key in memory while it runs, so it
-never loads either: it starts this module as a child process,
+never loads either: it starts this file as a child process, by its path,
 
-    python -I -X utf8 -m wdva.gate.reader_child [--no-fsize-limit]
+    python -I -X utf8 <the path of this file> [--no-fsize-limit]
 
 and talks to it in frames over the child's standard input and a duplicate of its
 standard output (the parent's side is :mod:`wdva.gate.reading`). A frame is four
@@ -41,7 +41,10 @@ program. It keeps no log line, no prompt and no answer after its reply.
 
 It is not a wall: a flaw in the engine that runs code still runs that code
 under the owner's account. The child never receives a key, a passphrase, a
-path into a vault, a document id or a title.
+path into a vault, a document id or a title. It imports nothing of this
+package, and because it is started by the path of its file Python imports
+nothing of the package for it either: no code that handles a key, and nothing
+of the cipher library, is loaded into this process.
 
 With ``--check`` nothing of the engine is run: the child says whether the
 binding is installed where it can find it, which version, and (when a frame
