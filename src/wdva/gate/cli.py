@@ -3,10 +3,13 @@
 """The ``wdva gate`` commands.
 
 ``app`` starts the gate with its local interface, ``mcp`` is what an agent
-application runs, ``config`` prints the configuration for one. ``check`` says
-whether answers from a model on this computer work. Each handler imports its
-module when it runs, so that ``wdva --help`` stays cheap and the MCP SDK is
-only loaded by the command that needs it.
+application runs, ``config`` prints the configuration for one. ``setup``
+installs the engine and fetches the model that answers questions about the
+owner's documents, each after a question; ``check`` says whether answers work
+on this computer. Each handler imports its module when it runs, so that
+``wdva --help`` stays cheap and the MCP SDK is only loaded by the command that
+needs it. ``setup`` is the one place in the package that imports the module
+which connects to another computer, and it hands that module's function on.
 """
 
 from __future__ import annotations
@@ -76,6 +79,22 @@ def _cmd_config(args: argparse.Namespace) -> int:
             raise GateError(problem)
     print(text)
     return 0
+
+
+def _cmd_setup(args: argparse.Namespace) -> int:
+    _refuse_on_windows()
+    from wdva import fetch
+    from wdva.gate import modelsetup
+
+    return modelsetup.run(
+        download=fetch.download,
+        errors=fetch.FetchError,
+        source=args.source,
+        verify=args.verify,
+        yes=args.yes,
+        no_model=args.no_model,
+        reader=args.reader,
+    )
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
@@ -160,8 +179,38 @@ def add_gate_parser(subparsers: _SubParsers) -> None:
     )
     p.set_defaults(func=_cmd_config)
 
-    # The command about answers opens no vault, so it takes no --store.
+    # The two commands about answers open no vault, so they take no --store.
     reader_help = "a model of the list of measured models, by its id (default: the one chosen)"
+    p = commands.add_parser(
+        "setup",
+        allow_abbrev=False,
+        help="install the engine and fetch the model that answers questions, after asking",
+        description=(
+            f"Sets up answers for {brand.PRODUCT}: installs the engine that runs a model on "
+            "this computer, then fetches the model file chosen for its memory. Each step says "
+            "what it will fetch and from where, and asks first."
+        ),
+    )
+    how = p.add_mutually_exclusive_group()
+    how.add_argument(
+        "--from",
+        dest="source",
+        metavar="FILE",
+        default=None,
+        help="take the model file from FILE instead of downloading it (it is copied)",
+    )
+    how.add_argument(
+        "--verify",
+        action="store_true",
+        help="only hash the model file that is there and say whether it is the measured one",
+    )
+    how.add_argument(
+        "--no-model", action="store_true", help="stop after the engine; fetch no model file"
+    )
+    p.add_argument("--yes", action="store_true", help="answer yes to the questions")
+    p.add_argument("--reader", metavar="ID", default=None, help=reader_help)
+    p.set_defaults(func=_cmd_setup)
+
     p = commands.add_parser(
         "check",
         allow_abbrev=False,
