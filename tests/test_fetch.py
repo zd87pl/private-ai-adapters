@@ -11,8 +11,10 @@ command can pass that argument; a test below holds that none does.
 What the encryption adds is tried in two places. Where the ``openssl`` command
 is at hand (Linux), a certificate is made while the test runs and the library's
 own handler fetches through it. And one header request goes to the real site
-for every listed model file, with this Python's own certificates; it is skipped
-without a network, and when ``HF_HUB_OFFLINE=1`` says to stay away from the hub.
+for every listed model file, with this Python's own certificates. That one
+test is opt-in: it runs only where ``WDVA_TEST_NETWORK=1`` is set, so that an
+ordinary run of the tests tells no site anything. It is also skipped without a
+network, and when ``HF_HUB_OFFLINE=1`` says to stay away from the hub.
 """
 
 from __future__ import annotations
@@ -1409,6 +1411,9 @@ def test_with_the_librarys_own_handler_a_certificate_for_another_name_is_refused
 
 # -- with the real site: one header request -------------------------------------------------
 
+NETWORK_VARIABLE = "WDVA_TEST_NETWORK"
+"""Set to 1, it lets the one test below ask the real site."""
+
 
 @pytest.mark.parametrize("row", readers.load().rows, ids=lambda row: row.id)
 def test_the_real_site_answers_for_a_listed_file_with_its_size(
@@ -1420,7 +1425,12 @@ def test_the_real_site_answers_for_a_listed_file_with_its_size(
     site (on a Mac, with the system's bundle where Python has none), that the address of a
     listed file answers with the row's size, that its redirect stays on the allowed hosts,
     and that the rest of a file can be asked for.
+
+    It tells the site this machine's network address, so it runs only where somebody asked
+    for it with ``WDVA_TEST_NETWORK=1`` (decision L4.7); the CI job "Answers" does.
     """
+    if os.environ.get(NETWORK_VARIABLE) != "1":
+        pytest.skip(f"{NETWORK_VARIABLE}=1 is not set: an ordinary run tells no site anything")
     if os.environ.get("HF_HUB_OFFLINE") == "1":
         pytest.skip("HF_HUB_OFFLINE=1: the hub is not contacted")
     monkeypatch.undo()  # this machine's own proxy and certificates
@@ -1440,6 +1450,31 @@ def test_the_real_site_answers_for_a_listed_file_with_its_size(
     assert headers["Accept-Ranges"] == "bytes"
     assert hosts, "no redirect: the file is expected on a host under the second listed one"
     assert all(fetch.host_allowed(host, readers.DOWNLOAD_HOSTS) for host in hosts)
+
+
+@pytest.mark.parametrize("value", [None, "", "0", "true", "yes", "11"])
+def test_without_being_asked_for_no_test_goes_to_the_real_site(
+    value: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Decision L4.7: only ``WDVA_TEST_NETWORK=1`` lets the header request out."""
+    if value is None:
+        monkeypatch.delenv(NETWORK_VARIABLE, raising=False)
+    else:
+        monkeypatch.setenv(NETWORK_VARIABLE, value)
+    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+
+    def never(*args: object, **more: object) -> None:
+        raise AssertionError("a request was about to leave this machine")
+
+    monkeypatch.setattr(sys.modules[__name__], "header_request", never)
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", never)
+    row = readers.load().rows[0]
+    # The test is handed a patcher of its own, so that what it undoes is not what stops it here.
+    with (
+        pytest.MonkeyPatch.context() as its_own,
+        pytest.raises(pytest.skip.Exception, match="WDVA_TEST_NETWORK=1 is not set"),
+    ):
+        test_the_real_site_answers_for_a_listed_file_with_its_size(row, its_own)
 
 
 # -- what the module is made of -------------------------------------------------------------

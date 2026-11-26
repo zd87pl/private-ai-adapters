@@ -75,6 +75,12 @@ How the suite is organised:
   Use the fixtures `model_dir` (parametrised over both architectures),
   `gpt2_dir` and `llama_dir`. A test must never fetch a model from the Hugging
   Face Hub; CI runs the ML tests with `HF_HUB_OFFLINE=1` to enforce that.
+- **One test asks a real site, and only when you ask for it.** In
+  `tests/test_fetch.py` one test sends a header request for each listed model
+  file to the site the file is fetched from, to show that this Python's
+  certificates check that site and that the file there has the listed size. It
+  downloads nothing, but it tells the site your network address, so it runs
+  only where `WDVA_TEST_NETWORK=1` is set. An ordinary `pytest` skips it.
 
 When you write tests:
 
