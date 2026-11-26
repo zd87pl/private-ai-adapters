@@ -627,13 +627,18 @@ def test_the_stored_score_is_what_the_rule_counts_on_the_stored_answers() -> Non
     assert row is not None
     stored = next(score for score in row.scores if not score.product_path)
 
-    def lines(name: str) -> list[dict[str, Any]]:
-        text = (ANSWERS / name).read_text(encoding="utf-8")
+    def lines(path: Path) -> list[dict[str, Any]]:
+        text = path.read_text(encoding="utf-8")
         return [json.loads(line) for line in text.splitlines() if line.strip()]
 
-    questions = {question["id"]: question for question in lines("questions.jsonl")}
+    # The benchmark's questions lie once in the repository, in the package's data.
+    package = Path(wdva.gate.__file__).resolve().parent
+    questions = {
+        question["id"]: question
+        for question in lines(package / "data" / "bench" / "questions.jsonl")
+    }
     counted: collections.Counter[str] = collections.Counter()
-    for answer in lines(f"{row.id}.jsonl"):
+    for answer in lines(ANSWERS / f"{row.id}.jsonl"):
         question = questions[answer["id"]]
         where = "absent_" if question["gold"] == "absent" else ""
         counted[where + benchrule.klass(question, answer["answer"])] += 1

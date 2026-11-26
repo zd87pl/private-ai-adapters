@@ -1,10 +1,15 @@
 """The prompt a reader is given and the checks on its answer, without any model.
 
-Two kinds of data pin what is built here.
+Three kinds of data pin what is built here.
 
-``data/engine/prompts-ctx-1.json`` holds, for each of the benchmark's 90
-questions, the three passages its search gave and the system and user texts
-its first prompt was made of. The prompts built here must be those texts.
+The benchmark's 90 questions and the passages of its six invented documents
+lie once in the repository, in the package (``gate/data/bench/``), with the
+table of the passages the benchmark's search gave for each question. They are
+read from there.
+
+``data/engine/prompts-ctx-1.sha256.json`` holds the SHA-256 of the system text
+and of each question's user text as the measurement gave them to a model with
+its first prompt. The prompts built here must have those hashes.
 
 ``data/answers/`` holds stored answers. ``counted/`` are the three runs on
 which the checks were counted for the design (a 1.5B reader with two worked
@@ -28,6 +33,7 @@ from typing import Any
 
 import pytest
 
+import wdva.gate
 from wdva.gate import answer, benchrule, core, reader_child, readers, textproc
 from wdva.gate.answer import (
     ANSWER_CHARS,
@@ -54,7 +60,8 @@ pytestmark = pytest.mark.skipif(
 )
 
 DATA = Path(__file__).resolve().parent / "data"
-PROMPTS_FILE = DATA / "engine" / "prompts-ctx-1.json"
+BENCH = Path(wdva.gate.__file__).resolve().parent / "data" / "bench"
+PROMPT_HASHES = DATA / "engine" / "prompts-ctx-1.sha256.json"
 ANSWERS = DATA / "answers"
 COUNTED = ("qwen2.5-1.5b.shots", "phi-4-mini.gpu", "pllum-4b.gpu")
 DEFAULT_RUN = "phi-4-mini-instruct.q4_k_m"
@@ -65,14 +72,26 @@ def lines_of(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
-PROMPTS: list[dict[str, Any]] = json.loads(PROMPTS_FILE.read_text(encoding="utf-8"))
-QUESTIONS: dict[str, dict[str, Any]] = {q["id"]: q for q in lines_of(ANSWERS / "questions.jsonl")}
-ASKED: dict[str, str] = {prompt["id"]: prompt["question"] for prompt in PROMPTS}
+QUESTIONS: dict[str, dict[str, Any]] = {q["id"]: q for q in lines_of(BENCH / "questions.jsonl")}
+_PASSAGES: dict[str, Any] = json.loads((BENCH / "passages.json").read_text(encoding="utf-8"))
 
 # Every passage of the six invented documents, by its ref ("lease.2").
-TEXTS: dict[str, str] = {}
-for _prompt in PROMPTS:
-    TEXTS.update(zip(_prompt["hits"], _prompt["passages"], strict=True))
+TEXTS: dict[str, str] = dict(_PASSAGES["texts"])
+# The passages the benchmark's search gave for each question, best first.
+HITS: dict[str, list[str]] = {ident: list(_PASSAGES["benchmark"][ident]) for ident in QUESTIONS}
+# The benchmark's 90 prompts, as far as they are data: the question and its passages.
+PROMPTS: list[dict[str, Any]] = [
+    {
+        "id": ident,
+        "question": question["question"],
+        "hits": HITS[ident],
+        "passages": [TEXTS[ref] for ref in HITS[ident]],
+    }
+    for ident, question in QUESTIONS.items()
+]
+ASKED: dict[str, str] = {prompt["id"]: prompt["question"] for prompt in PROMPTS}
+# The hashes of the texts the measurement gave a model: the system text, each user text.
+GIVEN: dict[str, Any] = json.loads(PROMPT_HASHES.read_text(encoding="utf-8"))
 
 # The row whose prompt is the benchmark's first prompt, whatever else the list holds.
 _ROW = readers.row_by_id(DEFAULT_RUN)
@@ -125,9 +144,25 @@ def fingerprint(value: object) -> str:
 # ---------------------------------------------------------------------------
 
 
+def sha256_of(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def test_the_data_is_the_data_the_counts_were_made_on() -> None:
-    digest = hashlib.sha256(PROMPTS_FILE.read_bytes()).hexdigest()
-    assert digest == "2db5c7034f9d104301e1ddc393841a118aaec70c465321eeb485c052c47d27bb"
+    # The questions, the passages and the benchmark's table, as the package ships them.
+    digest = hashlib.sha256((BENCH / "questions.jsonl").read_bytes()).hexdigest()
+    assert digest == "eaf81ca633a12f2ddedeb51220f742c453aae49b34e15897fc648cda6435e38f"
+    assert fingerprint(TEXTS) == "58b4039dcd2fee0e45b1392e5e1042fd3a26747a9d78c05687e7586b1563d634"
+    assert fingerprint(HITS) == "4893f7ae22ed9d5eb24b971c19eeaad23162f2aff12e5db27f10c37bc6c3a94f"
+    # The hashes are those of the stored prompts file the counts were made with, which
+    # held the questions and the passages a second time and is no longer in the repository.
+    assert GIVEN["taken_from"] == {
+        "file": "prompts-ctx-1.json",
+        "bytes": 365167,
+        "sha256": "2db5c7034f9d104301e1ddc393841a118aaec70c465321eeb485c052c47d27bb",
+    }
+    assert (GIVEN["format"], GIVEN["prompt"]) == (1, ROW.prompt.id)
+    assert list(GIVEN["user"]) == list(QUESTIONS)
     assert [prompt["id"] for prompt in PROMPTS] == list(QUESTIONS)
     assert all(len(prompt["passages"]) == len(prompt["hits"]) for prompt in PROMPTS)
     # The benchmark's search found three passages for 80 questions, and none for three.
@@ -140,10 +175,9 @@ def test_the_data_is_the_data_the_counts_were_made_on() -> None:
     for doc, count in per_document.items():
         assert {f"{doc}.{number}" for number in range(1, count + 1)} <= set(TEXTS)
     # The four runs are answers to the same questions over the same passages.
-    hits = {prompt["id"]: prompt["hits"] for prompt in PROMPTS}
     for rows in (*map(counted_run, COUNTED), default_run()):
         assert [row["id"] for row in rows] == list(QUESTIONS)
-        assert all(row["hits"] == hits[row["id"]] for row in rows)
+        assert all(row["hits"] == HITS[row["id"]] for row in rows)
     verdicts = [
         collections.Counter(row["verdict"] for row in counted_run(name)) for name in COUNTED
     ]
@@ -178,22 +212,31 @@ def texts_of(pieces: list[list[str]]) -> list[str]:
 def test_the_90_prompts_are_the_benchmarks_first_prompt(row: object) -> None:
     layout = [list(piece) for piece in ROW.prompt.layout]
     assert [kind for kind, _ in layout].count("slot") == 2
+    assert sha256_of(ROW.prompt.system) == GIVEN["system"]
     for prompt in PROMPTS:
+        pieces = build_prompt(row, prompt["question"], prompt["passages"], no_passage_ok=True)
+        assert all(type(piece) is list and len(piece) == 2 for piece in pieces)
+        assert all(type(value) is str for piece in pieces for value in piece)
+        # Byte for byte the texts the stored run was given: each has the stored hash.
+        system, user = texts_of(pieces)
+        given = {"system": GIVEN["system"], "user": GIVEN["user"][prompt["id"]]}
+        assert [sha256_of(system), sha256_of(user)] == [given["system"], given["user"]], prompt[
+            "id"
+        ]
         # Three questions were asked without a passage. Only a run that repeats that asks so.
         if not prompt["passages"]:
             with pytest.raises(ValueError, match="1 to 8 passages"):
                 build_prompt(row, prompt["question"], prompt["passages"])
-            assert prompt["user"] == "\n\nQuestion: " + prompt["question"]
-        pieces = build_prompt(row, prompt["question"], prompt["passages"], no_passage_ok=True)
-        assert all(type(piece) is list and len(piece) == 2 for piece in pieces)
-        assert all(type(value) is str for piece in pieces for value in piece)
-        # Byte for byte the texts the stored run was given.
-        assert texts_of(pieces) == [prompt["system"], prompt["user"]], prompt["id"]
+            assert user == "\n\nQuestion: " + prompt["question"]
+        else:
+            assert user.startswith("Passage A:\n")
+            assert user.endswith("\n\nQuestion: " + prompt["question"])
         # And the pieces are the row's layout, with each slot filled.
         assert len(pieces) == len(layout)
         for (kind, value), (wanted_kind, wanted) in zip(pieces, layout, strict=True):
             if wanted_kind == "slot":
-                assert (kind, value) == ("text", prompt[wanted])
+                assert kind == "text"
+                assert sha256_of(value) == given[wanted]
             else:
                 assert (kind, value) == (wanted_kind, wanted)
     markers = [value for kind, value in build_prompt(row, "Is it?", ["Yes."]) if kind == "marker"]

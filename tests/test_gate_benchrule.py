@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 
+import wdva.gate
 from wdva.gate import benchrule
 from wdva.gate.benchrule import is_pure_decline, judge_rule, klass
 
@@ -33,15 +34,17 @@ def lines_of(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
-QUESTIONS: dict[str, dict[str, Any]] = {q["id"]: q for q in lines_of(DATA / "questions.jsonl")}
+# The questions lie once in the repository, in the package's data.
+QUESTIONS_FILE = Path(wdva.gate.__file__).resolve().parent / "data" / "bench" / "questions.jsonl"
+QUESTIONS: dict[str, dict[str, Any]] = {q["id"]: q for q in lines_of(QUESTIONS_FILE)}
 ANSWERS: dict[str, str] = {row["id"]: row["answer"] for row in lines_of(STORED)}
 ABSENT = [q for q in QUESTIONS.values() if q["gold"] == "absent"]
 
 
 def test_the_data_is_the_benchmarks() -> None:
-    # The same bytes the package ships beside the check: a count below means nothing on
+    # The bytes the package ships beside the check: a count below means nothing on
     # other questions.
-    digest = hashlib.sha256((DATA / "questions.jsonl").read_bytes()).hexdigest()
+    digest = hashlib.sha256(QUESTIONS_FILE.read_bytes()).hexdigest()
     assert digest == "eaf81ca633a12f2ddedeb51220f742c453aae49b34e15897fc648cda6435e38f"
     assert len(QUESTIONS) == 90
     assert len(ABSENT) == 18

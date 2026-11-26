@@ -409,24 +409,33 @@ def test_the_reference_is_its_run_by_text_by_class_and_by_marks() -> None:
         assert sum(counted.values()) == 90
 
 
-def test_the_packages_questions_are_the_ones_the_tests_count_on() -> None:
+def test_the_questions_and_the_documents_lie_once_in_the_repository() -> None:
+    """Decision L4.6: in the package's data, where the tests read them."""
     package = (check.BENCH_DIR / "questions.jsonl").read_bytes()
-    assert package == (ANSWERS / "questions.jsonl").read_bytes()
     assert hashlib.sha256(package).hexdigest() == (
         "eaf81ca633a12f2ddedeb51220f742c453aae49b34e15897fc648cda6435e38f"
     )
-    # The passages are those of the prompts the prompt builder is held against.
-    prompts = json.loads((ROOT / "tests/data/engine/prompts-ctx-1.json").read_text("utf-8"))
     data = check.bench()
-    entries = prompts if isinstance(prompts, list) else list(prompts.values())
-    seen = 0
-    for entry in entries:
-        if isinstance(entry, dict) and "passages" in entry and "id" in entry:
-            seen += 1
-            assert [text.strip() for text in entry["passages"]] == [
-                text.strip() for text in data.passages("benchmark", entry["id"])
-            ]
-    assert seen == 90
+    assert len(data.questions) == 90
+    assert len(data.texts) == 34
+
+    def spellings(text: str) -> set[str]:
+        """A text as a file can hold it: as it is, and as JSON writes it in two ways."""
+        return {text, json.dumps(text)[1:-1], json.dumps(text, ensure_ascii=False)[1:-1]}
+
+    held = [one for text in data.texts.values() for one in spellings(text.strip())]
+    held += [one for q in data.questions.values() for one in spellings(q["question"])]
+    looked_at = 0
+    for path in sorted((ROOT / "tests" / "data").rglob("*")):
+        if not path.is_file() or path.suffix in (".gguf", ".pyc"):
+            continue
+        looked_at += 1
+        content = path.read_text(encoding="utf-8")
+        assert not [text for text in held if text in content], path.name
+    assert looked_at >= 8
+    # The two copies the tests once had are gone.
+    assert not (ANSWERS / "questions.jsonl").exists()
+    assert not (ROOT / "tests" / "data" / "engine" / "prompts-ctx-1.json").exists()
 
 
 def test_the_verdicts_the_answer_checks_were_counted_on_are_marks_of_the_reference() -> None:

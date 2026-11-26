@@ -25,8 +25,13 @@ needs nothing of this package.
 
 ROW_ID is looked up in the shipped list, or in ``--list`` for a row that is not
 listed yet. FILE is the model file; left out, it is the row's file in the
-models folder. ``--prompts`` holds the 90 questions with their passages
-(``tests/data/engine/prompts-ctx-1.json``), ``--answers`` the stored answers,
+models folder. The 90 questions and their passages are the package's own
+(``gate/data/bench/``, the table of the benchmark's search), and the texts
+built from them are held against the hashes of the texts the measurement gave
+a model (``tests/data/engine/prompts-<the row's prompt id>.sha256.json``, where
+there is such a file). ``--prompts`` names another set instead: a JSON list of
+objects with ``id``, ``question`` and ``passages``, and ``system`` and ``user``
+where the texts are to be compared. ``--answers`` holds the stored answers,
 one JSON object a line with ``id`` and ``answer``
 (``tests/data/answers/ROW_ID.jsonl``). With ``--vocab-only`` the child loads no
 weights, which is enough for the three proofs and says nothing about memory.
@@ -47,7 +52,7 @@ from pathlib import Path
 from typing import Any
 
 TESTS = Path(__file__).resolve().parent
-PROMPTS = TESTS / "data" / "engine" / "prompts-ctx-1.json"
+GIVEN = TESTS / "data" / "engine"
 ANSWERS = TESTS / "data" / "answers"
 TEMPLATE_SIDE = "--template-side"
 TEMPLATE_KEY = b"tokenizer.chat_template"
@@ -163,7 +168,7 @@ def _arguments(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("file", metavar="FILE", nargs="?")
     parser.add_argument("--list", metavar="LIST.json", dest="listed")
     parser.add_argument("--reference-python", metavar="PYTHON", default=sys.executable)
-    parser.add_argument("--prompts", metavar="FILE", default=str(PROMPTS))
+    parser.add_argument("--prompts", metavar="FILE")
     parser.add_argument("--answers", metavar="FILE")
     parser.add_argument("--vocab-only", action="store_true")
     parser.add_argument("--json", metavar="OUT", dest="out")
@@ -176,6 +181,43 @@ def _messages(row: Any, pieces: list[list[str]]) -> list[dict[str, str]]:
         {"role": value, "content": piece[1]}
         for (kind, value), piece in zip(row.prompt.layout, pieces, strict=True)
         if kind == "slot"
+    ]
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _questions(prompts: str | None, prompt_id: str) -> list[dict[str, Any]]:
+    """The questions with their passages, each with what its texts are held against.
+
+    From the package's own data unless ``prompts`` names a file. An entry has
+    ``id``, ``question`` and ``passages``, and ``given``: for the slots
+    ``system`` and ``user``, the SHA-256 of the text the measurement gave a
+    model, where that is on file.
+    """
+    if prompts is not None:
+        entries: list[dict[str, Any]] = json.loads(Path(prompts).read_text(encoding="utf-8"))
+        for entry in entries:
+            entry["given"] = {
+                role: _sha256(entry[role]) for role in ("system", "user") if role in entry
+            }
+        return entries
+    from wdva.gate import check
+
+    data = check.bench()
+    hashes = GIVEN / f"prompts-{prompt_id}.sha256.json"
+    stored = json.loads(hashes.read_text(encoding="utf-8")) if hashes.is_file() else None
+    return [
+        {
+            "id": ident,
+            "question": question["question"],
+            "passages": list(data.passages("benchmark", ident)),
+            "given": {}
+            if stored is None
+            else {"system": stored["system"], "user": stored["user"][ident]},
+        }
+        for ident, question in data.questions.items()
     ]
 
 
@@ -219,7 +261,7 @@ def prove(arguments: argparse.Namespace) -> tuple[bool, dict[str, Any]]:
     if not file.is_file():
         raise CannotRun(f"there is no file {file}")
     file = file.resolve()
-    questions = json.loads(Path(arguments.prompts).read_text(encoding="utf-8"))
+    questions = _questions(arguments.prompts, row.prompt.id)
     stored = Path(arguments.answers) if arguments.answers else ANSWERS / f"{row.id}.jsonl"
     print(f"row {row.id} | file {file} ({file.stat().st_size:,} bytes)")
 
@@ -230,13 +272,15 @@ def prove(arguments: argparse.Namespace) -> tuple[bool, dict[str, Any]]:
             row, question["question"], question["passages"], no_passage_ok=True
         )
         messages = _messages(row, pieces)
-        texts = {turn["role"]: turn["content"] for turn in messages}
-        as_benchmark += all(texts.get(role) == question[role] for role in texts if role in question)
+        texts = {turn["role"]: _sha256(turn["content"]) for turn in messages}
+        given = question["given"]
+        as_benchmark += bool(given) and all(texts.get(role) == given[role] for role in given)
         built.append({"id": question["id"], "pieces": pieces, "messages": messages})
     without = {question["id"] for question in questions if not question["passages"]}
+    held = sum(bool(question["given"]) for question in questions)
     print(
         f"prompts: {len(built)} built from the row ({len(without)} without a passage); "
-        f"their texts are the stored ones for {as_benchmark}"
+        f"their texts are the stored ones for {as_benchmark} of the {held} that are on file"
     )
 
     started = time.perf_counter()
