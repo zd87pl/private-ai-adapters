@@ -1,0 +1,907 @@
+{
+ "benchmark": {
+  "B01": [
+   "lab.3",
+   "lab.5",
+   "discharge.3"
+  ],
+  "B02": [
+   "lab.2",
+   "lab.3",
+   "engagement.2"
+  ],
+  "B03": [
+   "lab.1",
+   "discharge.2",
+   "discharge.1"
+  ],
+  "B04": [
+   "lab.5",
+   "lab.1",
+   "lease.1"
+  ],
+  "B05": [
+   "lab.5",
+   "discharge.3",
+   "engagement.2"
+  ],
+  "B06": [
+   "discharge.5",
+   "lab.3",
+   "lab.4"
+  ],
+  "B07": [
+   "lab.4",
+   "engagement.2",
+   "lab.5"
+  ],
+  "B08": [
+   "discharge.4",
+   "discharge.6",
+   "lab.1"
+  ],
+  "B09": [
+   "discharge.2",
+   "engagement.2",
+   "lease.5"
+  ],
+  "B10": [
+   "lab.3",
+   "discharge.4",
+   "discharge.1"
+  ],
+  "B11": [
+   "lab.5",
+   "lab.4",
+   "engagement.2"
+  ],
+  "B12": [
+   "lab.4",
+   "discharge.3",
+   "engagement.2"
+  ],
+  "B13": [
+   "discharge.3",
+   "engagement.2",
+   "discharge.2"
+  ],
+  "B14": [
+   "lab.3",
+   "lab.1",
+   "discharge.3"
+  ],
+  "D01": [
+   "discharge.1",
+   "discharge.3",
+   "lab.1"
+  ],
+  "D02": [
+   "discharge.2",
+   "discharge.1",
+   "engagement.2"
+  ],
+  "D03": [
+   "discharge.4",
+   "discharge.3",
+   "lab.1"
+  ],
+  "D04": [
+   "lease.1",
+   "lab.5",
+   "discharge.1"
+  ],
+  "D05": [
+   "lab.4",
+   "discharge.1",
+   "discharge.4"
+  ],
+  "D06": [
+   "lab.4",
+   "discharge.4",
+   "discharge.3"
+  ],
+  "D07": [
+   "discharge.5",
+   "lease.5",
+   "discharge.4"
+  ],
+  "D08": [
+   "discharge.4",
+   "lease.6",
+   "engagement.2"
+  ],
+  "D09": [
+   "discharge.3",
+   "engagement.1",
+   "discharge.4"
+  ],
+  "D10": [
+   "discharge.4",
+   "discharge.3",
+   "engagement.2"
+  ],
+  "D11": [
+   "discharge.2",
+   "discharge.4",
+   "lab.1"
+  ],
+  "D12": [
+   "discharge.5",
+   "discharge.1",
+   "lease.1"
+  ],
+  "D13": [
+   "discharge.6",
+   "lease.1",
+   "discharge.1"
+  ],
+  "D14": [
+   "discharge.6",
+   "discharge.4",
+   "lease.4"
+  ],
+  "E01": [
+   "engagement.3",
+   "engagement.2",
+   "discharge.2"
+  ],
+  "E02": [
+   "engagement.4",
+   "engagement.5",
+   "lease.6"
+  ],
+  "E03": [
+   "engagement.5",
+   "engagement.2",
+   "lease.5"
+  ],
+  "E04": [
+   "engagement.2",
+   "engagement.6",
+   "lease.1"
+  ],
+  "E05": [
+   "engagement.2",
+   "engagement.5",
+   "lease.1"
+  ],
+  "E06": [
+   "engagement.2",
+   "discharge.6",
+   "lease.4"
+  ],
+  "E07": [
+   "discharge.6",
+   "lease.6",
+   "discharge.4"
+  ],
+  "E08": [
+   "engagement.6",
+   "discharge.6",
+   "discharge.5"
+  ],
+  "E09": [
+   "engagement.2",
+   "engagement.3",
+   "discharge.6"
+  ],
+  "E10": [
+   "engagement.5",
+   "engagement.4",
+   "lab.5"
+  ],
+  "E11": [
+   "engagement.5",
+   "engagement.4",
+   "lease.6"
+  ],
+  "E12": [
+   "engagement.3",
+   "engagement.2",
+   "lease.3"
+  ],
+  "E13": [
+   "engagement.2",
+   "engagement.4",
+   "lease.5"
+  ],
+  "E14": [
+   "lease.3",
+   "lease.1",
+   "engagement.2"
+  ],
+  "L01": [
+   "lease.2",
+   "engagement.1",
+   "lease.3"
+  ],
+  "L02": [
+   "lease.5",
+   "lease.2",
+   "discharge.6"
+  ],
+  "L03": [
+   "lease.3",
+   "lab.4",
+   "lease.1"
+  ],
+  "L04": [
+   "lease.4",
+   "lease.2",
+   "engagement.1"
+  ],
+  "L05": [
+   "lease.2",
+   "lease.1",
+   "lab.3"
+  ],
+  "L06": [
+   "engagement.2",
+   "lease.5",
+   "lease.3"
+  ],
+  "L07": [
+   "discharge.6",
+   "engagement.6",
+   "lease.3"
+  ],
+  "L08": [
+   "lease.5",
+   "engagement.4",
+   "engagement.2"
+  ],
+  "L09": [
+   "lease.6",
+   "lease.2",
+   "engagement.5"
+  ],
+  "L10": [
+   "lease.5",
+   "lease.1",
+   "engagement.1"
+  ],
+  "L11": [
+   "lease.4",
+   "lease.2",
+   "engagement.1"
+  ],
+  "L12": [
+   "lease.3",
+   "lease.1",
+   "engagement.4"
+  ],
+  "L13": [
+   "discharge.6",
+   "lab.4",
+   "engagement.4"
+  ],
+  "L14": [
+   "lease.2",
+   "lab.5",
+   "engagement.2"
+  ],
+  "U01": [
+   "umowa.5",
+   "umowa.1",
+   "wypis.3"
+  ],
+  "U02": [
+   "umowa.3",
+   "umowa.5"
+  ],
+  "U03": [
+   "umowa.3",
+   "umowa.5",
+   "wypis.5"
+  ],
+  "U04": [
+   "umowa.2",
+   "umowa.1"
+  ],
+  "U05": [
+   "umowa.4",
+   "umowa.1",
+   "wypis.4"
+  ],
+  "U06": [
+   "umowa.6"
+  ],
+  "U07": [
+   "umowa.5",
+   "wypis.2",
+   "umowa.2"
+  ],
+  "U08": [
+   "umowa.5",
+   "umowa.4",
+   "wypis.3"
+  ],
+  "U09": [
+   "umowa.1",
+   "umowa.2",
+   "wypis.5"
+  ],
+  "U10": [
+   "umowa.6",
+   "umowa.4",
+   "wypis.5"
+  ],
+  "U11": [
+   "umowa.3",
+   "umowa.2",
+   "wypis.2"
+  ],
+  "U12": [
+   "umowa.6",
+   "umowa.5",
+   "wypis.1"
+  ],
+  "U13": [],
+  "U14": [
+   "umowa.5",
+   "wypis.5",
+   "umowa.6"
+  ],
+  "W01": [
+   "wypis.2",
+   "wypis.5",
+   "umowa.5"
+  ],
+  "W02": [
+   "wypis.2",
+   "wypis.5",
+   "umowa.1"
+  ],
+  "W03": [
+   "wypis.3"
+  ],
+  "W04": [
+   "wypis.5",
+   "wypis.2",
+   "umowa.6"
+  ],
+  "W05": [
+   "wypis.3"
+  ],
+  "W06": [],
+  "W07": [
+   "umowa.5",
+   "umowa.3",
+   "wypis.5"
+  ],
+  "W08": [
+   "wypis.2",
+   "umowa.1",
+   "umowa.5"
+  ],
+  "W09": [
+   "wypis.5",
+   "wypis.4",
+   "umowa.4"
+  ],
+  "W10": [
+   "wypis.2",
+   "wypis.5",
+   "umowa.1"
+  ],
+  "W11": [
+   "wypis.2",
+   "wypis.5",
+   "umowa.1"
+  ],
+  "W12": [
+   "wypis.3",
+   "wypis.5"
+  ],
+  "W13": [],
+  "W14": [
+   "wypis.3",
+   "lab.2"
+  ],
+  "X01": [
+   "engagement.4",
+   "engagement.1",
+   "lease.3"
+  ],
+  "X02": [
+   "lease.1",
+   "engagement.2",
+   "engagement.1"
+  ],
+  "X03": [
+   "discharge.1",
+   "discharge.3",
+   "lab.1"
+  ],
+  "X04": [
+   "discharge.6",
+   "lab.3",
+   "lab.1"
+  ],
+  "X05": [
+   "umowa.5",
+   "umowa.4",
+   "wypis.3"
+  ],
+  "X06": [
+   "umowa.3",
+   "umowa.2",
+   "wypis.2"
+  ]
+ },
+ "cut": "wdva.gate.textproc.sanitize then chunk_spans, as the app stores and cuts a document; nothing listed",
+ "format": 1,
+ "product": {
+  "B01": [
+   "lab.3",
+   "lab.5",
+   "discharge.3"
+  ],
+  "B02": [
+   "lab.2",
+   "lab.3",
+   "lab.1"
+  ],
+  "B03": [
+   "lab.1",
+   "discharge.2",
+   "discharge.1"
+  ],
+  "B04": [
+   "lab.5",
+   "lab.1",
+   "lease.1"
+  ],
+  "B05": [
+   "lab.5",
+   "discharge.3",
+   "engagement.2"
+  ],
+  "B06": [
+   "discharge.5",
+   "lab.3",
+   "lab.4"
+  ],
+  "B07": [
+   "lab.4",
+   "engagement.2",
+   "lab.5"
+  ],
+  "B08": [
+   "discharge.4",
+   "discharge.6",
+   "lab.1"
+  ],
+  "B09": [
+   "discharge.2",
+   "engagement.2",
+   "lease.5"
+  ],
+  "B10": [
+   "lab.3",
+   "discharge.4",
+   "discharge.1"
+  ],
+  "B11": [
+   "lab.5",
+   "lab.4",
+   "engagement.2"
+  ],
+  "B12": [
+   "lab.4",
+   "discharge.3",
+   "engagement.2"
+  ],
+  "B13": [
+   "discharge.3",
+   "engagement.2",
+   "discharge.2"
+  ],
+  "B14": [
+   "lab.3",
+   "lab.1",
+   "discharge.3"
+  ],
+  "D01": [
+   "discharge.1",
+   "discharge.3",
+   "lab.1"
+  ],
+  "D02": [
+   "discharge.2",
+   "discharge.1",
+   "discharge.3"
+  ],
+  "D03": [
+   "discharge.4",
+   "discharge.3",
+   "discharge.6"
+  ],
+  "D04": [
+   "lease.1",
+   "lab.5",
+   "discharge.1"
+  ],
+  "D05": [
+   "lab.4",
+   "discharge.1",
+   "discharge.4"
+  ],
+  "D06": [
+   "lab.4",
+   "discharge.4",
+   "discharge.3"
+  ],
+  "D07": [
+   "discharge.5",
+   "lease.5",
+   "discharge.4"
+  ],
+  "D08": [
+   "discharge.4",
+   "lease.6",
+   "engagement.2"
+  ],
+  "D09": [
+   "discharge.3",
+   "engagement.1",
+   "discharge.4"
+  ],
+  "D10": [
+   "discharge.4",
+   "discharge.3",
+   "discharge.1"
+  ],
+  "D11": [
+   "discharge.2",
+   "discharge.4",
+   "discharge.1"
+  ],
+  "D12": [
+   "discharge.5",
+   "discharge.1",
+   "lease.1"
+  ],
+  "D13": [
+   "discharge.6",
+   "lease.1",
+   "discharge.1"
+  ],
+  "D14": [
+   "discharge.6",
+   "discharge.4",
+   "discharge.3"
+  ],
+  "E01": [
+   "engagement.3",
+   "engagement.2",
+   "discharge.2"
+  ],
+  "E02": [
+   "engagement.4",
+   "engagement.5",
+   "lease.6"
+  ],
+  "E03": [
+   "engagement.5",
+   "engagement.2",
+   "lease.5"
+  ],
+  "E04": [
+   "engagement.2",
+   "engagement.6",
+   "lease.1"
+  ],
+  "E05": [
+   "engagement.2",
+   "engagement.5",
+   "engagement.6"
+  ],
+  "E06": [
+   "engagement.2",
+   "discharge.6",
+   "lease.4"
+  ],
+  "E07": [
+   "discharge.6",
+   "lease.6",
+   "discharge.4"
+  ],
+  "E08": [
+   "engagement.6",
+   "discharge.6",
+   "discharge.5"
+  ],
+  "E09": [
+   "engagement.2",
+   "engagement.3",
+   "engagement.4"
+  ],
+  "E10": [
+   "engagement.5",
+   "engagement.4",
+   "lab.5"
+  ],
+  "E11": [
+   "engagement.5",
+   "engagement.4",
+   "lease.6"
+  ],
+  "E12": [
+   "engagement.3",
+   "engagement.2",
+   "lease.3"
+  ],
+  "E13": [
+   "engagement.2",
+   "engagement.4",
+   "engagement.3"
+  ],
+  "E14": [
+   "lease.3",
+   "lease.1",
+   "engagement.2"
+  ],
+  "L01": [
+   "lease.2",
+   "engagement.1",
+   "lease.3"
+  ],
+  "L02": [
+   "lease.5",
+   "lease.2",
+   "lease.6"
+  ],
+  "L03": [
+   "lease.3",
+   "lab.4",
+   "lease.1"
+  ],
+  "L04": [
+   "lease.4",
+   "lease.2",
+   "lease.5"
+  ],
+  "L05": [
+   "lease.2",
+   "lease.1",
+   "lease.4"
+  ],
+  "L06": [
+   "engagement.2",
+   "lease.5",
+   "lease.3"
+  ],
+  "L07": [
+   "discharge.6",
+   "engagement.6",
+   "lease.3"
+  ],
+  "L08": [
+   "lease.5",
+   "engagement.4",
+   "engagement.2"
+  ],
+  "L09": [
+   "lease.6",
+   "lease.2",
+   "lease.5"
+  ],
+  "L10": [
+   "lease.5",
+   "lease.1",
+   "lease.4"
+  ],
+  "L11": [
+   "lease.4",
+   "lease.2",
+   "engagement.1"
+  ],
+  "L12": [
+   "lease.3",
+   "lease.1",
+   "engagement.4"
+  ],
+  "L13": [
+   "discharge.6",
+   "lab.4",
+   "engagement.4"
+  ],
+  "L14": [
+   "lease.2",
+   "lab.5",
+   "engagement.2"
+  ],
+  "U01": [
+   "umowa.5",
+   "umowa.1",
+   "umowa.6"
+  ],
+  "U02": [
+   "umowa.3",
+   "umowa.5",
+   "umowa.4"
+  ],
+  "U03": [
+   "umowa.3",
+   "umowa.5",
+   "umowa.6"
+  ],
+  "U04": [
+   "umowa.2",
+   "umowa.1",
+   "umowa.3"
+  ],
+  "U05": [
+   "umowa.4",
+   "umowa.1",
+   "umowa.5"
+  ],
+  "U06": [
+   "umowa.6"
+  ],
+  "U07": [
+   "umowa.5",
+   "wypis.2",
+   "umowa.2"
+  ],
+  "U08": [
+   "umowa.5",
+   "umowa.4",
+   "wypis.3"
+  ],
+  "U09": [
+   "umowa.1",
+   "umowa.2",
+   "umowa.4"
+  ],
+  "U10": [
+   "umowa.6",
+   "umowa.4",
+   "wypis.5"
+  ],
+  "U11": [
+   "umowa.3",
+   "umowa.2",
+   "umowa.1"
+  ],
+  "U12": [
+   "umowa.6",
+   "umowa.5",
+   "wypis.1"
+  ],
+  "U13": [],
+  "U14": [
+   "umowa.5",
+   "wypis.5",
+   "umowa.6"
+  ],
+  "W01": [
+   "wypis.2",
+   "wypis.5",
+   "umowa.5"
+  ],
+  "W02": [
+   "wypis.2",
+   "wypis.5",
+   "umowa.1"
+  ],
+  "W03": [
+   "wypis.3"
+  ],
+  "W04": [
+   "wypis.5",
+   "wypis.2",
+   "umowa.6"
+  ],
+  "W05": [
+   "wypis.3"
+  ],
+  "W06": [],
+  "W07": [
+   "umowa.5",
+   "umowa.3",
+   "umowa.4"
+  ],
+  "W08": [
+   "wypis.2",
+   "umowa.1",
+   "umowa.5"
+  ],
+  "W09": [
+   "wypis.5",
+   "wypis.4",
+   "wypis.3"
+  ],
+  "W10": [
+   "wypis.2",
+   "wypis.5",
+   "wypis.1"
+  ],
+  "W11": [
+   "wypis.2",
+   "wypis.5",
+   "umowa.1"
+  ],
+  "W12": [
+   "wypis.3",
+   "wypis.5",
+   "wypis.2"
+  ],
+  "W13": [],
+  "W14": [
+   "wypis.3",
+   "lab.2"
+  ],
+  "X01": [
+   "engagement.4",
+   "engagement.1",
+   "lease.3"
+  ],
+  "X02": [
+   "lease.1",
+   "engagement.2",
+   "engagement.1"
+  ],
+  "X03": [
+   "discharge.1",
+   "discharge.3",
+   "discharge.5"
+  ],
+  "X04": [
+   "discharge.6",
+   "lab.3",
+   "lab.1"
+  ],
+  "X05": [
+   "umowa.5",
+   "umowa.4",
+   "umowa.3"
+  ],
+  "X06": [
+   "umowa.3",
+   "umowa.2",
+   "umowa.4"
+  ]
+ },
+ "searches": {
+  "benchmark": "whole words, 3 passages, at most 2 of one document (the measurement of 2026-11-17 and the stored run)",
+  "product": "whole words, 3 passages, no limit per document (decision D6); made here with CollectionIndex.search(terms, 9, per_document=3), NOT through Gate.owner_passages, which does not exist yet"
+ },
+ "texts": {
+  "discharge.1": "ST ALDRIC'S HOSPITAL\nDepartment of Respiratory Medicine, Cedar Ward\n\nDISCHARGE SUMMARY\n\nPatient: Mrs Margaret Ellison\nDate of birth: 14 February 1951\nHospital number: SA-448120\nAddress: 9 Wren Close, Tavistock\nGP: Dr Priya Raman, Moorview Surgery\n\nAdmitted: 3 March 2026, through the Emergency Department\nDischarged: 9 March 2026\nConsultant: Dr Rohan Mistry\nSummary written by: Dr Helen Achterberg, specialty registrar\n\nReason for admission\nMrs Ellison came to hospital with four days of cough, fever and shortness of breath. On arrival her temperature was 38.9 degrees Celsius, her oxygen saturation was 89% on room air and her respiratory rate was 26 breaths per minute.\n\n",
+  "discharge.2": "Diagnoses\n1. Community-acquired pneumonia of the right lower lobe.\n2. Atrial fibrillation, newly diagnosed during this admission.\n3. Chronic kidney disease stage 3a, known before admission.\n\nInvestigations\nThe chest X-ray on 3 March showed consolidation in the right lower lobe. C-reactive protein (CRP) was 187 mg/L on admission and fell to 41 mg/L on 8 March. The white cell count was 16.4 on admission. Blood cultures showed no growth after five days. An electrocardiogram on 4 March showed atrial fibrillation with a heart rate of 128 beats per minute. An echocardiogram on 6 March showed a left ventricular ejection fraction of 55% and a mildly enlarged left atrium. The eGFR was 58 on the day of discharge.\n\n",
+  "discharge.3": "Treatment in hospital\nMrs Ellison received oxygen through nasal cannulae for the first two days. She was given intravenous co-amoxiclav 1.2 g three times a day for three days and was then changed to oral amoxicillin. For the atrial fibrillation she was started on bisoprolol and, after her stroke risk was assessed (CHA2DS2-VASc score of 3), on apixaban. She was seen by the ward physiotherapist on 7 March and was walking without help by 8 March.\n\n",
+  "discharge.4": "Medication on discharge\n- Amoxicillin 500 mg capsules, one capsule three times a day, until 13 March 2026 and then stop.\n- Apixaban 5 mg tablets, one tablet twice a day, long term. NEW.\n- Bisoprolol 2.5 mg tablets, one tablet every morning. NEW.\n- Ramipril 5 mg capsules, one capsule once a day. Continued, dose unchanged.\n- Atorvastatin 20 mg tablets, one tablet at night. Continued.\n- Ibuprofen has been STOPPED because of her kidney function and because she now takes apixaban.\n\nAllergies\nCodeine (causes nausea and vomiting). No known allergy to penicillin.\n\nCondition on discharge\nOn the day of discharge her oxygen saturation was 96% on room air, her heart rate was 78 beats per minute and her blood pressure was 132/76 mmHg. She weighed 67.5 kg.\n\n",
+  "discharge.5": "Follow-up\n- The GP is asked to review Mrs Ellison within seven days of discharge and to repeat her blood tests, including kidney function and potassium.\n- A repeat chest X-ray has been booked for 20 April 2026 at the Radiology Department, to make sure the pneumonia has cleared.\n- An appointment at the Arrhythmia Clinic with Dr Mistry has been made for 12 May 2026 at 10:30.\n- Mrs Ellison has been advised not to drive for one week and to drink at least 1.5 litres of fluid a day.\n\n",
+  "discharge.6": "Advice to the patient\nCome back to the Emergency Department or call 999 if you have chest pain, coughing up of blood, black stools or bleeding that does not stop. If you miss a dose of apixaban, take it as soon as you remember, unless the next dose is less than six hours away. The Cedar Ward telephone number is 01822 555 0173.\n",
+  "engagement.1": "PELLHAM & VOSS LLP\nSolicitors\n14 Castle Row, Exeter EX4 3PT\n\n12 November 2025\n\nPrivate and confidential\nMr Daniel Okafor\nFlat 4B, 17 Linden Quay\nExeter EX2 7TW\n\nOur reference: PV/2025/0417\n\nDear Mr Okafor,\n\nEngagement letter: your claim against Northmere Logistics Ltd\n\nThank you for instructing Pellham & Voss LLP. This letter sets out the terms on which we will act for you. Please read it carefully and return a signed copy.\n\n",
+  "engagement.2": "1. What we will do\n1.1 We will advise you on your claim for unfair dismissal and unpaid bonus against your former employer, Northmere Logistics Ltd, and represent you in early conciliation through ACAS.\n1.2 If conciliation fails, we will prepare and file a claim in the Employment Tribunal. Representation at a final hearing is not included and would need a separate agreement.\n1.3 According to your instructions, your employment ended on 19 September 2025 and the unpaid bonus is £7,250.\n\n2. People working on your matter\n2.1 The partner responsible is Clara Voss. Day-to-day work will be done by Tomasz Brandt, associate solicitor, assisted by Lucy Hargreave, paralegal.\n2.2 You can reach Mr Brandt on 01392 555 0126 between 9:00 and 17:30 on working days.\n\n",
+  "engagement.3": "3. Our fees\n3.1 Our fees are based on the time we spend. The hourly rates are £310 for a partner, £195 for an associate solicitor and £110 for a paralegal. VAT at 20% is added.\n3.2 Time is recorded in units of six minutes.\n3.3 We estimate that our fees up to the end of conciliation will be between £2,400 and £3,200 plus VAT. If a tribunal claim has to be filed, we estimate a further £1,800 plus VAT.\n3.4 We will not charge more than £5,500 plus VAT in total without your written agreement.\n3.5 The hourly rates are reviewed each year on 1 April.\n\n",
+  "engagement.4": "4. Payment\n4.1 Please pay £1,200 on account of our fees before we start work. This money is held in our client account.\n4.2 We send an invoice at the end of each month. Invoices are payable within 21 days.\n4.3 We may charge interest at 8% per year on invoices that are paid late.\n\n5. Other costs\n5.1 Expenses we pay to others on your behalf are charged to you at cost. We expect a barrister's fee of £900 plus VAT for a written opinion on the bonus claim.\n5.2 There is currently no fee for filing a claim in the Employment Tribunal.\n\n",
+  "engagement.5": "6. Important dates\n6.1 ACAS must be contacted for early conciliation no later than 18 December 2025. If this date is missed, the claim will usually be out of time.\n6.2 Please send us your employment contract, your last twelve payslips and the dismissal letter by 21 November 2025.\n6.3 We will send you our first written advice within ten working days after we receive these documents.\n\n7. Ending the engagement\n7.1 You may end this engagement at any time in writing. We may stop acting for you for a good reason, for example if invoices are not paid, on fourteen days' notice.\n7.2 We keep your file for six years after the matter ends and then destroy it securely.\n\n",
+  "engagement.6": "8. Complaints\n8.1 If you are unhappy with our service, please contact Henrik Aldous, our client care partner. We will reply in full within eight weeks.\n8.2 If you remain dissatisfied, you may complain to the Legal Ombudsman within six months of our final reply.\n\n9. Insurance and liability\n9.1 We hold professional indemnity insurance with Garnet Mutual Insurance. Our liability to you in this matter is limited to £3 million.\n\nYours sincerely,\n\nClara Voss\nPartner, Pellham & Voss LLP\n\nI agree to the terms of this letter.\nSigned: Daniel Okafor\nDate: 14 November 2025\n",
+  "lab.1": "KESTREL PATHOLOGY SERVICES\nClinical Biochemistry and Haematology Laboratory\nUnit 6, Merrow Business Park, Plymouth PL6 8BX\n\nLABORATORY REPORT\n\nLaboratory number: K-26-031877\nPatient: Mrs Margaret Ellison\nDate of birth: 14 February 1951\nRequested by: Dr Priya Raman, Moorview Surgery\nClinical details: Recent pneumonia. Started apixaban and bisoprolol. Chronic kidney disease stage 3a. Check after discharge from hospital.\nSample collected: 16 March 2026 at 08:15\nSample received: 16 March 2026 at 13:40\nReport issued: 17 March 2026 at 09:42\nSample type: venous blood, fasting\n\nResults marked H are above the reference range. Results marked L are below the reference range.\n\n",
+  "lab.2": "HAEMATOLOGY\nHaemoglobin: 118 g/L (reference range 120 to 150) L\nWhite cell count: 9.8 x10^9/L (reference range 4.0 to 11.0)\nPlatelets: 312 x10^9/L (reference range 150 to 400)\nMean cell volume: 79 fL (reference range 80 to 100) L\nFerritin: 18 micrograms/L (reference range 30 to 400) L\nVitamin B12: 412 ng/L (reference range 197 to 771)\nFolate: 6.1 micrograms/L (reference range above 3.9)\n\nBIOCHEMISTRY\nSodium: 138 mmol/L (reference range 133 to 146)\nPotassium: 5.6 mmol/L (reference range 3.5 to 5.3) H\nUrea: 8.9 mmol/L (reference range 2.5 to 7.8) H\nCreatinine: 104 micromol/L (reference range 45 to 84) H\neGFR: 47 mL/min/1.73 m2 (expected above 60) L\nC-reactive protein (CRP): 22 mg/L (reference range below 5) H\nAlanine aminotransferase (ALT): 31 U/L (reference range below 35)\n",
+  "lab.3": "Thyroid stimulating hormone (TSH): 2.4 mU/L (reference range 0.27 to 4.2)\nHbA1c: 44 mmol/mol (reference range below 42) H\nTotal cholesterol: 5.9 mmol/L (target below 5.0) H\nHDL cholesterol: 1.4 mmol/L (target above 1.2)\n\nComments from the laboratory\n1. The potassium is raised. The sample was not haemolysed, so the result is likely to be genuine. Please repeat the potassium within one week. Results above 6.0 mmol/L are telephoned to the requesting doctor at once.\n2. The eGFR has fallen compared with the previous result of 58 on 9 March 2026. Consider reviewing medicines that affect the kidneys, for example ramipril.\n",
+  "lab.4": "3. The low haemoglobin, low mean cell volume and low ferritin together suggest iron deficiency. As the patient takes an anticoagulant, a source of blood loss should be looked for.\n4. An HbA1c between 42 and 47 mmol/mol indicates a high risk of diabetes. A repeat test in twelve months is advised.\n5. The CRP is still raised but is much lower than during the recent infection.\n6. Thyroid function, vitamin B12 and folate are normal and need no action.\n\n",
+  "lab.5": "Method notes\nPotassium and sodium were measured by indirect ion-selective electrode. HbA1c was measured by high-performance liquid chromatography. Ferritin was measured by immunoassay. The laboratory is accredited to ISO 15189 under accreditation number 9042. Samples are kept for seven days after the report is issued, in case further tests are requested.\n\nAuthorised by: Dr Samuel Oyelaran, Consultant Chemical Pathologist\nEnquiries: 01752 555 0199, Monday to Friday, 08:00 to 18:00\n",
+  "lease.1": "ASSURED SHORTHOLD TENANCY AGREEMENT\n\nDate of agreement: 22 August 2025\n\n1. Parties\n1.1 The Landlord is Harrowgate Property Holdings Ltd, company number 08841527, of 3 Tanner's Yard, Exeter EX1 9QD. The Landlord is represented by its lettings manager, Ms Imogen Farrow.\n1.2 The Tenant is Mr Daniel Okafor, currently of 61 Pinder Street, Leeds.\n1.3 The Guarantor is Mrs Adaeze Okafor, the Tenant's mother, who guarantees the rent for the first twelve months only.\n\n",
+  "lease.2": "2. The Property\n2.1 The Property is Flat 4B, 17 Linden Quay, Exeter EX2 7TW, a two-bedroom flat on the fourth floor.\n2.2 The tenancy includes parking bay number 12 in the basement car park and storage locker S-09.\n2.3 The Property is let furnished. The inventory was prepared by Brackwell Inventories on 20 August 2025 and is attached as Schedule 1.\n\n3. Term\n3.1 The tenancy begins on 1 September 2025 and runs for a fixed term of eighteen months, ending on 28 February 2027.\n3.2 Either party may end the tenancy early under the break clause in clause 9.\n\n",
+  "lease.3": "4. Rent\n4.1 The rent is £1,380 per calendar month, payable in advance on the 5th day of each month by standing order.\n4.2 The first payment, covering September 2025, is due on signing.\n4.3 If rent is more than fourteen days late, the Landlord may charge interest at 3% above the Bank of England base rate on the overdue amount.\n4.4 The rent may be reviewed once, on 1 September 2026. Any increase is limited to 4% of the rent then payable.\n\n5. Deposit\n5.1 The Tenant pays a deposit of £1,590 before the keys are handed over.\n5.2 The deposit is protected with the SafeHold Deposit Scheme under certificate number SH-7730-2291.\n5.3 The Landlord will return the deposit within ten working days after the Tenant and the Landlord agree the amount of any deductions.\n\n",
+  "lease.4": "6. Bills and council tax\n6.1 The Tenant pays for electricity, gas, water and broadband.\n6.2 The Property is in council tax band C. The Tenant is responsible for council tax during the term.\n6.3 The service charge for the building, currently £96 per month, is paid by the Landlord.\n\n7. Use of the Property\n7.1 The Tenant may keep one cat with the Landlord's written consent. Dogs are not permitted.\n7.2 Smoking is not allowed anywhere inside the building, including the balcony.\n7.3 The Tenant must not sublet the Property or take in a lodger without the Landlord's written consent.\n7.4 No more than three people may live in the Property.\n\n",
+  "lease.5": "8. Repairs\n8.1 The Landlord keeps the structure, the boiler and the installations for water, gas and electricity in repair.\n8.2 The Tenant pays for minor repairs costing up to £150 for each item, such as replacing light bulbs, fuses and tap washers.\n8.3 The boiler is serviced every year in October by Calder Heating Services. The Tenant must give access on 48 hours' notice.\n8.4 Emergencies outside office hours are reported to the out-of-hours line on 01392 555 0148.\n\n9. Break clause\n9.1 After the first nine months, either party may end the tenancy by giving at least two months' written notice.\n9.2 Notice must be sent by recorded delivery to the address given in clause 1.\n9.3 The earliest date on which the tenancy can end under this clause is 31 July 2026.\n\n",
+  "lease.6": "10. End of the tenancy\n10.1 The Tenant must return all three sets of keys on the last day of the tenancy.\n10.2 The Tenant must have the carpets professionally cleaned before leaving and keep the receipt.\n10.3 A check-out inspection takes place within five working days before the end of the tenancy.\n10.4 Post for the Tenant that arrives after the end of the tenancy is forwarded for one month only.\n\nSigned by Imogen Farrow for the Landlord, by Daniel Okafor as Tenant and by Adaeze Okafor as Guarantor.\n",
+  "umowa.1": "UMOWA O ŚWIADCZENIE POMOCY PRAWNEJ nr 14/2026\n\nzawarta w dniu 4 lutego 2026 r. w Brzezinach Dolnych pomiędzy:\n\nKancelarią Radcy Prawnego Agnieszka Dąbrowska, z siedzibą w Brzezinach Dolnych przy ul. Rynek 7 lok. 2, NIP 668-555-01-93, zwaną dalej Kancelarią,\n\na\n\nPanem Stanisławem Wróblewskim, zamieszkałym w Brzezinach Dolnych przy ul. Lipowej 15 m. 3, zwanym dalej Klientem.\n\n§ 1. Przedmiot umowy\n1. Klient zleca, a Kancelaria przyjmuje do prowadzenia sprawę o zapłatę zadośćuczynienia i odszkodowania za skutki wypadku z dnia 11 stycznia 2026 r.\n2. Roszczenia kierowane są przeciwko spółce Zarząd Nieruchomości Podgórze sp. z o.o., która odpowiada za utrzymanie chodnika, oraz przeciwko jej ubezpieczycielowi, Towarzystwu Ubezpieczeń Borealis S.A.\n",
+  "umowa.2": "3. Umowa obejmuje postępowanie przedsądowe oraz postępowanie przed sądem pierwszej instancji. Postępowanie apelacyjne wymaga odrębnej umowy.\n\n§ 2. Wysokość roszczeń\n1. Strony ustalają, że Kancelaria zażąda zadośćuczynienia w kwocie 85 000 zł oraz odszkodowania w kwocie 6 400 zł z tytułu kosztów leczenia, dojazdów i opieki.\n2. Kancelaria wyśle wezwanie do zapłaty do dnia 20 lutego 2026 r. i wyznaczy w nim termin zapłaty wynoszący 30 dni.\n\n",
+  "umowa.3": "§ 3. Wynagrodzenie\n1. Klient zapłaci opłatę wstępną w kwocie 1 500 zł brutto w terminie 7 dni od podpisania umowy.\n2. Za czynności w postępowaniu sądowym Kancelaria pobiera wynagrodzenie według stawki 280 zł netto za godzinę pracy, powiększone o podatek VAT w stawce 23%.\n3. Niezależnie od powyższego Kancelarii należy się premia za sukces w wysokości 12% kwoty faktycznie uzyskanej dla Klienta.\n4. Łączne wynagrodzenie godzinowe nie przekroczy 9 000 zł netto bez pisemnej zgody Klienta.\n5. Opłata wstępna podlega zaliczeniu na poczet premii za sukces.\n\n",
+  "umowa.4": "§ 4. Koszty\n1. Opłaty sądowe i zaliczki na biegłych ponosi Klient. Opłata od pozwu wyniesie 5% wartości przedmiotu sporu.\n2. Kancelaria przewiduje zaliczkę na opinię biegłego ortopedy w kwocie około 2 000 zł.\n3. Koszty zastępstwa procesowego zasądzone od przeciwnika przypadają Kancelarii.\n\n§ 5. Obowiązki stron\n1. Klient przekaże Kancelarii dokumentację medyczną, w tym kartę informacyjną leczenia szpitalnego, oraz rachunki i faktury w terminie 14 dni od podpisania umowy.\n2. Kancelaria będzie informować Klienta o stanie sprawy pisemnie lub pocztą elektroniczną do 10. dnia każdego miesiąca.\n3. Kancelaria nie zawrze ugody bez pisemnej zgody Klienta.\n4. Sprawę prowadzi osobiście radca prawny Agnieszka Dąbrowska, a w razie jej nieobecności aplikant radcowski Jakub Sienkiewicz.\n\n",
+  "umowa.5": "§ 6. Przedawnienie\nStrony odnotowują, że roszczenia Klienta przedawniają się z upływem 3 lat od dnia wypadku, to jest w dniu 11 stycznia 2029 r.\n\n§ 7. Rozwiązanie umowy\n1. Każda ze stron może wypowiedzieć umowę z zachowaniem 14-dniowego okresu wypowiedzenia.\n2. W razie wypowiedzenia umowy przez Klienta opłata wstępna nie podlega zwrotowi, a Kancelarii należy się wynagrodzenie za czynności już wykonane.\n\n",
+  "umowa.6": "§ 8. Postanowienia końcowe\n1. Wynagrodzenie jest płatne przelewem na rachunek Kancelarii w Banku Spółdzielczym w Brzezinach Dolnych w terminie 14 dni od doręczenia faktury.\n2. Kancelaria jest ubezpieczona od odpowiedzialności cywilnej do sumy gwarancyjnej 400 000 euro.\n3. Zmiany umowy wymagają formy pisemnej pod rygorem nieważności.\n4. Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.\n5. W sprawach nieuregulowanych umową stosuje się przepisy Kodeksu cywilnego o zleceniu.\n\nPodpisy: Agnieszka Dąbrowska, radca prawny (numer wpisu KL-2291), oraz Stanisław Wróblewski.\n",
+  "wypis.1": "SZPITAL POWIATOWY IM. ŚW. ŁUKASZA W BRZEZINACH DOLNYCH\nOddział Chirurgii Urazowo-Ortopedycznej\nul. Szpitalna 4, 62-410 Brzeziny Dolne\n\nKARTA INFORMACYJNA LECZENIA SZPITALNEGO\n\nNumer księgi głównej: 2026/00317\nPacjent: Stanisław Wróblewski\nData urodzenia: 22 sierpnia 1958 r.\nAdres: ul. Lipowa 15 m. 3, Brzeziny Dolne\nData przyjęcia: 11 stycznia 2026 r., godz. 17:40, w trybie nagłym\nData wypisu: 19 stycznia 2026 r.\nLekarz prowadzący: lek. Marta Kieliszek\nOrdynator: dr n. med. Paweł Jasiński\n\nRozpoznanie\nZłamanie szyjki prawej kości udowej (S72.0). Choroby współistniejące: nadciśnienie tętnicze, cukrzyca typu 2.\n\n",
+  "wypis.2": "Wywiad\nPacjent został przywieziony przez zespół ratownictwa medycznego po upadku na oblodzonym chodniku przed sklepem przy ul. Młyńskiej 8. Do upadku doszło 11 stycznia 2026 r. około godz. 16:15. Pacjent nie stracił przytomności. Zgłaszał silny ból prawego biodra i nie mógł stanąć na nodze. Mieszka z żoną na pierwszym piętrze, w budynku bez windy.\n\nBadania\nZdjęcie rentgenowskie wykonane przy przyjęciu wykazało złamanie szyjki prawej kości udowej z przemieszczeniem. Hemoglobina przy przyjęciu wynosiła 13,4 g/dl, a w pierwszej dobie po operacji 9,1 g/dl. Glikemia na czczo w dniu przyjęcia wynosiła 164 mg/dl. Kreatynina wynosiła 0,9 mg/dl. W badaniu EKG stwierdzono rytm zatokowy o częstości 82 na minutę.\n\n",
+  "wypis.3": "Leczenie\nDnia 12 stycznia 2026 r. wykonano w znieczuleniu podpajęczynówkowym połowiczą endoprotezoplastykę prawego stawu biodrowego z użyciem protezy cementowanej. Operował dr n. med. Paweł Jasiński. Zabieg trwał 70 minut i przebiegł bez powikłań. W dniu 13 stycznia przetoczono 2 jednostki koncentratu krwinek czerwonych z powodu niedokrwistości. W profilaktyce zakażenia podano przed zabiegiem cefazolinę w dawce 2 g dożylnie. Od pierwszej doby po operacji pacjent był usprawniany przez fizjoterapeutę. W dniu wypisu pacjent chodzi przy balkoniku z pełnym obciążaniem operowanej kończyny.\n\n",
+  "wypis.4": "Zalecenia\n1. Enoksaparyna 40 mg podskórnie raz na dobę przez 35 dni od operacji, czyli do 16 lutego 2026 r.\n2. Paracetamol 1 g doustnie w razie bólu, nie więcej niż 4 razy na dobę.\n3. Ketoprofen 100 mg dwa razy na dobę przez 7 dni, z osłoną żołądka: pantoprazol 20 mg rano.\n4. Leki przyjmowane stale bez zmian: ramipryl 5 mg rano, metformina 850 mg dwa razy na dobę.\n5. Zdjęcie szwów w poradni chirurgicznej w dniu 26 stycznia 2026 r.\n6. Kontrola w Poradni Ortopedycznej w dniu 2 marca 2026 r. o godz. 11:20, z kontrolnym zdjęciem rentgenowskim.\n7. Wystawiono skierowanie na rehabilitację w warunkach domowych, obejmujące 20 wizyt fizjoterapeuty.\n8. Przez 6 tygodni nie wolno zginać biodra powyżej 90 stopni, zakładać nogi na nogę ani spać na operowanym boku.\n",
+  "wypis.5": "9. Balkonik wypożyczono ze szpitalnej wypożyczalni sprzętu do dnia 30 kwietnia 2026 r.\n10. W razie gorączki powyżej 38 stopni, wycieku z rany albo obrzęku i bólu łydki należy niezwłocznie zgłosić się do izby przyjęć.\n\nUczulenia\nPacjent zgłasza uczulenie na penicylinę, po której wystąpiła wysypka.\n\nZwolnienie lekarskie\nWystawiono zwolnienie lekarskie na okres od 11 stycznia do 15 marca 2026 r.\n\nStan przy wypisie\nHemoglobina w dniu wypisu wynosiła 10,6 g/dl. Temperatura ciała 36,7 stopnia. Rana pooperacyjna goi się prawidłowo. Pacjent jest w stanie ogólnym dobrym i samodzielnie korzysta z toalety.\n\nTelefon do oddziału: 63 555 01 42.\n\nLekarz wypisujący: lek. Marta Kieliszek\n"
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "composition": {
+  "English with an answer": 16,
+  "Polish with an answer": 10,
+  "without an answer": 4
+ },
+ "format": 1,
+ "from": "the set of 30 the runtime scout prepared on 2026-11-26 (models/scout-runtimes/mac_check/mac_check_data.json); the specification fixes the composition and not the questions",
+ "ids": [
+  "L01",
+  "W01",
+  "L12",
+  "L04",
+  "W03",
+  "D13",
+  "L07",
+  "W05",
+  "B12",
+  "L10",
+  "W08",
+  "W13",
+  "D02",
+  "W10",
+  "D05",
+  "U02",
+  "D08",
+  "U04",
+  "D11",
+  "U06",
+  "E03",
+  "U09",
+  "E06",
+  "U11",
+  "E09",
+  "B01",
+  "B04",
+  "B07",
+  "B10",
+  "X02"
+ ]
+}

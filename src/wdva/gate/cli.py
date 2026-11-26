@@ -3,9 +3,10 @@
 """The ``wdva gate`` commands.
 
 ``app`` starts the gate with its local interface, ``mcp`` is what an agent
-application runs, ``config`` prints the configuration for one. Each handler
-imports its module when it runs, so that ``wdva --help`` stays cheap and the
-MCP SDK is only loaded by the command that needs it.
+application runs, ``config`` prints the configuration for one. ``check`` says
+whether answers from a model on this computer work. Each handler imports its
+module when it runs, so that ``wdva --help`` stays cheap and the MCP SDK is
+only loaded by the command that needs it.
 """
 
 from __future__ import annotations
@@ -75,6 +76,13 @@ def _cmd_config(args: argparse.Namespace) -> int:
             raise GateError(problem)
     print(text)
     return 0
+
+
+def _cmd_check(args: argparse.Namespace) -> int:
+    _refuse_on_windows()
+    from wdva.gate import check
+
+    return check.main(full=args.full, reader=args.reader)
 
 
 def add_gate_parser(subparsers: _SubParsers) -> None:
@@ -151,3 +159,19 @@ def add_gate_parser(subparsers: _SubParsers) -> None:
         "--client", required=True, metavar="NAME", help="the name to register the application under"
     )
     p.set_defaults(func=_cmd_config)
+
+    # The command about answers opens no vault, so it takes no --store.
+    reader_help = "a model of the list of measured models, by its id (default: the one chosen)"
+    p = commands.add_parser(
+        "check",
+        allow_abbrev=False,
+        help="check with invented documents whether answers work on this computer",
+        description=(
+            "Asks the model 30 fixed questions about invented documents that ship with "
+            f"{brand.PRODUCT} and compares the answers with the measured ones. It opens no "
+            "vault and reads nothing of yours."
+        ),
+    )
+    p.add_argument("--full", action="store_true", help="ask all 90 questions instead of 30")
+    p.add_argument("--reader", metavar="ID", default=None, help=reader_help)
+    p.set_defaults(func=_cmd_check)

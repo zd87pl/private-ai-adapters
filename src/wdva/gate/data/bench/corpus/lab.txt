@@ -1,0 +1,53 @@
+KESTREL PATHOLOGY SERVICES
+Clinical Biochemistry and Haematology Laboratory
+Unit 6, Merrow Business Park, Plymouth PL6 8BX
+
+LABORATORY REPORT
+
+Laboratory number: K-26-031877
+Patient: Mrs Margaret Ellison
+Date of birth: 14 February 1951
+Requested by: Dr Priya Raman, Moorview Surgery
+Clinical details: Recent pneumonia. Started apixaban and bisoprolol. Chronic kidney disease stage 3a. Check after discharge from hospital.
+Sample collected: 16 March 2026 at 08:15
+Sample received: 16 March 2026 at 13:40
+Report issued: 17 March 2026 at 09:42
+Sample type: venous blood, fasting
+
+Results marked H are above the reference range. Results marked L are below the reference range.
+
+HAEMATOLOGY
+Haemoglobin: 118 g/L (reference range 120 to 150) L
+White cell count: 9.8 x10^9/L (reference range 4.0 to 11.0)
+Platelets: 312 x10^9/L (reference range 150 to 400)
+Mean cell volume: 79 fL (reference range 80 to 100) L
+Ferritin: 18 micrograms/L (reference range 30 to 400) L
+Vitamin B12: 412 ng/L (reference range 197 to 771)
+Folate: 6.1 micrograms/L (reference range above 3.9)
+
+BIOCHEMISTRY
+Sodium: 138 mmol/L (reference range 133 to 146)
+Potassium: 5.6 mmol/L (reference range 3.5 to 5.3) H
+Urea: 8.9 mmol/L (reference range 2.5 to 7.8) H
+Creatinine: 104 micromol/L (reference range 45 to 84) H
+eGFR: 47 mL/min/1.73 m2 (expected above 60) L
+C-reactive protein (CRP): 22 mg/L (reference range below 5) H
+Alanine aminotransferase (ALT): 31 U/L (reference range below 35)
+Thyroid stimulating hormone (TSH): 2.4 mU/L (reference range 0.27 to 4.2)
+HbA1c: 44 mmol/mol (reference range below 42) H
+Total cholesterol: 5.9 mmol/L (target below 5.0) H
+HDL cholesterol: 1.4 mmol/L (target above 1.2)
+
+Comments from the laboratory
+1. The potassium is raised. The sample was not haemolysed, so the result is likely to be genuine. Please repeat the potassium within one week. Results above 6.0 mmol/L are telephoned to the requesting doctor at once.
+2. The eGFR has fallen compared with the previous result of 58 on 9 March 2026. Consider reviewing medicines that affect the kidneys, for example ramipril.
+3. The low haemoglobin, low mean cell volume and low ferritin together suggest iron deficiency. As the patient takes an anticoagulant, a source of blood loss should be looked for.
+4. An HbA1c between 42 and 47 mmol/mol indicates a high risk of diabetes. A repeat test in twelve months is advised.
+5. The CRP is still raised but is much lower than during the recent infection.
+6. Thyroid function, vitamin B12 and folate are normal and need no action.
+
+Method notes
+Potassium and sodium were measured by indirect ion-selective electrode. HbA1c was measured by high-performance liquid chromatography. Ferritin was measured by immunoassay. The laboratory is accredited to ISO 15189 under accreditation number 9042. Samples are kept for seven days after the report is issued, in case further tests are requested.
+
+Authorised by: Dr Samuel Oyelaran, Consultant Chemical Pathologist
+Enquiries: 01752 555 0199, Monday to Friday, 08:00 to 18:00
