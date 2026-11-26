@@ -430,6 +430,34 @@ def test_the_packages_questions_are_the_ones_the_tests_count_on() -> None:
     assert seen == 90
 
 
+def test_the_verdicts_the_answer_checks_were_counted_on_are_marks_of_the_reference() -> None:
+    """Two files say what a person made of the stored run's answers; they must not part.
+
+    ``counted/`` holds one verdict a question for the stored run, for the
+    tests of the checks on an answer. The package's reference holds the marks
+    of every marking of its run. Where the reference's answer is word for word
+    the stored one, the verdict stands among its marks.
+    """
+    held = check.reference(ROW_ID)
+    assert held is not None
+    lines = (ANSWERS / f"{ROW_ID}.jsonl").read_text(encoding="utf-8").splitlines()
+    stored = {entry["id"]: entry["answer"].strip() for entry in map(json.loads, lines)}
+    verdicts: dict[str, str] = json.loads(
+        (ANSWERS / "counted" / f"{ROW_ID}.verdicts.json").read_text(encoding="utf-8")
+    )
+    assert set(verdicts) == set(held.answers) == set(stored)
+    same = [
+        ident
+        for ident, text in stored.items()
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() == held.answers[ident].sha256
+    ]
+    assert [ident for ident in same if verdicts[ident] not in held.answers[ident].marks] == []
+    if not held.product_path:
+        # The stored run is the reference itself: every answer, and its newest marking whole.
+        assert len(same) == 90
+        assert verdicts == {ident: entry.marks[-1] for ident, entry in held.answers.items()}
+
+
 def test_no_machine_is_on_record_yet_and_an_entry_has_eight_keys(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
