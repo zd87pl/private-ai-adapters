@@ -820,7 +820,30 @@ def remove(name: str) -> Spoil:
     return spoil
 
 
+def a_listed_file_that_nothing_loads(then: str) -> Spoil:
+    """A file the list names and no code ever loads, as the engine's second copies of a library.
+
+    Decision L4.14: the child hashes every file of the engine that the list names.
+    """
+
+    def spoil(binding: Binding) -> object:
+        engine = binding.listed()
+        path = binding.site / "lib64" / "libcopy.so"
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(b"\x7fELF a copy that is never loaded")
+        engine[VERSION]["lib64/libcopy.so"] = sha256_of(path)
+        if then == "changed":
+            path.write_bytes(b"\x7fELF a copy that is never loaded!")
+        elif then == "gone":
+            path.unlink()
+        return engine
+
+    return spoil
+
+
 OTHER_BYTES: dict[str, Spoil] = {
+    "a listed file that nothing loads, changed": a_listed_file_that_nothing_loads("changed"),
+    "a listed file that nothing loads, gone": a_listed_file_that_nothing_loads("gone"),
     "one byte of the second file": change_a_byte_of("llama_cpp/llama_cpp.py"),
     "one byte of the first file": change_a_byte_of("llama_cpp/_ctypes_extensions.py"),
     "one byte of a library": change_a_byte_of("llama_cpp/lib/libthing.so"),
@@ -862,6 +885,14 @@ def test_other_bytes_than_the_listed_ones_are_not_run(case: str, binding: Bindin
     assert report["installed"] is True
     assert report["version"] == VERSION
     assert (status, report["files"]) == ((0, "not asked") if engine is None else (3, "not listed"))
+    assert binding.notes() == []
+
+
+def test_a_listed_file_that_nothing_loads_is_hashed_like_the_others(binding: Binding) -> None:
+    """Decision L4.14, the other way round: with its listed bytes the engine is the measured one."""
+    engine = a_listed_file_that_nothing_loads("kept")(binding)
+    status, report = binding.check(engine)
+    assert (status, report["files"]) == (0, "listed")
     assert binding.notes() == []
 
 

@@ -10,6 +10,7 @@ agrees with its reference on every question.
 
 from __future__ import annotations
 
+import ast
 import copy
 import dataclasses
 import hashlib
@@ -694,6 +695,40 @@ def test_what_macos_says_of_its_memory_is_read_from_its_own_tool() -> None:
     assert check._vm_stat_available(text.replace("Pages free", "Pages gone")) is None
     here = check._available_memory(sys.platform)
     assert here is None or here > 0
+
+
+def test_the_one_program_the_check_starts_is_the_macs_own_by_its_full_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Decision L4.11: ``/usr/bin/vm_stat``, on macOS only, found by no search of the PATH."""
+    import subprocess
+
+    started: list[tuple[object, dict[str, Any]]] = []
+
+    def run(command: object, **how: Any) -> subprocess.CompletedProcess[bytes]:
+        started.append((command, how))
+        text = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 10.\n"
+        text += "Pages inactive: 5.\nPages speculative: 1.\n"
+        return subprocess.CompletedProcess(["vm_stat"], 0, text.encode("ascii"), b"")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert check._available_memory("darwin") == 16384 * 16
+    assert [command for command, _ in started] == [["/usr/bin/vm_stat"]]
+    assert "shell" not in started[0][1]
+    started.clear()
+    check._available_memory("linux")
+    assert started == []
+    # And the source starts nothing else: one call, with that one word.
+    tree = ast.parse(Path(check.__file__).read_text(encoding="utf-8"))
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "subprocess"
+    ]
+    assert [ast.unparse(call.args[0]) for call in calls] == ["['/usr/bin/vm_stat']"]
 
 
 # -- the classes --------------------------------------------------------------------------------

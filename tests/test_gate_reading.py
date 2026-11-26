@@ -4,7 +4,9 @@ Most of it against a stand-in child that answers from a table
 (``reader_stand_in.py``). The tests at the end start the real child with a real
 model file; they are skipped where the engine is not installed, and unless
 ``WDVA_TEST_READER_MODEL`` names a GGUF file that has its row beside it as
-``row.json``.
+``row.json``. Those five need a model that answers in words and run in no CI
+job: they are a builder's tool, and ``test_gate_reader_engine.py`` covers the
+same ground on the tiny model file of the repository.
 """
 
 from __future__ import annotations
