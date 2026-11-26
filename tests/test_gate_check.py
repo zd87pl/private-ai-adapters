@@ -1223,6 +1223,7 @@ def test_speed_and_memory_are_taken_from_what_the_process_reports(scene: Scene) 
     assert saved["load"]["load_seconds"] == 1.1
     assert saved["load"]["gpu_limit_bytes"] == 20 * GIB
     assert saved["load"]["layers_gpu"] == saved["load"]["layers_total"] == 33
+    assert saved["load"]["layers_by_device"] == {"MTL0": 33}
     assert saved["load"]["through"] == "descriptor"
     assert saved["load"]["verify_seconds"] is not None
     assert "(hashed in 2.9 s). It loaded in 1.1 s." in check.paragraphs(found)[1]
@@ -1519,6 +1520,32 @@ def test_the_graphics_processor_is_what_the_engine_itself_reported(
     assert saved["engine"]["gpu_build"] is info.get("gpu_build", True)
 
 
+def test_the_layers_by_device_are_recorded_as_the_engine_gave_them_and_decide_nothing(
+    scene: Scene,
+) -> None:
+    """The engine's second report, which it makes on every build: for whoever reads the file."""
+    scene.table(info={"gpu_build": False}, load={"gpu_layers": "not known"})
+    plain = scene.run()
+    assert check.record(plain)["load"]["layers_by_device"] == {"MTL0": 33}
+    for given, kept in (
+        ({"CPU": 33}, {"CPU": 33}),
+        ({"CPU": 1, "MTL0": 32}, {"CPU": 1, "MTL0": 32}),
+        ({}, None),
+        ("CPU", None),
+        ({"CPU": "33", "GPU": True, "": 2, "a\nb": 3, "MTL0": 33}, {"MTL0": 33}),
+        ({"d" * 100: 1}, {"d" * 64: 1}),
+        ({f"device {n}": n for n in range(40)}, {f"device {n}": n for n in range(16)}),
+    ):
+        found = dataclasses.replace(plain, load={**(plain.load or {}), "layers_by_device": given})
+        assert found.layers_by_device == kept
+        assert check.record(found)["load"]["layers_by_device"] == kept
+        # Neither the last line nor a paragraph follows it.
+        assert check.verdict(found) == check.verdict(plain)
+        assert check.paragraphs(found) == check.paragraphs(plain)
+    assert a_result(load=None).layers_by_device is None
+    assert check.record(a_result(row=None))["load"]["layers_by_device"] is None
+
+
 def test_a_process_that_stops_while_answering_ends_the_run_there(scene: Scene) -> None:
     data = check.bench()
     fifth = f"Question: {data.questions[data.draw[4]]['question']}"
@@ -1675,6 +1702,7 @@ CHECK_KEYS = {
         "load_seconds",
         "layers_gpu",
         "layers_total",
+        "layers_by_device",
         "gpu_limit_bytes",
         "through",
     },

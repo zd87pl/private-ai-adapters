@@ -138,6 +138,8 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 _MAX_SAVED_BYTES = 1 << 20
 _READ_BYTES = 1 << 20
 _SMALL_MAC_GB = 32
+_DEVICES_MOST = 16
+_DEVICE_CHARS = 64
 # A failure of these kinds may come from the limit on written files; the others cannot.
 _LIMIT_MAY_BE_WHY = ("load_failed", "internal", "died", "timeout")
 _WATCH_WORDS = ("llama", "ggml", "python", brand.SLUG)
@@ -726,6 +728,23 @@ class Result:
         ):
             return found[0], found[1]
         return None
+
+    @property
+    def layers_by_device(self) -> dict[str, int] | None:
+        """How many layers the engine put on each of its devices, by the name it gives the device.
+
+        A second report beside :attr:`layers`, which the engine makes on every
+        build; ``None`` when it named no device. It is recorded and decides nothing.
+        """
+        found = self.load.get("layers_by_device") if self.load is not None else None
+        if not isinstance(found, dict):
+            return None
+        kept = {
+            name[:_DEVICE_CHARS]: count
+            for name, count in list(found.items())[:_DEVICES_MOST]
+            if isinstance(name, str) and name and name.isprintable() and _count(count) is not None
+        }
+        return kept or None
 
     @property
     def gpu_limit_bytes(self) -> int | None:
@@ -1538,6 +1557,7 @@ def record(result: Result) -> dict[str, Any]:
             "load_seconds": _rounded(_number(load, "load_seconds")) if load else None,
             "layers_gpu": None if layers is None else layers[0],
             "layers_total": None if layers is None else layers[1],
+            "layers_by_device": result.layers_by_device,
             "gpu_limit_bytes": result.gpu_limit_bytes,
             "through": load.get("through") if isinstance(load.get("through"), str) else None,
         },
