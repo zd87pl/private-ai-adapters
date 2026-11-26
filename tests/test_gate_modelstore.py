@@ -827,6 +827,30 @@ def test_the_note_says_which_file_since_when_and_how(folder: Path, row: Row) -> 
         modelstore.write_note(row, "by hand")
 
 
+def test_a_note_that_cannot_be_written_does_not_fail_the_adoption_of_a_verified_file(
+    folder: Path, row: Row, source: Path
+) -> None:
+    """Decision L4.8: the file is there and verified, and the note decides nothing."""
+    modelstore.note_path(row).mkdir()  # nothing can be written under the note's name
+    (modelstore.note_path(row) / "in-the-way").write_text("x", encoding="utf-8")
+    with pytest.raises(ModelStoreError) as raised:
+        modelstore.write_note(row, "file")
+    assert raised.value.reason == "not_written"
+    assert modelstore.leave_note(row, "file") is False
+
+    assert modelstore.adopt(row, source) == modelstore.file_path(row)
+    assert modelstore.state(row) == "present"
+    assert modelstore.verify(row) is True
+    assert modelstore.read_note(row) is None
+    assert not modelstore.part_path(row).exists()
+    assert source.read_bytes() == BODY
+    # Where the note can be written, it is, and that is said.
+    (modelstore.note_path(row) / "in-the-way").unlink()
+    modelstore.note_path(row).rmdir()
+    assert modelstore.leave_note(row, "file") is True
+    assert modelstore.read_note(row) is not None
+
+
 def test_a_link_in_the_notes_place_is_replaced_and_not_written_through(
     folder: Path, row: Row, home: Path
 ) -> None:

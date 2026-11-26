@@ -68,7 +68,7 @@ CODES = (
     "stopped",  # no connection, or it broke, or the site answered with an error; the part is kept
     "redirected",  # a redirect to plain http or to a host that is not allowed; the part is kept
     "gone",  # the address answers "not found"
-    "not_the_file",  # the size or the SHA-256 is not the expected one; the part was deleted
+    "not_the_file",  # a finished file with another size or SHA-256; the part was deleted
     "disk_full",  # not enough free disk; said before any request when it can be known then
     "bad_request",  # the caller's own arguments are wrong (not https, a host that is not allowed)
 )
@@ -86,6 +86,7 @@ _CERTIFICATE = "the site's certificate could not be checked"
 _NOT_PLAIN = "the part file is not a plain file"
 _BUSY = "another program is writing the part file"
 _PART_IO = "the part file could not be read or written"
+_OTHER_SIZE = "the site answered with a file of another size"
 
 _BLOCK = 1 << 20
 _HOST = re.compile(r"[a-z0-9.-]+")
@@ -99,13 +100,17 @@ class FetchError(Exception):
     ``code`` is one of :data:`CODES`. ``detail`` says more in a few fixed words:
 
     * ``stopped``: ``no connection``, ``the connection broke``, ``the site answered
-      <status>``, ``the site's certificate could not be checked``, ``the part file is not a
-      plain file``, ``another program is writing the part file`` or ``the part file could
-      not be read or written``;
+      <status>``, ``the site answered with a file of another size``, ``the site's
+      certificate could not be checked``, ``the part file is not a plain file``, ``another
+      program is writing the part file`` or ``the part file could not be read or written``;
     * ``disk_full``: the number of bytes that are needed, in digits;
     * ``redirected``: where to, as scheme and host, without the rest of the address;
-    * ``not_the_file``: ``another size than expected``, ``more bytes than expected``,
-      ``another SHA-256 than expected`` or ``the part did not fit``.
+    * ``not_the_file``: ``more bytes than expected`` or ``another SHA-256 than expected``.
+
+    A size that the site announces before a byte of its answer is read, and that is not the
+    expected one, is ``stopped`` and never ``not_the_file``: the part is kept. What announced
+    it may be something between this computer and the site, and what has arrived may be the
+    beginning of the right file. Only a file that has arrived whole is deleted.
     """
 
     def __init__(self, code: str, detail: str = "") -> None:
@@ -490,7 +495,7 @@ def download(
 
     Raises :class:`FetchError`. The part ``<dest>.part`` is left after ``stopped``,
     ``redirected``, ``gone`` and a ``disk_full`` that came while writing; nothing is left
-    after ``not_the_file``.
+    after ``not_the_file``, which is said only of a file that has arrived whole.
 
     ``context`` and ``opening`` are for tests and are passed by no command: the context that
     is examined in place of this Python's default one, and what opens an ``https`` address
@@ -535,8 +540,7 @@ def download(
                 if status in (404, 410):
                     raise FetchError("gone") from None
                 if status == 416:  # the site's file ends before the part does
-                    part.discard()
-                    raise FetchError("not_the_file", "the part did not fit") from None
+                    raise FetchError("stopped", _OTHER_SIZE) from None
                 raise FetchError("stopped", f"the site answered {status}") from None
             except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
                 raise FetchError("stopped", _why(error)) from None
@@ -547,15 +551,13 @@ def download(
                 if status == 206:
                     span = _content_range(response.headers.get("Content-Range", ""))
                     if span is not None and span[2] != size:
-                        part.discard()
-                        raise FetchError("not_the_file", "another size than expected")
+                        raise FetchError("stopped", _OTHER_SIZE)
                     if span != (have, size - 1, size):
                         raise FetchError("stopped", f"the site answered {status}")
                 elif status == 200:
                     length = response.headers.get("Content-Length")
                     if length is not None and length.strip() != str(size):
-                        part.discard()
-                        raise FetchError("not_the_file", "another size than expected")
+                        raise FetchError("stopped", _OTHER_SIZE)
                     # The site ignored the range, or there was none: from the first byte.
                     digest, have = hashlib.sha256(), 0
                 else:

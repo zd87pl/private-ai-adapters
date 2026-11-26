@@ -402,7 +402,8 @@ def _fetch(
         say(FETCH_SENTENCES[code].format(reason=detail, address=address, need=need))
         return EXIT_STOPPED
     bar.end()
-    modelstore.write_note(row, "download")
+    # The file is there and has the row's hash. A note that cannot be written fails nothing.
+    modelstore.leave_note(row, "download")
     return None
 
 

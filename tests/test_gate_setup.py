@@ -764,6 +764,32 @@ def test_a_file_the_owner_brought_is_taken_when_it_is_the_measured_one(
     assert note["how"] == "file"
 
 
+def test_a_note_that_cannot_be_written_fails_neither_a_download_nor_a_file_that_was_brought(
+    scene: Scene, tmp_path: Path
+) -> None:
+    """Decision L4.8: the file is there and verified; the note beside it decides nothing."""
+    modelstore.ensure_dir()
+    in_the_way = modelstore.note_path(scene.row)
+    in_the_way.mkdir()
+    (in_the_way / "something").write_text("x", encoding="utf-8")
+    console, fetcher = Console("y"), Fetcher()
+    assert setup(scene, console, fetcher=fetcher) == 0
+    assert len(fetcher.calls) == 1
+    assert console.said[-3:-1] == [COMPLETE, ANSWERED]
+    assert modelstore.verify(scene.row)
+    assert modelstore.read_note(scene.row) is None
+
+    modelstore.file_path(scene.row).unlink()
+    stick = tmp_path / "stick.gguf"
+    stick.write_bytes(BODY)
+    console = Console()
+    assert setup(scene, console, source=str(stick)) == 0
+    assert console.said[1:3] == [COMPLETE, ANSWERED]
+    assert modelstore.verify(scene.row)
+    assert modelstore.read_note(scene.row) is None
+    assert in_the_way.is_dir()
+
+
 def test_a_file_with_one_changed_byte_is_refused_and_leaves_nothing(
     scene: Scene, tmp_path: Path
 ) -> None:

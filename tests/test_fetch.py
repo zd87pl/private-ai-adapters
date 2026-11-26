@@ -541,23 +541,28 @@ def test_a_hash_in_capitals_is_the_same_hash(site: Site, tmp_path: Path) -> None
     assert get(site, "/file", tmp_path, sha256=SHA.upper()).read_bytes() == BODY
 
 
-def test_a_wrong_size_is_refused_when_it_is_announced_and_when_it_arrives(
+OTHER_SIZE = "the site answered with a file of another size"
+
+
+def test_another_size_announced_stops_the_download_and_one_that_arrives_is_refused(
     site: Site, tmp_path: Path
 ) -> None:
-    error = refused("not_the_file", lambda: get(site, "/wrongsize", tmp_path))
-    assert error.detail == "another size than expected"
-    assert names_in(tmp_path) == []
+    """Decision L4.8: a size that is only announced deletes nothing; a file that arrived does."""
+    error = refused("stopped", lambda: get(site, "/wrongsize", tmp_path))
+    assert error.detail == OTHER_SIZE
+    assert names_in(tmp_path) == []  # no byte was read, so no part was begun
 
     # One byte fewer expected than the site has, with the right hash of that beginning.
     shorter = hashlib.sha256(BODY[:-1]).hexdigest()
     error = refused(
-        "not_the_file",
+        "stopped",
         lambda: get(site, "/file", tmp_path, size=len(BODY) - 1, sha256=shorter),
     )
-    assert error.detail == "another size than expected"
+    assert error.detail == OTHER_SIZE
     assert names_in(tmp_path) == []
 
-    # A site that announces no size and sends more than expected.
+    # A site that announces no size and sends more than expected: a file that arrived
+    # whole with another size, and that one is deleted.
     error = refused("not_the_file", lambda: get(site, "/no-length-more", tmp_path))
     assert error.detail == "more bytes than expected"
     assert names_in(tmp_path) == []
@@ -566,16 +571,24 @@ def test_a_wrong_size_is_refused_when_it_is_announced_and_when_it_arrives(
     assert get(site, "/no-length", tmp_path).read_bytes() == BODY
 
 
-def test_a_rest_of_another_file_is_refused_and_the_part_deleted(site: Site, tmp_path: Path) -> None:
-    (tmp_path / "model.bin.part").write_bytes(BODY[:50_000])
-    error = refused("not_the_file", lambda: get(site, "/other-total", tmp_path))
-    assert error.detail == "another size than expected"
-    assert names_in(tmp_path) == []
-
-    (tmp_path / "model.bin.part").write_bytes(BODY[:50_000])
-    error = refused("not_the_file", lambda: get(site, "/short", tmp_path))
-    assert error.detail == "the part did not fit"
-    assert names_in(tmp_path) == []
+def test_another_size_announced_for_the_rest_keeps_the_part_that_is_there(
+    site: Site, tmp_path: Path
+) -> None:
+    """What stands between this computer and the site may have answered, not the site."""
+    part = tmp_path / "model.bin.part"
+    # The rest of a file with another total; a file that ends before the part does; and
+    # the whole of another file where the rest was asked for.
+    for path in ("/other-total", "/short", "/wrongsize"):
+        part.write_bytes(BODY[:50_000])
+        error = refused("stopped", lambda path=path: get(site, path, tmp_path))
+        assert error.detail == OTHER_SIZE, path
+        assert names_in(tmp_path) == ["model.bin.part"], path
+        assert part.read_bytes() == BODY[:50_000], path
+    # Asked again of the right address, the download goes on from that part.
+    report: dict[str, object] = {}
+    assert get(site, "/file", tmp_path, report=report).read_bytes() == BODY
+    assert report["resumed_from"] == 50_000
+    assert names_in(tmp_path) == ["model.bin"]
 
 
 def test_a_rest_that_starts_elsewhere_stops_the_download_and_keeps_the_part(
@@ -906,8 +919,8 @@ def test_a_part_that_another_program_began_is_not_deleted_for_a_wrong_answer(
     def opening(context: ssl.SSLContext) -> urllib.request.BaseHandler:
         return Meanwhile(context=context)
 
-    error = refused("not_the_file", lambda: get(site, "/wrongsize", tmp_path, opening=opening))
-    assert error.detail == "another size than expected"
+    error = refused("stopped", lambda: get(site, "/wrongsize", tmp_path, opening=opening))
+    assert error.detail == OTHER_SIZE
     assert part.read_bytes() == b"begun by another program"
 
 

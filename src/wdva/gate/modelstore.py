@@ -65,6 +65,7 @@ __all__ = [
     "check_json_path",
     "ensure_dir",
     "file_path",
+    "leave_note",
     "note_path",
     "part_path",
     "read_note",
@@ -436,8 +437,10 @@ def adopt(row: Row, source: str | os.PathLike[str], progress: Progress | None = 
     The file is copied, never moved and never linked: the source stays as it
     is. It is copied into the part, the part is then read again and hashed, and
     only a part whose SHA-256 is the row's gets the file's name; the note is
-    written after that. Whatever had the file's name before is replaced.
-    ``progress(done, size)`` is called while the bytes are copied.
+    written after that, and a note that cannot be written fails nothing: the
+    file is there and verified, and the note decides nothing. Whatever had the
+    file's name before is replaced. ``progress(done, size)`` is called while
+    the bytes are copied.
 
     Raises :class:`ModelStoreError`:
 
@@ -510,7 +513,7 @@ def adopt(row: Row, source: str | os.PathLike[str], progress: Progress | None = 
             os.close(out)
     finally:
         os.close(origin)
-    write_note(row, "file")
+    leave_note(row, "file")
     _flush_directory(folder)
     return target
 
@@ -549,6 +552,20 @@ def write_note(row: Row, how: str, *, when: datetime | None = None) -> None:
         raise ModelStoreError(
             f"the note {path} could not be written: {exc.strerror or exc}", reason="not_written"
         ) from None
+
+
+def leave_note(row: Row, how: str, *, when: datetime | None = None) -> bool:
+    """Write the note beside a file that was just verified, if it can be written.
+
+    Whether it was written. A note that could not be written fails nothing:
+    the file is in its place with the row's hash, and the note is a
+    convenience for the page.
+    """
+    try:
+        write_note(row, how, when=when)
+    except ModelStoreError:
+        return False
+    return True
 
 
 def read_note(row: Row) -> Mapping[str, object] | None:
