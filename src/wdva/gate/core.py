@@ -571,10 +571,8 @@ def _rarity(indexes: Iterable[CollectionIndex]) -> Rarity:
     counts: dict[str, int] = {}
     for index in indexes:
         passages += index.passage_count
-        # The index has no call that says in how many passages a word stands, and one
-        # search per word would take seconds in a large vault. Its postings say it at once.
-        for term, postings in index._postings.items():
-            counts[term] = counts.get(term, 0) + len(postings)
+        for term, held in index.word_counts().items():
+            counts[term] = counts.get(term, 0) + held
     return Rarity(passages, counts)
 
 

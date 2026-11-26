@@ -4578,6 +4578,20 @@ def test_owner_passages_fill_the_place_of_a_document_that_went_bad(worlds: World
     assert gate.owner_passages("valve")[2].passages == 4  # type: ignore[union-attr]
 
 
+def test_the_weights_are_read_through_the_index_own_public_call() -> None:
+    """Decision L4.9: the gate reads no private name of the index for them."""
+    source = Path(gate_core.__file__).read_text(encoding="utf-8")
+    (function,) = [
+        node
+        for node in ast.parse(source).body
+        if isinstance(node, ast.FunctionDef) and node.name == "_rarity"
+    ]
+    attributes = {node.attr for node in ast.walk(function) if isinstance(node, ast.Attribute)}
+    assert {"word_counts", "passage_count"} <= attributes
+    assert [name for name in attributes if name.startswith("_")] == []
+    assert "_postings" not in source
+
+
 def test_owner_passages_come_with_the_weights_of_all_words_the_search_looked_in(
     worlds: WorldMaker,
 ) -> None:
@@ -4604,6 +4618,15 @@ def test_owner_passages_come_with_the_weights_of_all_words_the_search_looked_in(
     assert rarity.passages == total == sum(i.passage_count for i in gate._indexes.values())
     assert dict(rarity.counts) == dict(counts)
     assert set(rarity.counts) == set().union(*(i.terms() for i in gate._indexes.values()))
+    # They are the index's own public counts, added over the collections.
+    added: Counter[str] = Counter()
+    for index in gate._indexes.values():
+        held = index.word_counts()
+        assert set(held) == index.terms()
+        assert all(isinstance(count, int) and count >= 1 for count in held.values())
+        assert index.word_counts() is not held  # a caller may change what it was given
+        added.update(held)
+    assert dict(added) == dict(counts)
     assert counts["rent"] >= 2
     assert "kowalski" not in counts
     assert "jan" not in counts

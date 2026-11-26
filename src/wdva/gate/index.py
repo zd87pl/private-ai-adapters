@@ -219,6 +219,14 @@ class CollectionIndex:
         """Every indexed word, folded. For the owner's side and for tests: never for a caller."""
         return frozenset(self._postings)
 
+    def word_counts(self) -> dict[str, int]:
+        """For every indexed word, folded, the number of passages that hold it.
+
+        A new dictionary each time, read off the index at once without a
+        search per word. For the owner's side: never for a caller.
+        """
+        return {term: len(postings) for term, postings in self._postings.items()}
+
     # -- per document ------------------------------------------------------
 
     def passages(self, doc_id: str) -> int:
