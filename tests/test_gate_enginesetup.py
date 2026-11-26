@@ -489,10 +489,10 @@ def test_a_run_that_installs_the_engine_says_installed(tmp_path: Path, place: Pa
     put_engine(ready)
     code = (
         "import shutil, sys\n"
-        "print('Resolved 1 package')\n"
+        "print('Resolved 1 package', flush=True)\n"
         "print('to the other stream', file=sys.stderr, flush=True)\n"
         "shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)\n"
-        "print('Installed 1 package')\n"
+        "print('Installed 1 package', flush=True)\n"
     )
     shown: list[str] = []
 
