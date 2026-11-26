@@ -853,13 +853,22 @@ def test_the_licence_is_the_one_the_binding_states(real_engine: InstalledEngine)
 # -- the pinned road: requirements/answers.txt -------------------------------------------------
 
 
+LOCK = ROOT / "requirements" / "answers.txt"
+# A source package holds the tests and not this file; a checkout must have it.
+in_the_repository = pytest.mark.skipif(
+    not LOCK.is_file() and not (ROOT / ".git").exists(),
+    reason="the lock file is not part of this install",
+)
+
+
 def requirements() -> list[str]:
     """The requirements of the lock file, each as one line with its hashes."""
-    text = (ROOT / "requirements" / "answers.txt").read_text(encoding="utf-8")
+    text = LOCK.read_text(encoding="utf-8")
     joined = text.replace("\\\n", " ")
     return [line.strip() for line in joined.splitlines() if line.strip()[:1] not in ("", "#")]
 
 
+@in_the_repository
 def test_the_lock_file_names_the_engine_as_the_list_does() -> None:
     lines = [line for line in requirements() if line.startswith("llama-cpp-python")]
     expected = []
@@ -872,6 +881,7 @@ def test_the_lock_file_names_the_engine_as_the_list_does() -> None:
     assert len(set(MARKERS.values())) == len(MARKERS) == len(readers.PLATFORM_KEYS)
 
 
+@in_the_repository
 def test_every_requirement_of_the_lock_file_is_fixed_by_version_and_hash() -> None:
     lines = requirements()
     assert len(lines) > 20
@@ -894,8 +904,9 @@ def test_every_requirement_of_the_lock_file_is_fixed_by_version_and_hash() -> No
     assert not {"numpy", "jinja2", "diskcache", "markupsafe"} & names
 
 
+@in_the_repository
 def test_the_lock_file_says_the_two_lines_that_use_it() -> None:
-    text = (ROOT / "requirements" / "answers.txt").read_text(encoding="utf-8")
+    text = LOCK.read_text(encoding="utf-8")
     head = [line[1:].strip() for line in text.splitlines() if line.startswith("#")]
     first = "python -m pip install --no-deps --require-hashes -r requirements/answers.txt"
     second = f'python -m pip install --no-deps "wdva @ {hostconfig.REPOSITORY}"'
