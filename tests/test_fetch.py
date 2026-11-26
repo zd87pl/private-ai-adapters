@@ -19,10 +19,12 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import copy
 import hashlib
 import http.client
 import http.server
 import io
+import json
 import os
 import shutil
 import socketserver
@@ -43,7 +45,7 @@ import pytest
 import wdva
 from wdva import fetch
 from wdva.fetch import FetchError
-from wdva.gate import readers
+from wdva.gate import modelstore, readers
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32",
@@ -323,6 +325,18 @@ def get(site: Site, path: str, folder: Path, **arguments: Any) -> Path:
     return fetch.download(site.base + path, folder / "model.bin", **arguments)
 
 
+def get_into(site: Site, path: str, dest: Path) -> Path:
+    return fetch.download(
+        site.base + path,
+        dest,
+        size=len(BODY),
+        sha256=SHA,
+        hosts=("127.0.0.1",),
+        context=trusting_nobody(),
+        opening=unencrypted,
+    )
+
+
 def refused(code: str, call: Callable[[], object]) -> FetchError:
     with pytest.raises(FetchError) as raised:
         call()
@@ -481,6 +495,37 @@ def test_what_had_the_files_name_is_replaced_and_a_link_is_not_written_through(
     assert not out.is_symlink()
     assert out.read_bytes() == BODY
     assert victim.read_bytes() == b"keep me"
+
+
+def test_what_the_download_leaves_is_what_the_model_store_finds(
+    site: Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The two modules do not import each other. They meet in the folder: in the part's name,
+    # and in a mode of the finished file that the store takes for a file nobody else changed.
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    listed = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
+    made_up = copy.deepcopy(listed["rows"][0])
+    made_up["id"] = "made-up.q4"
+    made_up["file"].update(name="made-up.q4.gguf", bytes=len(BODY), sha256=SHA)
+    listed["rows"] = [made_up]
+    row = readers.parse(listed).rows[0]
+
+    modelstore.ensure_dir()
+    assert tmp_path in modelstore.file_path(row).parents
+    assert modelstore.state(row) == "missing"
+    old = os.umask(0)  # a shell that masks nothing must not make the file one others can write
+    try:
+        refused("stopped", lambda: get_into(site, "/broken", modelstore.file_path(row)))
+        assert modelstore.state(row) == "arriving"
+        assert modelstore.part_path(row).read_bytes() == BODY[:BREAKS_AT]
+        assert get_into(site, "/file", modelstore.file_path(row)) == modelstore.file_path(row)
+    finally:
+        os.umask(old)
+    assert modelstore.state(row) == "present"
+    assert modelstore.verify(row) is True
+    assert names_in(modelstore.check_dir()) == ["made-up.q4.gguf"]
 
 
 # -- the wrong file -------------------------------------------------------------------------

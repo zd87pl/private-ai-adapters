@@ -8,6 +8,11 @@ store is unlocked the socket that agent applications are served through, and a
 small file in which the app keeps on which page its interface opens, whether
 the first steps are done, and the language of the page.
 
+Model files are no part of a store. They lie in a folder of their own beside
+the default store (:func:`models_dir`), because they are public files, the
+same for every vault, and nothing in a store's directory may lie there in
+plain.
+
 Nothing here creates, reads or changes a file.
 """
 
@@ -23,6 +28,7 @@ from wdva.gate.errors import GateError
 __all__ = [
     "EARLIER_STORE_DIR_NAMES",
     "ENV_STORE",
+    "MODELS_DIR_NAME",
     "SOCKET_PATH_LIMIT",
     "STORE_DIR_NAME",
     "SYNCED_FOLDER_NAMES",
@@ -31,6 +37,7 @@ __all__ = [
     "interface_path",
     "lock_path",
     "looks_synced",
+    "models_dir",
     "resolve_store",
     "run_dir",
     "socket_path",
@@ -47,6 +54,12 @@ EARLIER_STORE_DIR_NAMES = ("wdva-gate",)
 """Names the per-user store directory had in earlier previews. A store that lies under one
 of them is used as long as none exists under :data:`STORE_DIR_NAME`, so that a new name for
 the product does not hide a vault somebody already has."""
+
+MODELS_DIR_NAME = f"{brand.SLUG}-models"
+"""The name of the per-user folder of model files. Never a store's name, also not when
+the two are compared without regard to case: a Mac's file system does not tell
+``Name/models`` from ``name/models``, so the folder is no ``models`` inside a folder
+that is spelled like the store."""
 
 SOCKET_PATH_LIMIT = 100
 """The longest socket path, in bytes, that every supported system accepts."""
@@ -69,6 +82,17 @@ def _absolute(path: str | os.PathLike[str]) -> Path:
     return Path(os.path.abspath(os.path.expanduser(os.fspath(path))))
 
 
+def _data_home() -> Path:
+    """The folder a user's application data lies in: where the default store is, and the models."""
+    home = Path.home()
+    if sys.platform == "darwin":
+        return home / "Library" / "Application Support"
+    data_home = os.environ.get("XDG_DATA_HOME", "")
+    if data_home and os.path.isabs(data_home):
+        return Path(data_home)
+    return home / ".local" / "share"
+
+
 def default_store() -> Path:
     """The per-user store directory.
 
@@ -79,21 +103,24 @@ def default_store() -> Path:
     While no such directory exists and one with a name from
     :data:`EARLIER_STORE_DIR_NAMES` does, in the same place, that one is the store.
     """
-    home = Path.home()
-    if sys.platform == "darwin":
-        parent = home / "Library" / "Application Support"
-    else:
-        data_home = os.environ.get("XDG_DATA_HOME", "")
-        if data_home and os.path.isabs(data_home):
-            parent = Path(data_home)
-        else:
-            parent = home / ".local" / "share"
+    parent = _data_home()
     current = parent / STORE_DIR_NAME
     if not current.exists():
         for name in EARLIER_STORE_DIR_NAMES:
             if name != STORE_DIR_NAME and (parent / name).is_dir():
                 return parent / name
     return current
+
+
+def models_dir() -> Path:
+    """The per-user folder of model files: public files, the same for every vault.
+
+    A directory named :data:`MODELS_DIR_NAME` in the folder the default store
+    lies in. It is the same whichever store is open: neither ``--store`` nor
+    ``WDVA_GATE_STORE`` moves it, and it has no earlier name. It lies in no
+    store and holds none.
+    """
+    return _data_home() / MODELS_DIR_NAME
 
 
 def resolve_store(arg: str | os.PathLike[str] | None = None) -> Path:
