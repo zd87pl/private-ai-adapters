@@ -210,11 +210,27 @@ right to submit the work under that licence.
 
 ## Releasing (maintainers)
 
-1. Set the version in `src/wdva/_version.py`. It is the only place the version
+1. Read the security advisories published since the last release for the
+   engine that runs the answering model (llama.cpp) and for its Python binding
+   (llama-cpp-python). The app opens no connection, so an update of this
+   package is the only way an owner hears of a flaw in either.
+   - A listed version with a flaw that matters here, for example in loading a
+     model file or in turning text into tokens, is taken out of
+     `engine.versions` in `src/wdva/gate/data/readers.json` and entered under
+     `engine.withdrawn` with one sentence that says why. The app stops
+     answering with a withdrawn version.
+   - A version that takes its place is listed with the address and hash of its
+     ready file for each platform, the hash of every file of it that runs, and
+     a fresh score of each default model made through the product's own path.
+     `requirements/answers.txt` is made again (its first lines say how), and
+     `bash tests/answers_install_refusal.sh` must pass with the new file.
+   The package's own requirements name no engine: `wdva gate setup` installs
+   it from that list, so nothing about the engine changes in `pyproject.toml`.
+2. Set the version in `src/wdva/_version.py`. It is the only place the version
    is written down.
-2. Move the "Unreleased" entries in `CHANGELOG.md` under the new version and
+3. Move the "Unreleased" entries in `CHANGELOG.md` under the new version and
    date.
-3. Merge, then publish a GitHub release tagged `v` plus the version, for
+4. Merge, then publish a GitHub release tagged `v` plus the version, for
    example `v0.1.0`. That starts `.github/workflows/publish.yml`, which builds
    the distributions and uploads them to PyPI through Trusted Publishing. The
    one-time setup is described at the top of that file.
