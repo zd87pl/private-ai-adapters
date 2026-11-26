@@ -1,0 +1,58 @@
+{
+ "id": "tiny-llama",
+ "role": "reader",
+ "file": {
+  "name": "tiny-llama.gguf",
+  "bytes": 500416,
+  "sha256": "2256f2cf78c3c534751cb3774cd432af1014c91e8ae15eabef875eedbf6d2817"
+ },
+ "tokens": {
+  "markers": [
+   [
+    0,
+    "<unk>"
+   ],
+   [
+    1,
+    "<s>"
+   ],
+   [
+    2,
+    "</s>"
+   ],
+   [
+    3,
+    "<pad>"
+   ]
+  ],
+  "text": []
+ },
+ "prompt": {
+  "layout": [
+   [
+    "text",
+    "<|user|>\n"
+   ],
+   [
+    "slot",
+    "user"
+   ],
+   [
+    "marker",
+    "</s>"
+   ],
+   [
+    "text",
+    "\n<|assistant|>\n"
+   ]
+  ],
+  "ends": [
+   "</s>"
+  ]
+ },
+ "decoding": {
+  "max_new_tokens": 12,
+  "repeat_penalty": 1.0,
+  "context_tokens": 128
+ }
+}

@@ -4,3 +4,4 @@
 *.wdva binary
 *.safetensors binary
 *.pdf binary
+*.gguf binary
