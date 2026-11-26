@@ -3,6 +3,7 @@
   "benchmark": "answers-v1: 6 invented documents, 90 questions (72 with an answer, 18 without; 24 + 6 Polish)",
   "engine": {
     "binding": "llama-cpp-python",
+    "licence": "MIT",
     "versions": [
       {
         "version": "0.3.38",
@@ -188,13 +189,13 @@
         "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
         "bits": 4,
         "made_by": "a third party (unsloth), March 2025",
-        "maker": "unsloth"
+        "maker": "unsloth",
+        "by_maker": false
       },
       "memory": {
-        "needs_gb": 4.6,
-        "peak_measured_gb": 4.46,
+        "peak_bytes": 4495896576,
         "measured_on": "Linux x86-64, CPU, context 4,096",
-        "on_a_mac": null
+        "on_a_mac_bytes": null
       },
       "tokens": {
         "markers": [

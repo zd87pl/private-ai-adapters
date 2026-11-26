@@ -11,6 +11,10 @@ gets onto the list by being measured. Nothing in the code names a model: which
 one answers is decided here, from the rows, by the size of the computer's
 memory and by one rule.
 
+The answers of every run were read and marked by AI models working for this
+project, by the benchmark's written rules, and not by people. ``marked`` and
+"a marking" mean that everywhere in this module.
+
 The list is read strictly, as a policy is: every key present, no other key, a
 64-character hash, a 40-character revision. It is read from the package's own
 file and from nowhere else; nothing a person or a program can set points this
@@ -19,14 +23,18 @@ module at another list.
 Three things about a row are settled before it is listed and only recorded here:
 
 * its ``tokens``: every token of the file whose kind is one of
-  :data:`TOKEN_KINDS` stands under ``markers`` or under ``text``, as a person
+  :data:`TOKEN_KINDS` stands under ``markers`` or under ``text``, as was
   decided for that file. A token of any other kind (an ordinary word, a token
   the file calls unused) is not listed. Whether the two lists are complete is
   checked against the file by the process that loads it;
 * its ``scores``: ``by_rule`` is what the benchmark's rule decides alone,
-  ``marked`` what a person counted, with who marked;
+  ``marked`` the counts of each marking of the answers, with who marked;
 * its ``status``: only ``"product-path"`` lets a row answer, and that status
   needs a marked score made through the product's own path.
+
+Memory is counted in bytes. Where a sentence says "GB" of memory it means
+:data:`GIB` bytes, as a computer's memory is sold; a file's size is printed in
+units of 1,000,000,000 bytes.
 
 This module opens no file but the list and imports neither the engine nor a
 network client.
@@ -38,7 +46,6 @@ import dataclasses
 import datetime
 import functools
 import json
-import math
 import os
 import platform
 import re
@@ -88,6 +95,7 @@ __all__ = [
     "Thinking",
     "Tokens",
     "address",
+    "can_be_named",
     "choose",
     "default_among",
     "engine_state",
@@ -146,7 +154,7 @@ TIERS = ((32, 30.0), (16, 15.0), (8, 7.5))
 that counts as it: a computer sold with 16 GB reports a little less."""
 
 SEARCH_MODEL_GB = 0.6
-"""Kept free beside a reader for the model that searches by meaning."""
+"""Kept free beside a reader for the model that searches by meaning, in units of :data:`GIB`."""
 
 GPU_HEADROOM_GB = 1.0
 """How far a reader stays under the limit the system gives the graphics processor."""
@@ -160,7 +168,7 @@ _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _URL = re.compile(r"https://([a-z0-9.-]+)/[A-Za-z0-9._~%+/-]+\.whl")
 _INSIDE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._+-]*(?:/[A-Za-z0-9_][A-Za-z0-9._+-]*)*")
 _HEX = "0123456789abcdef"
-_MOST_GB = 1024
+_MOST_BYTES = 1024 * GIB
 _MOST_TOKEN = 2**31 - 1
 
 
@@ -228,16 +236,23 @@ class ModelFile:
     made_by: str
     """One sentence on who made this file and when."""
     maker: str
-    """Who made this file, as a name. Equal to the row's ``maker`` when the model's own
-    maker published it."""
+    """Who made this file, as a name. It is printed; nothing is decided by its spelling."""
+    by_maker: bool
+    """Whether the model's own maker published this file. The rule that picks a default
+    reads this, not a comparison of two names."""
 
 
 @dataclass(frozen=True)
 class Memory:
-    needs_gb: float
-    peak_measured_gb: float | None
+    """What the process that runs a row's file took, in bytes."""
+
+    peak_bytes: int
+    """The most memory the model's own process reported over a run of the benchmark's
+    questions: the figure a row is held against a computer's budget with."""
     measured_on: str
-    on_a_mac: float | None
+    """One line on the computer and the settings of that run."""
+    on_a_mac_bytes: int | None
+    """The same figure from a Mac, once one was measured."""
 
 
 @dataclass(frozen=True)
@@ -285,7 +300,10 @@ class ByRule:
 
 @dataclass(frozen=True)
 class Marking:
-    """A person's finished counts. A sentence the product says uses these, and names ``by``."""
+    """The finished counts of one marking: every answer of a run read and given a mark.
+
+    Who marked stands in ``by``. A sentence the product says about a model uses these counts.
+    """
 
     by: str
     right: int
@@ -336,8 +354,8 @@ class Row:
 
     @property
     def by_its_maker(self) -> bool:
-        """Whether the model's own maker published this file."""
-        return self.file.maker == self.maker
+        """Whether the model's own maker published this file, as the row itself says."""
+        return self.file.by_maker
 
     @property
     def newest_score(self) -> Score:
@@ -370,6 +388,8 @@ class Readers:
     benchmark: str
     binding: str
     """The engine's package, by the name an installer knows it."""
+    engine_licence: str
+    """The licence of that package, as its own metadata states it."""
     versions: tuple[EngineVersion, ...]
     """The measured versions of the engine. The first is the one a new install gets."""
     withdrawn: Mapping[str, str]
@@ -478,12 +498,9 @@ def _whole(value: Any, path: str, low: int, high: int = MAX_SAFE_INTEGER) -> int
     return value
 
 
-def _gigabytes(value: Any, path: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        _fail(f"{path} must be a number, not {_show(value)}")
-    if not math.isfinite(value) or not 0 < value <= _MOST_GB:
-        _fail(f"{path} must be more than 0 and at most {_MOST_GB:,}, not {_show(value)}")
-    return value
+def _memory_bytes(value: Any, path: str) -> int:
+    """A count of bytes of memory: a whole number, more than 0 and at most 1,024 GB."""
+    return _whole(value, path, 1, _MOST_BYTES)
 
 
 def _flag(value: Any, path: str) -> bool:
@@ -582,9 +599,18 @@ def _engine_version(value: Any, path: str) -> EngineVersion:
     )
 
 
-def _engine(value: Any) -> tuple[str, tuple[EngineVersion, ...], Mapping[str, str]]:
-    items = _object(value, "engine", ("binding", "versions", "withdrawn"))
+def _licence(value: Any, path: str) -> str:
+    licence = _text(value, path)
+    if licence not in ALLOWED_LICENCES:
+        allowed = " and ".join(ALLOWED_LICENCES)
+        _fail(f"{path} must be on the allowed list ({allowed}), not {_quote(licence)}")
+    return licence
+
+
+def _engine(value: Any) -> tuple[str, str, tuple[EngineVersion, ...], Mapping[str, str]]:
+    items = _object(value, "engine", ("binding", "licence", "versions", "withdrawn"))
     binding = _formed(items["binding"], "engine.binding", _PACKAGE, "a package's name")
+    licence = _licence(items["licence"], "engine.licence")
     versions: list[EngineVersion] = []
     for at, entry in enumerate(_list(items["versions"], "engine.versions")):
         version = _engine_version(entry, f"engine.versions[{at}]")
@@ -601,7 +627,7 @@ def _engine(value: Any) -> tuple[str, tuple[EngineVersion, ...], Mapping[str, st
         if any(number == version.version for version in versions):
             _fail(f"engine: {number} is listed as measured and as withdrawn")
         withdrawn[number] = _line(fields["why"], f"{path}.why")
-    return binding, tuple(versions), MappingProxyType(withdrawn)
+    return binding, licence, tuple(versions), MappingProxyType(withdrawn)
 
 
 def _budget(value: Any) -> Mapping[int, int]:
@@ -728,14 +754,14 @@ def _score(value: Any, path: str) -> Score:
     for at, entry in enumerate(_list(items["marked"], f"{path}.marked")):
         where = f"{path}.marked[{at}]"
         fields = _object(entry, where, _keys(Marking))
-        person = _counts(fields, where, ("right", "wrong", "declined"), ANSWERABLE)
+        counted = _counts(fields, where, ("right", "wrong", "declined"), ANSWERABLE)
         absent = _counts(fields, where, ("absent_declined", "invented"), ABSENT)
         marked.append(
             Marking(
                 by=_line(fields["by"], f"{where}.by"),
-                right=person[0],
-                wrong=person[1],
-                declined=person[2],
+                right=counted[0],
+                wrong=counted[1],
+                declined=counted[2],
                 absent_declined=absent[0],
                 invented=absent[1],
                 polish_right_of_24=_whole(
@@ -759,18 +785,13 @@ def _score(value: Any, path: str) -> Score:
 
 def _memory(value: Any, path: str) -> Memory:
     items = _object(value, path, _keys(Memory))
-    needs = _gigabytes(items["needs_gb"], f"{path}.needs_gb")
-    peak = items["peak_measured_gb"]
-    if peak is not None and _gigabytes(peak, f"{path}.peak_measured_gb") > needs:
-        _fail(f"{path}.needs_gb must not be less than the measured peak ({_show(peak)})")
-    on_a_mac = items["on_a_mac"]
-    if on_a_mac is not None:
-        _gigabytes(on_a_mac, f"{path}.on_a_mac")
+    on_a_mac = items["on_a_mac_bytes"]
     return Memory(
-        needs_gb=needs,
-        peak_measured_gb=peak,
+        peak_bytes=_memory_bytes(items["peak_bytes"], f"{path}.peak_bytes"),
         measured_on=_line(items["measured_on"], f"{path}.measured_on"),
-        on_a_mac=on_a_mac,
+        on_a_mac_bytes=(
+            None if on_a_mac is None else _memory_bytes(on_a_mac, f"{path}.on_a_mac_bytes")
+        ),
     )
 
 
@@ -787,10 +808,7 @@ def _hub(value: Any, path: str) -> str:
 
 def _row(value: Any, path: str) -> Row:
     items = _object(value, path, _keys(Row))
-    licence = _text(items["licence"], f"{path}.licence")
-    if licence not in ALLOWED_LICENCES:
-        allowed = " and ".join(ALLOWED_LICENCES)
-        _fail(f"{path}.licence must be on the allowed list ({allowed}), not {_quote(licence)}")
+    licence = _licence(items["licence"], f"{path}.licence")
     original = _object(items["original"], f"{path}.original", _keys(Original))
     file = _object(items["file"], f"{path}.file", _keys(ModelFile))
     tokens = _tokens(items["tokens"], f"{path}.tokens")
@@ -811,7 +829,7 @@ def _row(value: Any, path: str) -> Row:
         if not made:
             _fail(f'{path}.status is "{status}", and no score has product_path true')
         if not made[-1].marked:
-            _fail(f'{path}.status is "{status}", and nobody marked its latest such score')
+            _fail(f'{path}.status is "{status}", and its latest such score is not marked')
     return Row(
         id=_formed(items["id"], f"{path}.id", _ID, "lower-case letters, digits, dots and hyphens"),
         role=_one_of(items["role"], f"{path}.role", ROLES),
@@ -832,6 +850,7 @@ def _row(value: Any, path: str) -> Row:
             bits=_whole(file["bits"], f"{path}.file.bits", 1, 64),
             made_by=_line(file["made_by"], f"{path}.file.made_by"),
             maker=_line(file["maker"], f"{path}.file.maker"),
+            by_maker=_flag(file["by_maker"], f"{path}.file.by_maker"),
         ),
         memory=_memory(items["memory"], f"{path}.memory"),
         tokens=tokens,
@@ -863,7 +882,7 @@ def parse(obj: object) -> Readers:
     form = items["format"]
     if isinstance(form, bool) or not isinstance(form, int) or form != FORMAT:
         _fail(f"format must be {FORMAT}, not {_show(form)}")
-    binding, versions, withdrawn = _engine(items["engine"])
+    binding, engine_licence, versions, withdrawn = _engine(items["engine"])
     rows: list[Row] = []
     for at, entry in enumerate(_list(items["rows"], "rows")):
         row = _row(entry, f"rows[{at}]")
@@ -881,6 +900,7 @@ def parse(obj: object) -> Readers:
     return Readers(
         benchmark=_line(items["benchmark"], "benchmark"),
         binding=binding,
+        engine_licence=engine_licence,
         versions=versions,
         withdrawn=withdrawn,
         budget_gb=_budget(items["budget_gb"]),
@@ -964,7 +984,7 @@ def tier(memory_bytes: int) -> int | None:
 
 
 def _thousandths(gigabytes: float) -> int:
-    # Whole numbers, so that 2.4 and 0.6 are exactly 3 and not a hair more or less.
+    # Whole numbers, so that a budget of 3 less 0.6 is exactly 2.4 and not a hair more or less.
     return round(gigabytes * 1000)
 
 
@@ -976,20 +996,23 @@ def fits(
 ) -> bool:
     """Whether a row's memory is inside what a computer of this size may give it.
 
-    What the row needs, with :data:`SEARCH_MODEL_GB` beside it, has to be inside
-    the budget of the computer's tier. When the limit the system gives the
-    graphics processor is known, the row also stays :data:`GPU_HEADROOM_GB`
-    under it; ``None`` means the limit is not known, and only the budget counts.
+    The row's figure (``memory.peak_bytes``), with :data:`SEARCH_MODEL_GB`
+    beside it, has to be inside the budget of the computer's tier. When the
+    limit the system gives the graphics processor is known, the row also stays
+    :data:`GPU_HEADROOM_GB` under it; ``None`` means the limit is not known,
+    and only the budget counts. A computer that does not say how much memory
+    it has (``memory_bytes`` 0) has no tier, and nothing fits it.
     """
     size = tier(memory_bytes)
     if size is None or size not in budget_gb:
         return False
-    needs = _thousandths(row.memory.needs_gb)
-    if needs + _thousandths(SEARCH_MODEL_GB) > budget_gb[size] * 1000:
+    # Everything in thousandths of a byte, so that the comparison is one of whole numbers.
+    needs = row.memory.peak_bytes * 1000
+    if needs + _thousandths(SEARCH_MODEL_GB) * GIB > budget_gb[size] * GIB * 1000:
         return False
     if gpu_limit_bytes is None:
         return True
-    return (needs + _thousandths(GPU_HEADROOM_GB)) * GIB <= gpu_limit_bytes * 1000
+    return needs + _thousandths(GPU_HEADROOM_GB) * GIB <= gpu_limit_bytes * 1000
 
 
 def _markings(row: Row) -> tuple[Marking, ...]:
@@ -997,19 +1020,26 @@ def _markings(row: Row) -> tuple[Marking, ...]:
     return score.marked if score is not None else ()
 
 
+def can_be_named(row: Row) -> bool:
+    """Whether a row can be asked for by its id from a terminal (``--reader ID``).
+
+    It is a reader, its licence is an allowed one, and it was not refused. Its
+    run through the product's own path need not be made or marked yet: that is
+    the road by which such a run is made at all. The app itself answers only
+    with a row of :func:`may_answer`.
+    """
+    return row.role == "reader" and row.licence in ALLOWED_LICENCES and row.status != "refused"
+
+
 def may_answer(row: Row) -> bool:
-    """Whether a row may answer at all.
+    """Whether a row may answer in the app, and so be a default.
 
     It is a reader, its licence is an allowed one, and its status says that it
-    was measured through the product's own path, with that score marked by a
-    person. A row that may not answer is never a default and cannot be asked for.
+    was measured through the product's own path, with that score marked. A row
+    that may not answer is never chosen for a computer; from a terminal it can
+    still be named when :func:`can_be_named` says so.
     """
-    return (
-        row.role == "reader"
-        and row.licence in ALLOWED_LICENCES
-        and row.status == STATUS_ANSWERS
-        and bool(_markings(row))
-    )
+    return can_be_named(row) and row.status == STATUS_ANSWERS and bool(_markings(row))
 
 
 def _right(row: Row) -> int:
@@ -1026,12 +1056,12 @@ def default_among(rows: Sequence[Row]) -> Row | None:
     Rows that may not answer are left out. Of the others, every row whose right
     answers are more than three below the best is dropped. Of the rest the one
     with the fewest wrong plus invented answers is taken; if others are within
-    two of it, the file its maker published comes first, then the smaller file,
-    then the order of the list.
+    two of it, the file its maker published comes first (the row's
+    ``file.by_maker``), then the smaller file, then the order of the list.
 
-    The counts are a person's, from the latest score made through the product's
-    path. Where two people marked and differ, the smaller count of right answers
-    and the larger of wrong plus invented are used.
+    The counts are those of the markings of the latest score made through the
+    product's path. Where two markings differ, the smallest count of right
+    answers and the largest of wrong plus invented are used.
     """
     able = [row for row in rows if may_answer(row)]
     if not able:
@@ -1076,18 +1106,28 @@ def choose(
 ) -> Row | None:
     """The row that answers on a computer with this much memory, or ``None`` when none fits.
 
-    Without ``reader`` it is the default among the rows of :func:`fitting`. With
-    ``reader``, a row's id, it is that row when it is one of them and ``None``
-    otherwise: a person may ask for another measured model, never for one that
-    does not fit or may not answer.
+    Without ``reader`` it is the default among the rows of :func:`fitting`:
+    only rows whose run through the product's own path is marked. That is what
+    the app calls.
+
+    With ``reader``, a row's id as it is given to ``--reader`` in a terminal,
+    it is that row when it :func:`can_be_named` and fits this computer, and
+    ``None`` otherwise. Such a row need not have a product-path score: whoever
+    calls looks at :func:`may_answer` and says so. Where the computer did not
+    say how much memory it has (``memory_bytes`` 0) nothing can be held
+    against a budget, and a named row is taken as it is.
     """
-    rows = fitting(memory_bytes, gpu_limit_bytes, without=without, readers=readers)
     if reader is None:
-        return default_among(rows)
-    for row in rows:
-        if row.id == reader:
-            return row
-    return None
+        return default_among(
+            fitting(memory_bytes, gpu_limit_bytes, without=without, readers=readers)
+        )
+    listed = load() if readers is None else readers
+    row = row_by_id(reader, readers=listed)
+    if row is None or row.id in without or not can_be_named(row):
+        return None
+    if memory_bytes > 0 and not fits(row, memory_bytes, listed.budget_gb, gpu_limit_bytes):
+        return None
+    return row
 
 
 def row_by_id(row_id: str, *, readers: Readers | None = None) -> Row | None:

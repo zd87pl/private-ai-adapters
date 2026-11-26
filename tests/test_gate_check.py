@@ -64,7 +64,7 @@ ENGINE_FILES = {
 LINUX = "manylinux_x86_64"
 MAC = "macosx_11_0_arm64"
 NEW_TEXT = "Zorblatt quixby 4711 frumious."
-"""An answer nobody marked. None of its words stands in a document, a question or a sentence."""
+"""An answer that was never marked. None of its words stands in a document or a question."""
 
 
 # -- a made-up list, engine, computer and model file --------------------------------------------
@@ -104,8 +104,7 @@ def made_up_list(
     row["file"]["bytes"] = len(BODY)
     row["file"]["sha256"] = hashlib.sha256(BODY).hexdigest()
     if needs_gb is not None:
-        row["memory"]["needs_gb"] = needs_gb
-        row["memory"]["peak_measured_gb"] = needs_gb
+        row["memory"]["peak_bytes"] = round(needs_gb * GIB)
     if status == "product-path":
         through = copy.deepcopy(row["scores"][-1])
         through["product_path"] = True
@@ -116,7 +115,7 @@ def made_up_list(
         small["id"] = "made-up.small"
         small["file"]["name"] = "made-up-small.gguf"
         small["file"]["sha256"] = "cd" * 32
-        small["memory"]["needs_gb"] = small["memory"]["peak_measured_gb"] = 1.0
+        small["memory"]["peak_bytes"] = GIB
         data["rows"].append(small)
     return readers.parse(data)
 
@@ -431,7 +430,7 @@ def test_the_packages_questions_are_the_ones_the_tests_count_on() -> None:
 
 
 def test_the_verdicts_the_answer_checks_were_counted_on_are_marks_of_the_reference() -> None:
-    """Two files say what a person made of the stored run's answers; they must not part.
+    """Two files say which marks the stored run's answers were given; they must not part.
 
     ``counted/`` holds one verdict a question for the stored run, for the
     tests of the checks on an answer. The package's reference holds the marks
@@ -514,7 +513,17 @@ def test_the_row_is_the_lists_choice_or_the_one_named() -> None:
     waiting = made_up_list(status="measured")
     assert check.pick(waiting, 16 * GIB) == (None, "no_fit")
     assert check.pick(waiting, 16 * GIB, ROW_ID) == (waiting.rows[0], "unmarked")
+    assert check.pick(waiting, 4 * GIB, ROW_ID) == (None, "no_fit")
     assert check.pick(made_up_list(status="refused"), 16 * GIB, ROW_ID) == (None, "unknown")
+
+    # A computer that did not say how much memory it has: nothing is chosen for
+    # it, for a reason of its own, and a row that is named is taken all the same.
+    assert check.pick(listed, 0) == (None, "no_memory")
+    assert check.pick(listed, 0, row.id) == (row, "")
+    assert check.pick(waiting, 0) == (None, "no_memory")
+    assert check.pick(waiting, 0, ROW_ID) == (waiting.rows[0], "unmarked")
+    assert check.pick(listed, 0, "no-such-row") == (None, "unknown")
+    assert check.pick(made_up_list(status="refused"), 0, ROW_ID) == (None, "unknown")
 
 
 def test_the_shipped_row_can_be_named_while_it_waits_for_its_marked_run() -> None:
@@ -538,6 +547,41 @@ def test_the_memory_figure_is_the_larger_of_the_two_the_process_gave() -> None:
     assert a_result(peak_resident_bytes=4 * GIB, footprint_bytes=None).took_bytes == 4 * GIB
     assert a_result(peak_resident_bytes=None, footprint_bytes=3 * GIB).took_bytes == 3 * GIB
     assert a_result(peak_resident_bytes=None, footprint_bytes=None).took_bytes is None
+
+
+def test_a_computer_that_did_not_say_its_memory_is_told_so_and_a_named_model_is_still_checked() -> (
+    None
+):
+    """Decision L4.5."""
+    silent = a_machine(None, gib=0)
+    assert silent.memory_bytes == 0
+    assert check.NO_MEMORY == "This computer did not say how much memory it has."
+    # Nothing was chosen: the reason is the computer's, not the list's.
+    nothing = a_result(machine=silent, row=None)
+    assert check.verdict(nothing) == (
+        "FAILED: this computer did not say how much memory it has.",
+        2,
+    )
+    assert check.verdict(a_result(row=None)) == (
+        "FAILED: no measured model fits this computer's memory.",
+        2,
+    )
+    assert len(check.paragraphs(nothing)) == 1
+    # A model that was named is checked as on any computer; no budget can be held against it.
+    named = a_result(machine=silent, peak_resident_bytes=40 * GIB)
+    assert check.verdict(named) == ("PASSED on this computer, on the processor only.", 0)
+    assert check.paragraphs(named)[3] == (
+        "4. Memory. This computer did not say how much memory it has.\n"
+        "   The model's program took 40.00 GB at the most."
+    )
+    assert check.paragraphs(a_result(machine=silent, peak_resident_bytes=None))[3] == (
+        "4. Memory. This computer did not say how much memory it has.\n"
+        "   The model's program did not say how much memory it took."
+    )
+    saved = check.record(named)
+    assert saved["machine"]["memory_bytes"] == 0
+    assert (saved["memory"]["tier"], saved["memory"]["budget_bytes"]) == (None, None)
+    assert saved["memory"]["fits_this"] is None
 
 
 def test_the_system_wide_figure_never_decides() -> None:
@@ -615,6 +659,10 @@ def test_the_memory_sentence_for_each_size_of_computer() -> None:
     assert memory(a_result()) == (
         "4. Memory. This computer has 16 GB and is allowed 6 GB for this.\n"
         "   The model's program took 4.00 GB at the most, so it fits."
+    )
+    # Memory is counted in units of 2**30 bytes and called GB, as a computer's memory is.
+    assert memory(a_result(peak_resident_bytes=4_495_896_576)).endswith(
+        "took 4.19 GB at the most, so it fits."
     )
     big = a_result(machine=a_machine(None, gib=64))
     assert memory(big).splitlines()[0] == (
@@ -717,8 +765,8 @@ def test_the_answers_paragraph_counts_classes_and_texts() -> None:
         "as in our own\n"
         f"   run of this file (there {r} right, {d} declined, {o} neither; "
         f"here {r - 2} / {d} / {o + 2}).\n"
-        "   28 answers are word for word the ones a person marked there; "
-        "2 are new texts that nobody marked."
+        "   28 answers are word for word the ones that were marked there; "
+        "2 are new texts that were not marked."
     )
     assert check.paragraphs(a_result(full=True))[4].startswith(
         "5. Answers. 90 fixed questions about invented documents: 90 fall in the same class"
@@ -961,7 +1009,8 @@ def test_when_several_lines_apply_the_first_of_the_order_is_printed() -> None:
     )
 
 
-def test_the_check_never_prints_a_persons_mark() -> None:
+def test_the_check_never_prints_a_mark_and_never_says_who_marked() -> None:
+    """Decision L5: AI models marked the answers; no line says that a person did."""
     runs = [a_result(**case[1]) for case in LAST_LINES]
     runs += [a_result(full=True), on_a_mac(128), on_a_mac(16, peak_resident_bytes=7 * GIB)]
     for found in runs:
@@ -969,6 +1018,9 @@ def test_the_check_never_prints_a_persons_mark() -> None:
         assert "wrong" not in shown
         assert "invented" not in shown.replace("about invented documents", "")
         assert "marked by" not in shown
+        for word in ("person", "people", "nobody", "by hand", "human"):
+            assert word not in shown.lower(), word
+    assert "the ones that were marked there" in check.paragraphs(a_result())[4]
 
 
 # -- what follows the last line -----------------------------------------------------------------
@@ -2088,6 +2140,30 @@ def test_the_command_takes_a_row_by_its_id(
     assert cli.main(["gate", "check", "--reader", "nothing"]) == 2
     out, err = capsys.readouterr()
     assert (out, err) == ("", "nothing is not on the list of measured models that can answer.\n")
+
+
+def test_the_command_on_a_computer_that_did_not_say_its_memory(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Decision L4.5: a sentence of its own, and ``--reader`` still works there."""
+    scene.machine = dataclasses.replace(scene.machine, memory_bytes=0)
+    at_the_command_line(scene)
+    assert cli.main(["gate", "check"]) == 2
+    out, err = capsys.readouterr()
+    assert out.splitlines()[-1] == "FAILED: this computer did not say how much memory it has."
+    assert "no measured model fits" not in out
+    assert err == ""
+    assert scene.starts() == []
+    assert cli.main(["gate", "check", "--reader", ROW_ID]) == 0
+    out, err = capsys.readouterr()
+    lines = out.splitlines()
+    assert "4. Memory. This computer did not say how much memory it has." in lines
+    assert lines[-1].startswith("PASSED on this computer")
+    assert err == ""
+    held = check.load_saved()
+    assert held is not None
+    assert held["check"]["machine"]["memory_bytes"] == 0
+    assert held["check"]["memory"]["fits_this"] is None
 
 
 def test_the_check_takes_no_store_and_opens_no_vault() -> None:

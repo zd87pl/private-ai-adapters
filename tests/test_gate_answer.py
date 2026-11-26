@@ -9,7 +9,7 @@ its first prompt was made of. The prompts built here must be those texts.
 ``data/answers/`` holds stored answers. ``counted/`` are the three runs on
 which the checks were counted for the design (a 1.5B reader with two worked
 examples on a CPU, a 3.8B and a 4.3B reader with the first prompt on a GPU),
-each answer with the verdict a person or the rule gave it then, and the
+each answer with the verdict the marking or the rule gave it then, and the
 verdicts of the default reader's 4-bit run, whose answers lie one folder up.
 The counts in this file are the ones the documents state. They move only if a
 rule moves, and a rule that moves makes those sentences untrue.

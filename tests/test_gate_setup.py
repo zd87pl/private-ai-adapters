@@ -522,19 +522,24 @@ def test_an_installed_engine_that_the_models_process_cannot_run_is_said(
 def test_the_block_before_the_download_is_built_from_the_row() -> None:
     row = stored_row()
     mac = a_machine(None, mac=True, gib=32)
+    # The memory is the row's own figure of bytes, said in units of 2**30 and called GB;
+    # the file's size is said in units of 10**9. No text carries a number of its own.
+    memory = f"{row.memory.peak_bytes / 2**30:.1f} GB"
+    assert 4.0 < row.memory.peak_bytes / 2**30 < 5.0
+    assert row.file.bytes == 2_491_874_272
     assert modelsetup.model_block(row, mac) == [
         f"{brand.PRODUCT} can answer questions about your documents with a model that runs "
         "on this Mac.",
         "This Mac has 32 GB of memory. The model chosen for it:",
         "  Phi-4-mini-instruct (Microsoft, MIT licence), prepared as a 4-bit file by a third "
         'party ("unsloth")',
-        "  2.5 GB to download from huggingface.co, 2.5 GB on disk, about 4.6 GB of memory "
+        f"  2.5 GB to download from huggingface.co, 2.5 GB on disk, about {memory} of memory "
         "while it answers",
         "  Its address: https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/resolve/"
         "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80/Phi-4-mini-instruct-Q4_K_M.gguf",
         "  On our 90 test questions about invented documents: 48 of 72 right, 12 to 14 wrong, "
         "10 to 12 declined;",
-        "  2 of 18 answers invented (two people marked the answers). Not yet run on a 32 GB Mac.",
+        "  2 of 18 answers invented (the answers were marked twice). Not yet run on a 32 GB Mac.",
         "The download tells huggingface.co your network address and which file you fetch. It sends",
         "nothing about you or your documents. After it, nothing is fetched again.",
     ]
@@ -543,33 +548,54 @@ def test_the_block_before_the_download_is_built_from_the_row() -> None:
     assert other[0].endswith("with a model that runs on this computer.")
     assert other[1] == "This computer has 16 GB of memory. The model you named:"
     assert other[2:] == modelsetup.model_block(row, mac)[2:]
+    # A computer that did not say how much memory it has is not said to have 0 GB.
+    silent = modelsetup.model_block(row, a_machine(None, gib=0), named=True)
+    assert silent[1] == ("This computer did not say how much memory it has. The model you named:")
+    assert silent[2:] == other[2:]
+    # Another figure in the row is another figure in the sentence.
+    bigger = dataclasses.replace(row, memory=dataclasses.replace(row.memory, peak_bytes=9 * 2**30))
+    assert "about 9.0 GB of memory while it answers" in modelsetup.model_block(bigger, mac)[3]
 
 
-def test_the_counts_name_who_counted_them() -> None:
+def test_the_counts_say_how_often_the_answers_were_marked_and_never_by_a_person() -> None:
+    """Decision L5: AI models marked the answers, so no line says "a person" or "people"."""
     row = stored_row()
     one = dataclasses.replace(row.scores[0], marked=row.scores[0].marked[:1])
     lines = modelsetup.model_block(dataclasses.replace(row, scores=(one,)), a_machine(None))
     assert lines[5:7] == [
         "  On our 90 test questions about invented documents: 48 of 72 right, 12 wrong, "
         "12 declined;",
-        "  2 of 18 answers invented (one person marked the answers). Not yet run on a 32 GB Mac.",
+        "  2 of 18 answers invented (the answers were marked once). Not yet run on a 32 GB Mac.",
     ]
-    # A run nobody marked yet is given by the rule's own counts, and says so.
+    # A run that is not marked yet is given by the rule's own counts, and says so.
     none = dataclasses.replace(row.scores[0], marked=())
     lines = modelsetup.model_block(dataclasses.replace(row, scores=(none,)), a_machine(None))
     assert lines[5:7] == [
         "  On our 90 test questions about invented documents, by a rule alone: 48 of 72 right,",
-        "  10 declined, 14 not decided; nobody has marked these answers yet. "
+        "  10 declined, 14 not decided; these answers are not marked yet. "
         "Not yet run on a 32 GB Mac.",
     ]
+    three = dataclasses.replace(row.scores[0], marked=(*row.scores[0].marked, *one.marked))
+    lines = modelsetup.model_block(dataclasses.replace(row, scores=(three,)), a_machine(None))
+    assert "(the answers were marked 3 times)" in lines[6]
+    for scores in ((row.scores[0],), (one,), (none,), (three,)):
+        said = " ".join(
+            modelsetup.model_block(dataclasses.replace(row, scores=scores), a_machine(None))
+        )
+        for word in ("person", "people", "nobody", "by hand", "human"):
+            assert word not in said.lower(), word
     # The newest run through the app's own path is the one that is quoted.
     through = dataclasses.replace(one, product_path=True)
     both = dataclasses.replace(row, scores=(through, row.scores[0]))
-    assert "(one person marked the answers)" in modelsetup.model_block(both, a_machine(None))[6]
-    # A file its own maker published is said to be that.
-    own = dataclasses.replace(row, file=dataclasses.replace(row.file, maker=row.maker))
+    assert "(the answers were marked once)" in modelsetup.model_block(both, a_machine(None))[6]
+    # A file its own maker published is said to be that: by the row's flag, not by two names.
+    own = dataclasses.replace(row, file=dataclasses.replace(row.file, by_maker=True))
     assert modelsetup.model_block(own, a_machine(None))[2].endswith(
         "prepared as a 4-bit file by its maker"
+    )
+    same_name = dataclasses.replace(row, file=dataclasses.replace(row.file, maker=row.maker))
+    assert modelsetup.model_block(same_name, a_machine(None))[2].endswith(
+        'prepared as a 4-bit file by a third party ("Microsoft")'
     )
 
 
@@ -578,7 +604,7 @@ def test_the_sentence_about_a_32_gb_mac_goes_when_one_is_on_record(
 ) -> None:
     monkeypatch.setattr(check, "small_mac_on_record", lambda: True)
     lines = modelsetup.model_block(stored_row(), a_machine(None, mac=True, gib=128))
-    assert lines[6] == "  2 of 18 answers invented (two people marked the answers)."
+    assert lines[6] == "  2 of 18 answers invented (the answers were marked twice)."
     assert lines[1].startswith("This Mac has 128 GB of memory.")
 
 
@@ -792,6 +818,8 @@ def test_verify_hashes_the_file_that_is_there_and_does_nothing_else(scene: Scene
     assert check.load_saved() is None
     scene.machine = a_machine(scene.packages, gib=4)
     assert verify() == (2, ["No measured model fits this computer's memory (4 GB)."])
+    scene.machine = a_machine(scene.packages, gib=0)
+    assert verify() == (2, ["This computer did not say how much memory it has."])
 
 
 # -- the model file: what is already there ------------------------------------------------------
@@ -927,6 +955,26 @@ def test_a_row_can_be_named_by_its_id(scene: Scene, capsys: pytest.CaptureFixtur
     console.said.clear()
     assert setup(scene, console, reader=ROW_ID) == 2
     assert console.said[-1] == "No measured model fits this computer's memory (4 GB)."
+
+
+def test_on_a_computer_that_did_not_say_its_memory_a_row_can_still_be_named(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Decision L4.5: the reason is said as it is, and ``--reader`` still works there."""
+    scene.machine = a_machine(scene.packages, gib=0)
+    console, fetcher = Console("y"), Fetcher()
+    assert setup(scene, console, fetcher=fetcher) == 2
+    assert console.said[-1] == "This computer did not say how much memory it has."
+    assert modelsetup.NO_MEMORY == check.NO_MEMORY == console.said[-1]
+    assert fetcher.calls == []
+    console.said.clear()
+    assert setup(scene, console, fetcher=fetcher, reader=ROW_ID) == 0
+    assert console.said[2] == (
+        "This computer did not say how much memory it has. The model you named:"
+    )
+    assert not any("0 GB of memory" in line for line in console.said)
+    assert len(fetcher.calls) == 1
+    assert capsys.readouterr().err == ""
 
 
 # -- through the command line -------------------------------------------------------------------

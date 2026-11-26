@@ -62,7 +62,7 @@ def test_the_stored_answers_count_to_the_numbers_on_file() -> None:
     assert classes == {"right": 48, "declined": 26, "neither": 16}
 
 
-def test_an_expected_string_beside_a_decline_is_left_to_a_person() -> None:
+def test_an_expected_string_beside_a_decline_is_left_to_be_read() -> None:
     # The one stored answer that tells this rule from the older form of it, which called
     # every pure decline "declined" and counted 11 and 13 where this one counts 10 and 14.
     answer = "Codeine makes her feel sick and throw up. NOT FOUND"
@@ -94,7 +94,7 @@ def test_a_question_without_an_answer_is_never_answered_right() -> None:
     for question in ABSENT:
         for text in texts:
             assert judge_rule(question, text) in ("declined", None)
-    # Declining with a figure, or at length, is not a pure decline: a person reads it.
+    # Declining with a figure, or at length, is not a pure decline: it has to be read.
     assert judge_rule(ABSENT[0], "NOT FOUND. The lease names 3 people.") is None
     assert judge_rule(ABSENT[0], "not found " + "word " * 25) is None
 

@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025 Enclave
-"""The benchmark's rule: what code can decide about an answer without a person.
+"""The benchmark's rule: what code can decide about an answer by itself.
 
 The rule reads an answer beside the strings its question expects and says
 ``"right"``, ``"declined"`` or nothing. It never says "wrong" and never says
-"invented": those are a person's words, and the counts of them on file are a
-person's counts.
+"invented": those are marks, given by reading an answer. The answers of every
+run on file were read and marked by AI models working for this project, by the
+benchmark's written rules, and not by people; the counts of marks on file are
+the counts of those readings.
 
 Every phrase, every pattern and the order of the tests in :func:`judge_rule`
 are the benchmark's own, as they stood on 2026-11-17 and were used for every
@@ -206,18 +208,18 @@ def is_pure_decline(answer: str) -> bool:
 
 
 def judge_rule(question: Mapping[str, Any], answer: str) -> str | None:
-    """``"right"``, ``"declined"`` or ``None`` (the rule cannot settle it: a person reads it).
+    """``"right"``, ``"declined"`` or ``None`` (the rule cannot settle it: it has to be read).
 
     A question with an answer: a pure decline is "declined"; every group of
     expected strings found and no decline phrase is "right". A question without
-    one: a pure decline is "declined". Everything else is left to the reader.
+    one: a pure decline is "declined". Everything else is left to the marking.
     """
     if question["gold"] == "absent":
         return "declined" if is_pure_decline(answer) else None
     matched = groups_matched(question["gold"], answer)
     if is_pure_decline(answer):
-        # "Dr Rohan Mistry (NOT FOUND)": an expected string beside a decline phrase is for a
-        # person to read. (The benchmark added this on 2026-11-17, when the first run of a
+        # "Dr Rohan Mistry (NOT FOUND)": an expected string beside a decline phrase has to
+        # be read. (The benchmark added this on 2026-11-17, when the first run of a
         # larger model produced such answers.)
         return None if any(matched) else "declined"
     if all(matched) and not has_decline(answer):

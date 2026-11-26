@@ -49,7 +49,6 @@ from wdva.gate.readers import Readers, engine_state, platform_key
 from wdva.gate.readers import load as load_readers
 
 __all__ = [
-    "BINDING_LICENCE",
     "INSTALLERS",
     "RESULTS",
     "STATES",
@@ -74,9 +73,6 @@ RESULTS = ("installed", "no_installer", "not_started", "timed_out", "failed", "n
 
 INSTALLERS = ("uv", "pip")
 """The installers that compare the hash in a requirement, in the order they are tried."""
-
-BINDING_LICENCE = "MIT"
-"""The licence of the engine's binding, as its own metadata states it."""
 
 # What marks the engine for the process that runs the model; the same names as there.
 _PACKAGE = "llama_cpp"
@@ -257,6 +253,7 @@ class Package:
     """The binding's name, as an installer knows it."""
     version: str
     licence: str
+    """As the list states it (``engine.licence``)."""
     url: str
     host: str
     """The host of ``url``: the binding maker's release page."""
@@ -284,7 +281,7 @@ def package(*, key: str | None = None, readers: Readers | None = None) -> Packag
     return Package(
         name=listed.binding,
         version=version.version,
-        licence=BINDING_LICENCE,
+        licence=listed.engine_licence,
         url=ready.url,
         host=ready.url.split("/")[2],  # the list holds only https://<host>/... addresses
         bytes=ready.bytes,

@@ -49,6 +49,7 @@ __all__ = [
     "NOT_OFFERED",
     "NOT_ON_LIST",
     "NO_FIT",
+    "NO_MEMORY",
     "ON_GPU",
     "RUN_CHECK",
     "Download",
@@ -88,6 +89,7 @@ INCOMPLETE = (
 )
 
 NO_FIT = "No measured model fits this computer's memory ({memory})."
+NO_MEMORY = check.NO_MEMORY
 MODEL_QUESTION = "Download now? [y/N] "
 NOT_DOWNLOADED = "Nothing was downloaded."
 COMPLETE = "The file is complete and is the one that was measured (SHA-256 checked)."
@@ -112,7 +114,7 @@ FETCH_SENTENCES = {
 }
 """What the command says for each way a download can fail, by the download's code."""
 
-_PEOPLE = {1: "one person", 2: "two people", 3: "three people"}
+_TIMES = {1: "once", 2: "twice"}
 _BAR_SECONDS = 0.5
 _RATE_SECONDS = 10.0
 
@@ -153,6 +155,11 @@ def _size(count: int) -> str:
     return f"{count / 1e9:.1f} GB" if count >= 10**9 else f"{max(1, round(count / 1e6))} MB"
 
 
+def _memory(count: int) -> str:
+    """Memory for a sentence: in units of 2**30 bytes, called GB as a computer's memory is."""
+    return f"{count / readers.GIB:.1f} GB"
+
+
 def _span(values: Sequence[int]) -> str:
     low, high = min(values), max(values)
     return str(low) if low == high else f"{low} to {high}"
@@ -176,7 +183,11 @@ def engine_block(command: Command) -> list[str]:
 
 
 def _counts(row: Row) -> list[str]:
-    """The two lines about the benchmark, from the row's own score and with who counted."""
+    """The two lines about the benchmark, from the row's own score.
+
+    The answers were read and marked by AI models working for this project,
+    not by people, so the line says how often they were marked and not by whom.
+    """
     score = row.product_score or row.newest_score
     total = readers.ANSWERABLE + readers.ABSENT
     start = f"  On our {total} test questions about invented documents"
@@ -184,25 +195,25 @@ def _counts(row: Row) -> list[str]:
         rule = score.by_rule
         return [
             f"{start}, by a rule alone: {rule.right} of {readers.ANSWERABLE} right,",
-            f"  {rule.declined} declined, {rule.open} not decided; nobody has marked these "
-            "answers yet.",
+            f"  {rule.declined} declined, {rule.open} not decided; these answers are not "
+            "marked yet.",
         ]
     marked = score.marked
-    people = _PEOPLE.get(len(marked), f"{len(marked)} people")
+    times = _TIMES.get(len(marked), f"{len(marked)} times")
     return [
         f"{start}: {_span([m.right for m in marked])} of {readers.ANSWERABLE} right, "
         f"{_span([m.wrong for m in marked])} wrong, "
         f"{_span([m.declined for m in marked])} declined;",
         f"  {_span([m.invented for m in marked])} of {readers.ABSENT} answers invented "
-        f"({people} marked the answers).",
+        f"(the answers were marked {times}).",
     ]
 
 
 def model_block(row: Row, machine: Machine, *, named: bool = False) -> list[str]:
     """What the model file is, where it comes from and what the site learns: before the question.
 
-    Everything is read from the row. ``named`` says that the owner asked for
-    this row by its id.
+    Everything is read from the row: no text here carries a number of its
+    own. ``named`` says that the owner asked for this row by its id.
     """
     word, host = machine.word, readers.DOWNLOAD_HOSTS[0]
     size = _size(row.file.bytes)
@@ -211,14 +222,17 @@ def model_block(row: Row, machine: Machine, *, named: bool = False) -> list[str]
     if not check.small_mac_on_record():
         counts[-1] += f" {NOT_SMALL_MAC}"
     chosen = "The model you named:" if named else "The model chosen for it:"
+    has = f"This {word} has {machine.memory_gb} GB of memory."
+    if machine.memory_bytes <= 0:
+        has = check.NO_MEMORY
     return [
         f"{brand.PRODUCT} can answer questions about your documents with a model that runs "
         f"on this {word}.",
-        f"This {word} has {machine.memory_gb} GB of memory. {chosen}",
+        f"{has} {chosen}",
         f"  {row.full_name} ({row.maker}, {row.licence} licence), prepared as a "
         f"{row.file.bits}-bit file by {by}",
-        f"  {size} to download from {host}, {size} on disk, about {row.memory.needs_gb:g} GB "
-        "of memory while it answers",
+        f"  {size} to download from {host}, {size} on disk, about "
+        f"{_memory(row.memory.peak_bytes)} of memory while it answers",
         f"  Its address: {readers.address(row)}",
         *counts,
         f"The download tells {host} your network address and which file you fetch. It sends",
@@ -408,6 +422,13 @@ def _adopt(row: Row, source: str, say: Say, bar: _Bar) -> int | None:
     return None
 
 
+def _no_row(machine: Machine) -> str:
+    """Why there is no row: the computer did not say its memory, or no row fits it."""
+    if machine.memory_bytes <= 0:
+        return NO_MEMORY
+    return NO_FIT.format(memory=f"{machine.memory_gb} GB")
+
+
 def _folder_must_be_usable() -> None:
     """Refuse a folder of model files that is there and is not private, in its own words."""
     try:
@@ -461,7 +482,7 @@ def run(
 
     if verify:
         if row is None:
-            say(NO_FIT.format(memory=f"{machine.memory_gb} GB"))
+            say(_no_row(machine))
             return EXIT_NOT_READY
         _folder_must_be_usable()
         if modelstore.state(row) in (modelstore.MISSING, modelstore.ARRIVING):
@@ -477,7 +498,7 @@ def run(
     if stop is not None or no_model:
         return EXIT_DONE if stop is None else stop
     if row is None:
-        say(NO_FIT.format(memory=f"{machine.memory_gb} GB"))
+        say(_no_row(machine))
         return EXIT_NOT_READY
 
     _folder_must_be_usable()

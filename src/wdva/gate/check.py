@@ -5,8 +5,8 @@
 The check uses only what ships in this package: six invented documents, 90
 questions about them, the passages a search finds for each, a fixed draw of 30
 of the questions, and for each model of the list the answers of the project's
-own run with their classes and a person's marks (``data/bench/``). It opens no
-vault and reads nothing of the owner's.
+own run with their classes and the marks they were given (``data/bench/``). It
+opens no vault and reads nothing of the owner's.
 
 It looks in this order, and the first thing that is not as measured decides
 the last line it prints:
@@ -17,15 +17,18 @@ the last line it prints:
 3. the process that runs the model: it starts, loads the file and answers the
    questions; what it has loaded of the engine must be listed files;
 4. the graphics processor, by the engine's own report and nothing else;
-5. the answers: each gets one of three classes that a rule decides without a
-   person (*right*, *declined*, *neither*), and the classes are compared,
-   question by question, with those of the project's run;
+5. the answers: each gets one of three classes that a rule decides alone
+   (*right*, *declined*, *neither*), and the classes are compared, question
+   by question, with those of the project's run;
 6. the memory the model's process took, against what a computer of this size
    may give it.
 
-"Wrong" and "invented" are a person's marks. The check never prints them and
-never counts them for a text nobody read: an answer that is word for word one
-a person marked carries that mark into ``check.json``, any other carries none.
+"Wrong" and "invented" are marks, not classes: the answers of the project's
+run were read and marked by AI models working for this project, by the
+benchmark's written rules, and not by people. The check never prints a mark
+and never counts one for a text that was not read: an answer that is word for
+word one that was marked carries that mark into ``check.json``, any other
+carries none.
 
 ``check.json`` lies beside the model files and has two parts with one writer
 each: ``selftest`` is written by ``wdva gate setup`` and ``check`` by ``wdva
@@ -67,6 +70,7 @@ __all__ = [
     "EXIT_PASSED",
     "FORMAT",
     "MARK_WORDS",
+    "NO_MEMORY",
     "PARTS",
     "TABLES",
     "Asked",
@@ -109,10 +113,10 @@ PARTS = ("selftest", "check")
 """The two parts of ``check.json``: the setup command writes the first, the check the second."""
 
 CLASSES = ("right", "declined", "neither")
-"""What the benchmark's rule makes of an answer without a person."""
+"""What the benchmark's rule alone makes of an answer."""
 
 MARK_WORDS = ("right", "wrong", "declined", "invented")
-"""A person's marks, as the reference answers carry them."""
+"""The marks an answer was given when it was read, as the reference answers carry them."""
 
 TABLES = ("benchmark", "product")
 """The two sets of passages the package holds for the questions: those the benchmark
@@ -419,25 +423,28 @@ def pick(listed: Readers, memory_bytes: int, row_id: str | None = None) -> tuple
     """The row a command works with, and one word about it.
 
     Without ``row_id`` it is the row the list's rule chooses for this much
-    memory: ``(row, "")``, or ``(None, "no_fit")``. With one it is that row,
-    if it is a reader with an allowed licence that fits: ``(row, "")`` when it
-    may answer, and ``(row, "unmarked")`` when it is on the list as measured
-    and its run through the app's own path is not marked yet. That is the
-    road by which such a run is made at all; the app itself never takes such a
-    row. ``(None, "unknown")`` for an id that names no such row.
+    memory, of the rows whose run through the app's own path is marked:
+    ``(row, "")``, or ``(None, "no_fit")``, or ``(None, "no_memory")`` where
+    the computer did not say how much memory it has (``memory_bytes`` 0).
+
+    With one it is that row, if it is a reader row of the list that fits this
+    computer: ``(row, "")`` when it may answer in the app, and ``(row,
+    "unmarked")`` when its run through the app's own path is not made or not
+    marked yet. That is the road by which such a run is made at all; the app
+    itself never takes such a row. A named row is also taken where the
+    computer did not say how much memory it has. ``(None, "unknown")`` for an
+    id that names no reader row, and ``(None, "no_fit")`` for one that does
+    not fit.
     """
     if row_id is None:
         row = readers.choose(memory_bytes, readers=listed)
-        return row, "" if row is not None else "no_fit"
+        if row is not None:
+            return row, ""
+        return None, "no_fit" if memory_bytes > 0 else "no_memory"
     row = readers.row_by_id(row_id, readers=listed)
-    if (
-        row is None
-        or row.role != "reader"
-        or row.licence not in readers.ALLOWED_LICENCES
-        or row.status == "refused"
-    ):
+    if row is None or not readers.can_be_named(row):
         return None, "unknown"
-    if not readers.fits(row, memory_bytes, listed.budget_gb):
+    if readers.choose(memory_bytes, reader=row_id, readers=listed) is None:
         return None, "no_fit"
     return row, "" if readers.may_answer(row) else "unmarked"
 
@@ -541,7 +548,7 @@ class Judged:
     there: str
     same_text: bool
     marks: tuple[str, ...] | None
-    """The marks a person gave this very text in the project's run; ``None`` for a new text."""
+    """The marks this very text was given in the project's run; ``None`` for a new text."""
     absent: bool
     """Whether the question is one the documents hold no answer to."""
     seconds: float = 0.0
@@ -611,7 +618,7 @@ def classify(
     """Each answer's class by the benchmark's rule, beside the project's run of the same question.
 
     "The same text" is the same SHA-256 of the answer text in UTF-8. Only such
-    a text carries the marks a person gave it there.
+    a text carries the marks it was given there.
     """
     judged = []
     for one in asked:
@@ -826,6 +833,7 @@ Line = tuple[str, int]
 
 
 def _gb(count: float) -> str:
+    """A count of bytes of memory for a sentence: in units of 2**30, which it calls GB."""
     return f"{count / GIB:.2f}"
 
 
@@ -834,10 +842,16 @@ def _engine_line(result: Result) -> Line | None:
     return None if line is None else (line, EXIT_NOT_READY)
 
 
+NO_MEMORY = "This computer did not say how much memory it has."
+"""Said by both commands where the system gives no figure; a model can still be named there."""
+
+
 def _row_line(result: Result) -> Line | None:
-    if result.row is None:
-        return "FAILED: no measured model fits this computer's memory.", EXIT_NOT_READY
-    return None
+    if result.row is not None:
+        return None
+    if result.machine.memory_bytes <= 0:
+        return f"FAILED: {NO_MEMORY[0].lower()}{NO_MEMORY[1:]}", EXIT_NOT_READY
+    return "FAILED: no measured model fits this computer's memory.", EXIT_NOT_READY
 
 
 def _file_line(result: Result) -> Line | None:
@@ -977,6 +991,7 @@ def _seconds(value: float) -> str:
 
 
 def _file_gb(count: int) -> str:
+    """A file's size for a sentence: in units of 10**9 bytes."""
     return f"{count / 1e9:.1f}"
 
 
@@ -991,6 +1006,7 @@ def _graphics(result: Result) -> str:
 
 
 def _memory_paragraph(result: Result) -> list[str]:
+    """Memory in units of 2**30 bytes, called GB as a computer's memory is."""
     machine, took = result.machine, result.took_bytes
     has = f"4. Memory. This {machine.word} has {machine.memory_gb} GB"
     limit = result.gpu_limit_bytes
@@ -1000,9 +1016,17 @@ def _memory_paragraph(result: Result) -> list[str]:
         if limit is None
         else [f"   The system gives the graphics processor at most {_gb(limit)} GB."]
     )
+    said = "The model's program did not say how much memory it took."
+    took_gb = "" if took is None else f"The model's program took {_gb(took)} GB at the most"
+    if machine.memory_bytes <= 0:
+        # A model that was named is checked all the same; nothing can be held against a budget.
+        return [
+            f"4. Memory. {NO_MEMORY}",
+            f"   {took_gb}." if took is not None else f"   {said}",
+            *more,
+        ]
     if took is None:
-        return [f"{has}. The model's program did not say how much memory it took.", *more]
-    took_gb = f"The model's program took {_gb(took)} GB at the most"
+        return [f"{has}. {said}", *more]
     budget = result.budget_bytes
     if machine.memory_bytes <= _SMALL_MAC_GB * GIB and budget is not None:
         fits = "so it fits" if took <= budget else "more than that"
@@ -1071,8 +1095,8 @@ def paragraphs(result: Result) -> list[str]:
         f"5. Answers. {result.asked} fixed questions about invented documents: "
         f"{result.same_class} fall in the same class as in our own\n"
         f"   run of this file ({there}; here {here}).\n"
-        f"   {result.same_text} answers are word for word the ones a person marked there; "
-        f"{new} are new texts that nobody marked."
+        f"   {result.same_text} answers are word for word the ones that were marked there; "
+        f"{new} are new texts that were not marked."
     )
     return out
 

@@ -272,10 +272,11 @@ def test_the_package_is_the_lists_newest_version_for_the_platform() -> None:
     assert set(version["files"]) == set(readers.PLATFORM_KEYS)
     for key, ready in version["files"].items():
         wanted = enginesetup.package(key=key)
+        assert SHIPPED["engine"]["licence"] == "MIT"
         assert wanted == Package(
             name="llama-cpp-python",
             version=version["version"],
-            licence="MIT",
+            licence=SHIPPED["engine"]["licence"],
             url=ready["url"],
             host="github.com",
             bytes=ready["bytes"],
@@ -847,7 +848,9 @@ def test_the_licence_is_the_one_the_binding_states(real_engine: InstalledEngine)
         name="llama-cpp-python", path=list(enginesetup.package_folders())
     )
     about = next(iter(found)).metadata
-    assert about["License"] == enginesetup.BINDING_LICENCE == "MIT"
+    # The list states it (decision L4.4); no line of code holds a licence of its own.
+    assert about["License"] == readers.load().engine_licence == "MIT"
+    assert not hasattr(enginesetup, "BINDING_LICENCE")
 
 
 # -- the pinned road: requirements/answers.txt -------------------------------------------------

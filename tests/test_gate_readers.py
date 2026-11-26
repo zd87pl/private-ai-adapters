@@ -41,7 +41,7 @@ def shipped() -> dict[str, Any]:
     return copy.deepcopy(SHIPPED)
 
 
-def product_score(right: int, wrong: int, invented: int, by: str = "a person") -> dict[str, Any]:
+def product_score(right: int, wrong: int, invented: int, by: str = "a marking") -> dict[str, Any]:
     return {
         "date": "2026-12-01",
         "engine": "0.3.38",
@@ -60,7 +60,7 @@ def product_score(right: int, wrong: int, invented: int, by: str = "a person") -
     }
 
 
-def marking(right: int, wrong: int, invented: int, by: str = "a person") -> dict[str, Any]:
+def marking(right: int, wrong: int, invented: int, by: str = "a marking") -> dict[str, Any]:
     return {
         "by": by,
         "right": right,
@@ -70,6 +70,11 @@ def marking(right: int, wrong: int, invented: int, by: str = "a person") -> dict
         "invented": invented,
         "polish_right_of_24": 0,
     }
+
+
+def gb(count: float) -> int:
+    """So many GB of memory in whole bytes, a fraction of a byte left off."""
+    return round(count * 1000) * GIB // 1000
 
 
 def made_up_row(
@@ -88,9 +93,9 @@ def made_up_row(
     row["file"]["name"] = f"{ident}.gguf"
     row["file"]["sha256"] = hashlib.sha256(ident.encode()).hexdigest()
     row["file"]["bytes"] = size
-    row["file"]["maker"] = row["maker"] if by_maker else "somebody else"
-    row["memory"]["needs_gb"] = needs_gb
-    row["memory"]["peak_measured_gb"] = None
+    row["file"]["maker"] = "somebody else"
+    row["file"]["by_maker"] = by_maker
+    row["memory"]["peak_bytes"] = gb(needs_gb)
     row["scores"] = [row["scores"][0], product_score(right, wrong, invented)]
     row["status"] = status
     return row
@@ -314,7 +319,7 @@ REFUSED: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
         status_without_a_product_score,
         "no score has product_path true",
     ),
-    ("the status that answers without a marking", product_path_without_marks, "nobody marked"),
+    ("the status that answers without a marking", product_path_without_marks, "is not marked"),
     ("two rows with one id", second_row(id=DEFAULT_ROW), "two rows have the id"),
     (
         "two files with one name",
@@ -408,10 +413,28 @@ REFUSED: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
     ("a date that is no day", set_in("rows", 0, "scores", 0, "date", to="2026-02-30"), "calendar"),
     ("a token named twice", token_twice, "twice"),
     (
-        "a need below the measured peak",
-        set_in("rows", 0, "memory", "needs_gb", to=4.0),
-        "less than the measured peak",
+        "memory that is not a count of bytes",
+        set_in("rows", 0, "memory", "peak_bytes", to=4.19),
+        "memory.peak_bytes must be a whole number",
     ),
+    ("no memory at all", set_in("rows", 0, "memory", "peak_bytes", to=0), "memory.peak_bytes"),
+    (
+        "more memory than any computer has",
+        set_in("rows", 0, "memory", "peak_bytes", to=1024 * GIB + 1),
+        "memory.peak_bytes",
+    ),
+    (
+        "a Mac's memory in GB",
+        set_in("rows", 0, "memory", "on_a_mac_bytes", to=4.2),
+        "memory.on_a_mac_bytes must be a whole number",
+    ),
+    (
+        "a maker's file said in words",
+        set_in("rows", 0, "file", "by_maker", to="unsloth"),
+        "file.by_maker must be true or false",
+    ),
+    ("an engine licence off the list", set_in("engine", "licence", to="GPL-3.0"), "allowed list"),
+    ("an engine licence that is no text", set_in("engine", "licence", to=None), "engine.licence"),
     (
         "a label without the letter",
         set_in("rows", 0, "prompt", "passage_label", to="Passage:"),
@@ -569,8 +592,25 @@ def test_the_default_row_names_its_tokens_and_its_file() -> None:
     assert (row.maker, row.licence) == ("Microsoft", "MIT")
     assert row.file.maker == "unsloth"
     assert row.file.maker in row.file.made_by
+    assert row.file.by_maker is False
     assert not row.by_its_maker
     assert readers.row_by_id("no-such-row") is None
+
+
+def test_the_list_holds_memory_in_bytes_and_names_the_engines_licence() -> None:
+    """Decisions L4.4 and L4.11."""
+    listed = readers.load()
+    assert listed.engine_licence == SHIPPED["engine"]["licence"] == "MIT"
+    assert list(SHIPPED["engine"]) == ["binding", "licence", "versions", "withdrawn"]
+    for raw, row in zip(SHIPPED["rows"], listed.rows, strict=True):
+        assert list(raw["memory"]) == ["peak_bytes", "measured_on", "on_a_mac_bytes"]
+        peak = row.memory.peak_bytes
+        assert type(peak) is int
+        # A model's process holds at least its file, and a listed one fits some computer.
+        assert row.file.bytes < peak < 12 * GIB
+        assert row.memory.on_a_mac_bytes is None or type(row.memory.on_a_mac_bytes) is int
+        assert type(raw["file"]["by_maker"]) is bool
+    assert GIB == 2**30
 
 
 def test_the_address_of_a_file_names_one_revision() -> None:
@@ -749,7 +789,20 @@ def test_a_row_fits_inside_the_budget_with_room_for_the_search_model() -> None:
     def row(needs_gb: float) -> Row:
         return made_up(made_up_row("a", needs_gb=needs_gb)).rows[0]
 
+    def of_bytes(count: int) -> Row:
+        data = made_up_row("a")
+        data["memory"]["peak_bytes"] = count
+        return made_up(data).rows[0]
+
     assert (readers.SEARCH_MODEL_GB, readers.GPU_HEADROOM_GB) == (0.6, 1.0)
+    # The figure is a count of bytes, and the edge is exact to the byte: 3 GB less 0.6 GB
+    # is 2,576,980,377.6 bytes.
+    assert readers.fits(of_bytes(2_576_980_377), 8 * GIB, budget)
+    assert not readers.fits(of_bytes(2_576_980_378), 8 * GIB, budget)
+    assert readers.fits(of_bytes(5 * GIB), 16 * GIB, budget, 6 * GIB)
+    assert not readers.fits(of_bytes(5 * GIB + 1), 16 * GIB, budget, 6 * GIB)
+    # A computer that does not say how much memory it has fits nothing.
+    assert not readers.fits(of_bytes(1), 0, budget)
     # 3 of 8, 6 of 16, 12 of 32, each less 0.6: the edge itself fits.
     assert readers.fits(row(2.4), 8 * GIB, budget)
     assert not readers.fits(row(2.5), 8 * GIB, budget)
@@ -805,23 +858,62 @@ def test_the_limit_of_the_graphics_processor_can_rule_a_row_out() -> None:
 
 
 def test_a_row_can_be_asked_for_by_its_id() -> None:
+    """Decision L4.3: any reader row that fits can be named; a default is a product-path row."""
+    unscored = made_up_row("unscored", needs_gb=2.3, status="measured")
+    unscored["scores"] = unscored["scores"][:1]
+    refused = made_up_row("refused", needs_gb=2.3, status="refused")
+    searcher = made_up_row("searcher", needs_gb=2.3)
+    searcher["role"] = "search"
     listed = made_up(
         made_up_row("small", needs_gb=2.3, wrong=18),
         made_up_row("middle", needs_gb=4.6, wrong=12),
         made_up_row("large", needs_gb=9.0, wrong=3, invented=0),
-        made_up_row("unproven", needs_gb=2.3, status="measured"),
+        made_up_row("unproven", needs_gb=2.3, wrong=0, invented=0, status="measured"),
+        unscored,
+        refused,
+        searcher,
     )
     assert chosen(listed, 32) == "large"
     assert chosen(listed, 32, reader="small") == "small"
     assert chosen(listed, 16, reader="small") == "small"
-    # Asking does not make a row fit, and does not make one answer that may not.
+    # Asking does not make a row fit.
     assert chosen(listed, 16, reader="large") is None
-    assert chosen(listed, 32, reader="unproven") is None
-    assert chosen(listed, 32, reader="no-such-row") is None
-    unproven = readers.row_by_id("unproven", readers=listed)
-    assert unproven is not None
-    assert unproven.status == "measured"
+    assert chosen(listed, 4, reader="small") is None
+    # A row whose run through the product's path is not marked, or not made, can be named
+    # and is nobody's default, however good its counts; whoever calls says what it is.
+    for name in ("unproven", "unscored"):
+        assert chosen(listed, 32, reader=name) == name
+        assert chosen(listed, 8, reader=name) == name
+        row = readers.row_by_id(name, readers=listed)
+        assert row is not None
+        assert readers.can_be_named(row)
+        assert not readers.may_answer(row)
+    assert readers.row_by_id("unscored", readers=listed).product_score is None  # type: ignore[union-attr]
+    assert [chosen(listed, gib) for gib in (8, 16, 32)] == ["small", "middle", "large"]
+    assert "unproven" not in [row.id for row in readers.fitting(32 * GIB, readers=listed)]
+    # A refused row, a row that is no reader and an id that is no row cannot be named.
+    for name in ("refused", "searcher", "no-such-row", ""):
+        assert chosen(listed, 32, reader=name) is None
+    for name in ("refused", "searcher"):
+        row = readers.row_by_id(name, readers=listed)
+        assert row is not None
+        assert not readers.can_be_named(row)
     assert readers.row_by_id("no-such-row", readers=listed) is None
+
+
+def test_a_computer_that_does_not_say_its_memory_gets_no_default_and_any_named_row() -> None:
+    """Decision L4.5."""
+    listed = made_up(
+        made_up_row("middle", needs_gb=4.6, wrong=12),
+        made_up_row("large", needs_gb=9.0, wrong=3, invented=0),
+        made_up_row("refused", status="refused"),
+    )
+    assert readers.choose(0, readers=listed) is None
+    assert readers.fitting(0, readers=listed) == ()
+    assert chosen(listed, 0, reader="middle") == "middle"
+    assert chosen(listed, 0, reader="large") == "large"
+    assert chosen(listed, 0, reader="refused") is None
+    assert chosen(listed, 0, reader="large", without={"large"}) is None
 
 
 def test_a_row_that_a_check_found_too_large_here_is_passed_over() -> None:
@@ -860,6 +952,20 @@ def test_the_fewest_wrong_plus_invented_wins() -> None:
     )
 
 
+def test_the_makers_own_file_is_told_by_the_rows_flag_and_not_by_two_names() -> None:
+    """Decision L4.4: ``file.by_maker`` decides the tie-break, however the names are spelled."""
+    same_name = made_up_row("same-name", wrong=3, invented=0, size=1000)
+    same_name["file"]["maker"] = same_name["maker"]
+    flagged = made_up_row("flagged", wrong=5, invented=0, by_maker=True, size=9000)
+    assert flagged["file"]["maker"] != flagged["maker"]
+    listed = made_up(same_name, flagged)
+    assert [row.by_its_maker for row in listed.rows] == [False, True]
+    assert default_of(same_name, flagged) == "flagged"
+    assert default_of(flagged, same_name) == "flagged"
+    source = Path(readers.__file__).read_text(encoding="utf-8")
+    assert "file.maker ==" not in source
+
+
 def test_within_two_the_makers_own_file_comes_first_and_then_the_smaller() -> None:
     third_party = made_up_row("third-party", wrong=3, invented=0, size=1000)
     makers = made_up_row("makers", wrong=5, invented=0, by_maker=True, size=9000)
@@ -874,14 +980,15 @@ def test_within_two_the_makers_own_file_comes_first_and_then_the_smaller() -> No
     assert default_of(smaller, twin) == "smaller"
 
 
-def test_where_two_people_marked_the_more_cautious_count_is_used() -> None:
+def test_where_two_markings_differ_the_more_cautious_count_is_used() -> None:
+    """The smallest "right" and the largest "wrong plus invented" (decision L4.4)."""
     disputed = made_up_row("disputed", right=48, wrong=3, invented=0)
-    disputed["scores"][-1]["marked"].append(marking(48, 9, 1, "a second person"))
+    disputed["scores"][-1]["marked"].append(marking(48, 9, 1, "a second marking"))
     plain = made_up_row("plain", right=48, wrong=6, invented=0)
     # 3 by one marking, 10 by the other: the row counts as 10.
     assert default_of(disputed, plain) == "plain"
     lower = made_up_row("lower", right=48, wrong=3, invented=0)
-    lower["scores"][-1]["marked"].append(marking(43, 3, 0, "a second person"))
+    lower["scores"][-1]["marked"].append(marking(43, 3, 0, "a second marking"))
     assert default_of(lower, made_up_row("steady", right=47, wrong=20, invented=2)) == "steady"
 
 
@@ -929,7 +1036,9 @@ def test_only_its_status_and_a_product_path_score_keep_the_default_row_from_answ
     row = measured_only(data)
     before = readers.parse(data)
     assert [chosen(before, gib) for gib in (8, 16, 32, 128)] == [None, None, None, None]
-    assert chosen(before, 16, reader=DEFAULT_ROW) is None
+    # From a terminal it can be named where it fits, which is how that run is made.
+    assert chosen(before, 16, reader=DEFAULT_ROW) == DEFAULT_ROW
+    assert chosen(before, 8, reader=DEFAULT_ROW) is None
     add_product_score(row)
     after = readers.parse(data)
     assert [chosen(after, gib) for gib in (8, 16, 32, 128)] == [
