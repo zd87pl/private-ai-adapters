@@ -58,6 +58,7 @@ __all__ = [
     "HostConfig",
     "KnownHost",
     "Tile",
+    "answers_install_line",
     "check_client_name",
     "desktop_app",
     "host_command",
@@ -85,6 +86,32 @@ def install_line(extra: str) -> str:
 
 INSTALL_LINE = install_line("gate")
 """What installs the MCP SDK next to this package."""
+
+
+def answers_install_line(*, replace: bool = False) -> str:
+    """The command that installs the answering engine for the Python this runs in.
+
+    One line for a terminal, quoted for a shell. It is the command that
+    ``wdva gate setup`` runs after the owner's yes
+    (:func:`wdva.gate.enginesetup.install_command`): the installer, this
+    Python by its full path so that a pasted line cannot install into another
+    one, ``--no-deps``, and the engine's ready file by its address and
+    SHA-256 as the list of measured models names it for this platform. Where
+    neither installer can be run it is the line to run once ``uv`` is
+    installed. ``replace`` adds the installer's word for installing a version
+    again that is already there with other bytes.
+
+    This function starts nothing, and the page never shows the line. It
+    raises :class:`~wdva.gate.errors.GateError` on a platform for which the
+    list has no ready file: answers are not offered there.
+    """
+    from wdva.gate import enginesetup
+
+    command = enginesetup.install_command(replace=replace)
+    if command is None:
+        raise GateError("answers are not offered on this computer")
+    return command.line
+
 
 PYTHON_MESSAGE = "the MCP server needs Python 3.11 or newer"
 

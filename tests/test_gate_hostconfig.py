@@ -1063,6 +1063,92 @@ def test_every_install_line_names_the_repository_which_is_written_in_one_place()
     assert Path(hostconfig.__file__).read_text(encoding="utf-8").count(address) == 1
 
 
+# -- the engine that writes answers -------------------------------------------------------------
+
+
+def test_the_answers_install_line_is_the_command_the_setup_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wdva.gate import enginesetup
+
+    wanted = enginesetup.package()
+    if wanted is None:
+        pytest.skip("answers are not offered on this platform")
+    requirement = f"llama-cpp-python @ {wanted.url}#sha256={wanted.sha256}"
+    assert requirement.startswith("llama-cpp-python @ https://github.com/")
+    programs = tmp_path / "programs"
+    programs.mkdir()
+    uv = programs / "uv"
+    uv.write_text("#!/bin/sh\nexit 0\n")
+    uv.chmod(0o755)
+    monkeypatch.setenv("PATH", str(programs))
+    # A pasted line must not install into another Python: this one is named by its full path.
+    python = tmp_path / "an environment" / "bin" / "python"
+    monkeypatch.setattr(sys, "executable", str(python))
+    start = [str(uv), "pip", "install", "--python", str(python), "--no-deps"]
+
+    line = hostconfig.answers_install_line()
+
+    assert shlex.split(line) == [*start, requirement]
+    assert "\n" not in line
+    assert line == enginesetup.install_command().line
+    again = ["--reinstall-package", "llama-cpp-python", "--no-cache"]
+    assert shlex.split(hostconfig.answers_install_line(replace=True)) == [
+        *start,
+        *again,
+        requirement,
+    ]
+
+    # Without uv: this Python's own pip, where it has one. With neither: the line for uv.
+    uv.unlink()
+    if importlib.util.find_spec("pip") is not None:
+        expected = [str(python), "-m", "pip", "install", "--no-deps", requirement]
+    else:
+        expected = ["uv", *start[1:], requirement]
+    assert shlex.split(hostconfig.answers_install_line()) == expected
+    assert "answers_install_line" in hostconfig.__all__
+
+
+def test_the_answers_install_line_starts_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    from wdva.gate import enginesetup
+
+    if enginesetup.package() is None:
+        pytest.skip("answers are not offered on this platform")
+
+    def never(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("a program was started")
+
+    monkeypatch.setattr(subprocess, "Popen", never)
+    monkeypatch.setattr(subprocess, "run", never)
+    assert hostconfig.answers_install_line()
+
+
+def test_there_is_no_answers_install_line_where_answers_are_not_offered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from wdva.gate import enginesetup
+
+    # A Mac with an Intel processor, for which the list of measured models has no ready file.
+    monkeypatch.setattr(enginesetup, "platform_key", lambda: None)
+    with pytest.raises(WDVAError, match="answers are not offered on this computer"):
+        hostconfig.answers_install_line()
+
+
+def test_the_package_itself_names_no_engine() -> None:
+    # `wdva gate setup` installs the engine, by the address and hash of the list of measured
+    # models. A package whose own requirements named a file by its address could not go to
+    # the public index, and the installer the guide recommends would not compare the hash.
+    project = Path(__file__).resolve().parent.parent / "pyproject.toml"
+    text = project.read_text(encoding="utf-8")
+    assert "llama-cpp-python" not in text
+    assert "allow-direct-references" not in text
+    extras = text.split("[project.optional-dependencies]")[1].split("[project.scripts]")[0]
+    assert not re.search(r"^answers = \[", extras, re.M)
+    assert " @ " not in extras
+    # The type checker answers the same whether or not the engine is installed.
+    assert '"llama_cpp", "llama_cpp.*"' in text.split("[[tool.mypy.overrides]]")[1]
+
+
 def test_sdk_status_matches_this_environment() -> None:
     status = sdk_status()
     assert list(status) == ["sdk", "version", "python", "message"]

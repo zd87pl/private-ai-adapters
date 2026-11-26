@@ -47,7 +47,8 @@ def test_importing_the_package_does_not_import_the_ml_stack() -> None:
         "from wdva import *\n"
         "import wdva.cli, wdva.training, wdva.engine, wdva.documents\n"
         "heavy = [m for m in ('torch', 'transformers', 'peft', 'safetensors', 'pypdf',"
-        " 'pydantic', 'langchain_core', 'numpy') if m in sys.modules]\n"
+        " 'pydantic', 'langchain_core', 'numpy', 'llama_cpp', 'jinja2', 'diskcache')"
+        " if m in sys.modules]\n"
         "print(heavy)\n"
     )
     result = subprocess.run(

@@ -179,7 +179,7 @@ warn_unused_ignores = true
 # The optional ML stack is treated as untyped whether or not it is installed, so
 # `mypy` gives the same answer in a bare environment and a full one.
 [[tool.mypy.overrides]]
-module = ["torch", "torch.*", "transformers", "transformers.*", "peft", "peft.*", "safetensors", "safetensors.*", "pypdf", "pypdf.*", "langchain_core", "langchain_core.*", "pydantic", "pydantic.*", "huggingface_hub", "huggingface_hub.*", "mcp", "mcp.*", "mcp_types", "mcp_types.*", "anyio", "anyio.*"]
+module = ["torch", "torch.*", "transformers", "transformers.*", "peft", "peft.*", "safetensors", "safetensors.*", "pypdf", "pypdf.*", "langchain_core", "langchain_core.*", "pydantic", "pydantic.*", "huggingface_hub", "huggingface_hub.*", "mcp", "mcp.*", "mcp_types", "mcp_types.*", "anyio", "anyio.*", "llama_cpp", "llama_cpp.*"]
 follow_imports = "skip"
 ignore_missing_imports = true
 
