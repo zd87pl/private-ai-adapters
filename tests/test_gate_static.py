@@ -275,6 +275,7 @@ def test_the_sources_are_all_there() -> None:
     assert {"hostconfig.py", "hostcheck.py", "hostwrite.py"} <= names
     assert {"reader_child.py", "reading.py", "answer.py", "benchrule.py"} <= names
     assert {"readers.py", "modelstore.py", "enginesetup.py"} <= names
+    assert {"check.py", "modelsetup.py"} <= names
 
 
 def test_only_the_link_and_the_interface_server_open_sockets() -> None:
@@ -331,6 +332,7 @@ def test_the_store_and_the_record_do_not_interpret_the_policy() -> None:
         ("wdva.gate.reading", "wdva.gate.answer", "wdva.gate.reader_child"),
         ("wdva.gate.readers", "wdva.gate.modelstore", "wdva.gate.benchrule", "wdva.fetch"),
         ("wdva.gate.enginesetup", "wdva.gate.hostconfig"),
+        ("wdva.gate.check", "wdva.gate.modelsetup"),
     ],
 )
 def test_importing_the_package_loads_no_sdk_and_no_web_server(modules: tuple[str, ...]) -> None:
@@ -448,7 +450,11 @@ def test_the_decision_logic_starts_no_process_and_does_not_know_the_reader() -> 
 
 
 def test_the_child_imports_nothing_of_the_package() -> None:
-    """It never holds a key, and no code that handles one is loaded into it."""
+    """It never holds a key, and by itself it loads no code that handles one.
+
+    Python does load the package before the child's first line, because the
+    child is started by its module name (:func:`wdva.gate.reading.child_argv`).
+    """
     source = (GATE / "reader_child.py").read_text(encoding="utf-8")
     found = list(imports_of(source, "wdva.gate.reader_child"))
     assert [name for name, _, _ in found if is_or_under(name, {"wdva"})] == []
