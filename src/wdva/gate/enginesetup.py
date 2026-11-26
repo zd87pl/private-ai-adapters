@@ -87,6 +87,8 @@ _BESIDE = ("typing_extensions",)
 
 _READ_BYTES = 1 << 20
 _KEPT_LINES = 400
+_LINE_BYTES = 1 << 16
+_GRACE_SECONDS = 2.0
 _CONTROL = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 _Selector = getattr(selectors, "PollSelector", selectors.SelectSelector)
 
@@ -447,11 +449,14 @@ def _run(
                 if not chunk:
                     break
                 *whole, pending = (pending + chunk).replace(b"\r", b"\n").split(b"\n")
+                if len(pending) > _LINE_BYTES:  # no line is that long; it is not kept growing
+                    whole, pending = [*whole, pending], b""
                 take(whole)
         take([pending])
         if not late:
+            # Its output is closed; a program that then stays is as late as one that keeps writing.
             try:
-                process.wait(timeout=max(0.0, deadline - time.monotonic()))
+                process.wait(timeout=max(_GRACE_SECONDS, deadline - time.monotonic()))
             except subprocess.TimeoutExpired:
                 late = True
     finally:

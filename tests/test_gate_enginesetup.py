@@ -599,6 +599,14 @@ def test_only_the_last_lines_of_a_long_output_are_kept(place: Path) -> None:
     assert len(kept) == 400
     assert kept[-1] == "line 999"
 
+    # Output without a line end is cut into pieces and not held as one.
+    code = "import sys; sys.stdout.write('x' * 1_000_000)"
+    shown = []
+    result = enginesetup.install(stand_in(code), show=shown.append, readers=made_up_list())
+    assert len(shown) > 5
+    assert sum(len(piece) for piece in shown) == 1_000_000
+    assert max(len(piece) for piece in shown) <= 200_000
+
 
 def test_the_installer_gets_the_owners_environment_without_this_packages_own(
     place: Path, monkeypatch: pytest.MonkeyPatch
