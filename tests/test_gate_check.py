@@ -42,13 +42,14 @@ ROOT = Path(__file__).resolve().parent.parent
 ANSWERS = ROOT / "tests" / "data" / "answers"
 SHIPPED: dict[str, Any] = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
 ROW_ID: str = SHIPPED["rows"][0]["id"]
+REFERENCE_ANSWERS = ANSWERS / f"{ROW_ID}.jsonl"
+"""The answer texts of the run the package's reference for the row was made from. The package
+ships their hashes only. When another run becomes the reference, its file is named here."""
 STORED: dict[str, str] = {
     entry["id"]: entry["answer"]
-    for entry in map(
-        json.loads, (ANSWERS / f"{ROW_ID}.jsonl").read_text(encoding="utf-8").splitlines()
-    )
+    for entry in map(json.loads, REFERENCE_ANSWERS.read_text(encoding="utf-8").splitlines())
 }
-"""The answer texts of the project's own run, by question."""
+"""Those texts, by question."""
 
 BODY = b"".join(hashlib.sha256(bytes([n])).digest() for n in range(160))
 """5,120 bytes that are no model file."""
@@ -329,8 +330,8 @@ def test_the_draw_is_thirty_questions_of_the_stated_composition() -> None:
     )
     assert kinds == {"en": 16, "pl": 10, "absent": 4}
     assert sum(question["gold"] == "absent" for question in data.questions.values()) == 18
-    # The self-test asks the first of them, and that one has its three passages.
-    assert len(data.passages("product", data.draw[0])) == 3
+    # The self-test asks the first of them, with the passages the app's search finds for it.
+    assert 1 <= len(data.passages("product", data.draw[0])) <= 3
 
 
 def test_both_tables_of_passages_cover_every_question_with_texts_that_are_there() -> None:
@@ -348,9 +349,13 @@ def test_both_tables_of_passages_cover_every_question_with_texts_that_are_there(
 
 def test_every_listed_row_has_a_reference_of_its_own_file_for_the_30_and_the_90() -> None:
     data = check.bench()
+    assert check.reference(ROW_ID) is not None
     for row in readers.load().rows:
         held = check.reference(row.id)
-        assert held is not None, row.id
+        if held is None:
+            # A row may wait for its run; one that answers must be one the check can check.
+            assert not readers.may_answer(row), row.id
+            continue
         assert (held.row, held.file_sha256) == (row.id, row.file.sha256)
         assert held.passages in check.TABLES
         assert set(held.answers) == set(data.questions)
@@ -362,30 +367,47 @@ def test_every_listed_row_has_a_reference_of_its_own_file_for_the_30_and_the_90(
     assert check.reference("no-such-row") is None
 
 
-def test_the_reference_is_the_stored_run_by_text_by_class_and_by_marks() -> None:
+def test_the_reference_is_its_run_by_text_by_class_and_by_marks() -> None:
     data, held = check.bench(), check.reference(ROW_ID)
     assert held is not None
+    stated = json.loads(
+        (check.BENCH_DIR / "reference" / f"{ROW_ID}.json").read_text(encoding="utf-8")
+    )
+    absent = {ident for ident, q in data.questions.items() if q["gold"] == "absent"}
+    assert len(absent) == readers.ABSENT
     for ident, question in data.questions.items():
         text = STORED[ident]
         assert text == text.strip()
         assert hashlib.sha256(text.encode("utf-8")).hexdigest() == held.answers[ident].sha256
         assert benchrule.klass(question, text) == held.answers[ident].klass
-    classes = Counter(held.answers[ident].klass for ident in data.draw)
-    assert classes == {"right": 17, "declined": 8, "neither": 5}
-    everywhere = Counter(entry.klass for entry in held.answers.values())
-    assert everywhere == {"right": 48, "declined": 26, "neither": 16}
-    # The two markings of the run, as the list states them for the row.
-    marked = readers.load().rows[0].scores[0].marked
-    for place, marking in enumerate(marked):
-        absent = {i for i, q in data.questions.items() if q["gold"] == "absent"}
+    # What the file says of itself by the rule is what its entries count to.
+    for name, ids in (("all", tuple(data.questions)), ("draw30", data.draw)):
+        classes = Counter((ident in absent, held.answers[ident].klass) for ident in ids)
+        said = stated["by_rule"][name]
+        assert classes[(False, "right")] == said["right"]
+        assert classes[(False, "declined")] == said["declined"]
+        assert classes[(False, "neither")] == said["neither"]
+        assert classes[(True, "declined")] == said["absent_declined"]
+        assert classes[(True, "neither")] == said.get("absent_neither", 0)
+        assert classes[(True, "right")] == 0  # the rule never calls such an answer right
+    # Every marking counts to what the file says of it, and to what the list states for the row.
+    row = readers.load().rows[0]
+    scores = [score for score in row.scores if score.product_path is held.product_path]
+    assert len(stated["markings"]) == len(scores[-1].marked) >= 1
+    for place, (said, listed) in enumerate(zip(stated["markings"], scores[-1].marked, strict=True)):
         marks = Counter(
             (ident in absent, entry.marks[place]) for ident, entry in held.answers.items()
         )
-        assert marks[(False, "right")] == marking.right
-        assert marks[(False, "wrong")] == marking.wrong
-        assert marks[(False, "declined")] == marking.declined
-        assert marks[(True, "declined")] == marking.absent_declined
-        assert marks[(True, "invented")] == marking.invented
+        counted = {
+            "right": marks[(False, "right")],
+            "wrong": marks[(False, "wrong")],
+            "declined": marks[(False, "declined")],
+            "absent_declined": marks[(True, "declined")],
+            "invented": marks[(True, "invented")],
+        }
+        assert {name: said["counts"][name] for name in counted} == counted
+        assert {name: getattr(listed, name) for name in counted} == counted
+        assert sum(counted.values()) == 90
 
 
 def test_the_packages_questions_are_the_ones_the_tests_count_on() -> None:
@@ -542,25 +564,25 @@ def test_the_memory_sentence_for_each_size_of_computer() -> None:
         "   This run does not show how a 32 GB Mac behaves when memory is short."
     )
     assert memory(on_a_mac(32)) == (
-        "4. Memory. This Mac has 32 GB and is allowed 12 GB for this. "
-        "The model's program took 4.00 GB at the most, so it fits."
+        "4. Memory. This Mac has 32 GB and is allowed 12 GB for this.\n"
+        "   The model's program took 4.00 GB at the most, so it fits."
     )
     assert memory(on_a_mac(16)) == (
-        "4. Memory. This Mac has 16 GB and is allowed 6 GB for this. "
-        "The model's program took 4.00 GB at the most, so it fits."
+        "4. Memory. This Mac has 16 GB and is allowed 6 GB for this.\n"
+        "   The model's program took 4.00 GB at the most, so it fits."
     )
     assert memory(on_a_mac(16, peak_resident_bytes=7 * GIB)) == (
-        "4. Memory. This Mac has 16 GB and is allowed 6 GB for this. "
-        "The model's program took 7.00 GB at the most, more than that."
+        "4. Memory. This Mac has 16 GB and is allowed 6 GB for this.\n"
+        "   The model's program took 7.00 GB at the most, more than that."
     )
     assert memory(on_a_mac(8, peak_resident_bytes=2 * GIB)) == (
-        "4. Memory. This Mac has 8 GB and is allowed 3 GB for this. "
-        "The model's program took 2.00 GB at the most, so it fits."
+        "4. Memory. This Mac has 8 GB and is allowed 3 GB for this.\n"
+        "   The model's program took 2.00 GB at the most, so it fits."
     )
     # Off a Mac the computer is called a computer, and a Mac is still a Mac.
     assert memory(a_result()) == (
-        "4. Memory. This computer has 16 GB and is allowed 6 GB for this. "
-        "The model's program took 4.00 GB at the most, so it fits."
+        "4. Memory. This computer has 16 GB and is allowed 6 GB for this.\n"
+        "   The model's program took 4.00 GB at the most, so it fits."
     )
     big = a_result(machine=a_machine(None, gib=64))
     assert memory(big).splitlines()[0] == (
@@ -641,20 +663,35 @@ def test_with_all_90_it_is_84_the_right_ones_within_three_and_one_more_undecline
     assert check.verdict(a_result(judged=judged(dict.fromkeys(few, "neither")))) == passed
 
 
+def there_counts(*, full: bool = False) -> dict[str, int]:
+    """How many of the questions the reference has in each class."""
+    held = check.reference(ROW_ID)
+    assert held is not None
+    ids = tuple(check.bench().questions) if full else check.bench().draw
+    counted = Counter(held.answers[ident].klass for ident in ids)
+    return {klass: counted[klass] for klass in check.CLASSES}
+
+
 def test_the_answers_paragraph_counts_classes_and_texts() -> None:
+    there = there_counts()
+    r, d, o = there["right"], there["declined"], there["neither"]
     found = a_result(judged=judged(swapped(2)))
     assert check.paragraphs(found)[4] == (
         "5. Answers. 30 fixed questions about invented documents: 28 fall in the same class "
         "as in our own\n"
-        "   run of this file (there 17 right, 8 declined, 5 neither; here 15 / 8 / 7).\n"
+        f"   run of this file (there {r} right, {d} declined, {o} neither; "
+        f"here {r - 2} / {d} / {o + 2}).\n"
         "   28 answers are word for word the ones a person marked there; "
         "2 are new texts that nobody marked."
     )
     assert check.paragraphs(a_result(full=True))[4].startswith(
         "5. Answers. 90 fixed questions about invented documents: 90 fall in the same class"
     )
+    whole = there_counts(full=True)
+    r, d, o = whole["right"], whole["declined"], whole["neither"]
+    assert r + d + o == 90
     assert (
-        "(there 48 right, 26 declined, 16 neither; here 48 / 26 / 16)"
+        f"(there {r} right, {d} declined, {o} neither; here {r} / {d} / {o})"
         in (check.paragraphs(a_result(full=True))[4])
     )
 
@@ -984,9 +1021,20 @@ def test_all_90_questions_are_asked_with_full(scene: Scene) -> None:
     assert check.record(found)["full"] is True
 
 
-def test_the_questions_are_put_as_the_reference_run_put_them(scene: Scene) -> None:
+def without_passages(table: str, ident: str) -> check.Bench:
+    """The package's data with one question's passages taken away in one table."""
     data = check.bench()
-    scene.table(echo=True)
+    tables = {name: dict(data.tables[name]) for name in check.TABLES}
+    tables[table][ident] = ()
+    return dataclasses.replace(data, tables=tables)
+
+
+@pytest.mark.parametrize("table", check.TABLES)
+def test_the_questions_are_put_with_the_passages_the_reference_run_read(
+    scene: Scene, table: str
+) -> None:
+    data = check.bench()
+    held = dataclasses.replace(reference_for(scene.row), passages=table)
     seen: list[dict[str, Any]] = []
     real = reading.ReaderProcess.answer
 
@@ -995,13 +1043,14 @@ def test_the_questions_are_put_as_the_reference_run_put_them(scene: Scene) -> No
         return real(self, pieces, **how)
 
     scene.monkeypatch.setattr(reading.ReaderProcess, "answer", spy)
-    found = scene.run()
-    assert found.complete
-    assert found.table == "benchmark"
-    assert len(seen) == 30
-    for ident, request in zip(data.draw, seen, strict=True):
+    found = scene.run(held=held)
+    assert found.table == table
+    assert check.record(found)["answers"]["passages"] == table
+    put = [ident for ident in data.draw if data.passages(table, ident) or table == "benchmark"]
+    assert len(seen) == len(put)
+    for ident, request in zip(put, seen, strict=True):
         user = request["pieces"][-3][1]
-        texts = data.passages("benchmark", ident)
+        texts = data.passages(table, ident)
         assert user.endswith(f"Question: {data.questions[ident]['question']}")
         assert user.count("Passage ") == len(texts)
         assert all(text.strip() in user for text in texts)
@@ -1009,14 +1058,38 @@ def test_the_questions_are_put_as_the_reference_run_put_them(scene: Scene) -> No
         assert request["repeat_penalty"] == scene.row.decoding.repeat_penalty
         assert request["ends"] == scene.row.prompt.ends
         assert request["timeout"] == 120.0
-    # The benchmark put one of the 30 without any passage, and so does the check.
-    assert data.tables["benchmark"]["W13"] == ()
-    assert seen[data.draw.index("W13")]["pieces"][-3][1].startswith("\n\nQuestion: ")
+    # The package's reference is what the check uses when nobody hands it another.
+    shipped = check.reference(ROW_ID)
+    assert shipped is not None
+    assert shipped.passages in check.TABLES
+
+
+def test_a_question_without_a_passage_is_put_as_the_benchmark_put_it(scene: Scene) -> None:
+    # The benchmark asked the model even when its search had found nothing.
+    data = check.bench()
+    second = data.draw[1]
+    held = dataclasses.replace(reference_for(scene.row), passages="benchmark")
+    seen: list[Any] = []
+    real = reading.ReaderProcess.answer
+
+    def spy(self: reading.ReaderProcess, pieces: Any, **how: Any) -> dict[str, Any]:
+        seen.append(pieces)
+        return real(self, pieces, **how)
+
+    scene.monkeypatch.setattr(reading.ReaderProcess, "answer", spy)
+    found = scene.run(held=held, data=without_passages("benchmark", second))
+    assert len(seen) == 30
+    assert found.complete
+    assert seen[1][-3][1] == f"\n\nQuestion: {data.questions[second]['question']}"
+    assert next(one for one in found.judged if one.id == second).put is True
 
 
 def test_on_the_products_passages_a_question_without_one_is_not_put_to_the_model(
     scene: Scene,
 ) -> None:
+    # The app does not ask its model when its search found nothing: that is a decline.
+    data = check.bench()
+    second = data.draw[1]
     held = dataclasses.replace(reference_for(scene.row), passages="product")
     asked: list[Any] = []
     real = reading.ReaderProcess.answer
@@ -1026,33 +1099,40 @@ def test_on_the_products_passages_a_question_without_one_is_not_put_to_the_model
         return real(self, pieces, **how)
 
     scene.monkeypatch.setattr(reading.ReaderProcess, "answer", spy)
-    found = scene.run(held=held)
-    data = check.bench()
-    assert data.tables["product"]["W13"] == ()
-    assert len(asked) == 29
+    emptied = without_passages("product", second)
+    found = scene.run(held=held, data=emptied)
+    put = [ident for ident in data.draw if emptied.passages("product", ident)]
+    assert second not in put
+    assert len(asked) == len(put)
     assert found.asked == 30
     assert found.complete
-    w13 = next(one for one in found.judged if one.id == "W13")
-    assert (w13.put, w13.klass, w13.seconds) == (False, "declined", 0.0)
-    assert check.record(found)["answers"]["passages"] == "product"
+    one = next(one for one in found.judged if one.id == second)
+    assert (one.put, one.klass, one.seconds, one.same_text) == (False, "declined", 0.0, False)
+    assert found.seconds == [0.0] * len(put)  # its zero seconds are no answer's seconds
 
 
 def test_a_same_text_carries_its_marks_and_a_new_text_carries_none(scene: Scene) -> None:
-    scene.table(texts={"L04": NEW_TEXT, "D02": "NOT FOUND"})
+    held = check.reference(ROW_ID)
+    assert held is not None
+    new, declining, untouched = list(swapped(3))  # three answers the reference has as right
+    scene.table(texts={new: NEW_TEXT, declining: "NOT FOUND"})
     found = scene.run()
     saved = check.record(found)["answers"]
     assert saved["asked"] == saved["answered"] == 30
     assert (saved["same_text"], saved["new_text"], saved["same_class"]) == (28, 2, 28)
-    assert saved["questions"]["L01"] == {
+    # Every marking of the project's run is kept for a text it holds, one word for each.
+    marks = list(held.answers[untouched].marks)
+    assert marks
+    assert set(marks) <= set(check.MARK_WORDS)
+    assert saved["questions"][untouched] == {
         "class": "right",
         "there": "right",
         "same_text": True,
-        "marks": ["right", "right"],
+        "marks": marks,
         "seconds": 0.0,
         "cut": False,
     }
-    assert saved["questions"]["L04"]["marks"] is None
-    assert saved["questions"]["L04"] == {
+    assert saved["questions"][new] == {
         "class": "neither",
         "there": "right",
         "same_text": False,
@@ -1060,19 +1140,25 @@ def test_a_same_text_carries_its_marks_and_a_new_text_carries_none(scene: Scene)
         "seconds": 0.0,
         "cut": False,
     }
-    assert (saved["questions"]["D02"]["class"], saved["questions"]["D02"]["marks"]) == (
+    assert (saved["questions"][declining]["class"], saved["questions"][declining]["marks"]) == (
         "declined",
         None,
     )
-    # Both markings of the project's run are kept, one word for each.
-    assert saved["questions"]["W01"]["marks"] == ["wrong", "wrong"]
-    assert saved["there"] == {"right": 17, "declined": 8, "neither": 5}
-    assert saved["here"] == {"right": 15, "declined": 9, "neither": 6}
-    assert saved["absent_not_declined"] == {"there": 0, "here": 0}
+    for ident in check.bench().draw:
+        if ident not in (new, declining):
+            assert saved["questions"][ident]["marks"] == list(held.answers[ident].marks)
+    there = there_counts()
+    assert saved["there"] == there
+    assert saved["here"] == {
+        "right": there["right"] - 2,
+        "declined": there["declined"] + 1,
+        "neither": there["neither"] + 1,
+    }
+    assert saved["absent_not_declined"]["here"] == saved["absent_not_declined"]["there"]
 
 
 def test_nothing_printed_or_written_holds_a_text_of_a_question_or_an_answer(scene: Scene) -> None:
-    scene.table(texts={"L04": NEW_TEXT})
+    scene.table(texts=dict.fromkeys(swapped(1), NEW_TEXT))
     found = scene.run()
     assert check.save("check", check.record(found))
     printed = "\n".join([*check.paragraphs(found), check.verdict(found)[0]])

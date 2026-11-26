@@ -998,7 +998,11 @@ def _memory_paragraph(result: Result) -> list[str]:
     budget = result.budget_bytes
     if machine.memory_bytes <= _SMALL_MAC_GB * GIB and budget is not None:
         fits = "so it fits" if took <= budget else "more than that"
-        return [f"{has} and is allowed {budget // GIB} GB for this. {took_gb}, {fits}.", *more]
+        return [
+            f"{has} and is allowed {budget // GIB} GB for this.",
+            f"   {took_gb}, {fits}.",
+            *more,
+        ]
     small = result.budget_gb.get(_SMALL_MAC_GB, 0)
     would = "would fit" if took <= small * GIB else "would not fit"
     lines = [

@@ -129,6 +129,9 @@ class Installer:
         elif result == "other bytes":
             put_engine(self.scene.packages)
             (self.scene.packages / "lib64" / "libggml.so.1").write_bytes(b"from a cache")
+        elif result == "lacking":
+            put_engine(self.scene.packages)
+            (self.scene.packages / "typing_extensions.py").unlink()
         found = enginesetup.installed_engine(
             self.scene.listed, key=self.scene.machine.engine_key, folders=self.scene.machine.folders
         )
@@ -145,6 +148,8 @@ def scene(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Scene:
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     made = Scene(tmp_path, monkeypatch)
     shutil.rmtree(modelstore.check_dir())
+    # Which installer this environment has is not what these tests are about: none is ever run.
+    monkeypatch.setattr(enginesetup, "_uv", lambda: "/opt/tools/uv")
     return made
 
 
@@ -409,11 +414,18 @@ def test_an_engine_that_lacks_a_package_is_not_put_right_by_its_installer(scene:
     (scene.packages / "typing_extensions.py").unlink()
     console, installer = Console("y"), Installer(scene)
     assert setup(scene, console, installer=installer) == 2
-    assert console.said == [
+    lacking = [
         "The engine's files are there, but a Python package they need is not: typing_extensions.",
         'Installing this app with its extra "gate" brings it.',
     ]
+    assert console.said == lacking
     assert (console.asked, installer.commands) == ([], [])
+    # The same after an install into an environment that lacks the package.
+    without_engine(scene)
+    console, installer = Console("y"), Installer(scene, "lacking")
+    assert setup(scene, console, installer=installer) == 2
+    assert console.said[-2:] == lacking
+    assert len(installer.commands) == 1
 
 
 @pytest.mark.parametrize(
@@ -1069,6 +1081,9 @@ def test_the_listed_rows_can_be_set_up_by_their_ids() -> None:
     # Whatever the list holds: each reader row either is chosen or can be named.
     listed: Readers = readers.load()
     for row in listed.rows:
+        if row.role != "reader" or row.status == "refused":
+            assert check.pick(listed, 128 * GIB, row.id) == (None, "unknown")
+            continue
         found, word = check.pick(listed, 128 * GIB, row.id)
         assert found is row
         assert word in ("", "unmarked")

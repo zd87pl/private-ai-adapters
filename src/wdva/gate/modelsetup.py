@@ -292,6 +292,13 @@ def _engine_starts(listed: Readers, machine: Machine) -> str:
     return ""
 
 
+def _incomplete(found: InstalledEngine, say: Say) -> int:
+    """The engine's installer does not bring what its files import; say what does."""
+    say(INCOMPLETE[0].format(lacks=", ".join(found.lacks)))
+    say(INCOMPLETE[1])
+    return EXIT_NOT_READY
+
+
 def _engine_step(
     listed: Readers, machine: Machine, *, yes: bool, question: Question, say: Say, install: Install
 ) -> int | None:
@@ -303,9 +310,7 @@ def _engine_step(
         say(ENGINE_READY.format(name=listed.binding, version=found.version))
         return None
     if found.state == "incomplete":
-        say(INCOMPLETE[0].format(lacks=", ".join(found.lacks)))
-        say(INCOMPLETE[1])
-        return EXIT_NOT_READY
+        return _incomplete(found, say)
     if found.state != "missing":
         say(_said(check.ENGINE_LINES[found.state]))
         why = listed.withdrawn.get(found.version or "")
@@ -340,6 +345,8 @@ def _engine_step(
         if result.ok:
             break
         found = result.engine
+        if found.state == "incomplete":
+            return _incomplete(found, say)
         # The right version with other bytes after a plain install: fetching it again may help.
         if replacing or not found.needs_replacing:
             say(check.ENGINE_LINES.get(found.state, check.ENGINE_LINES["missing"]))
