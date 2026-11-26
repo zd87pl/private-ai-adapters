@@ -836,10 +836,16 @@ def test_a_folder_of_model_files_that_others_can_read_is_refused_in_its_own_word
 ) -> None:
     folder = modelstore.ensure_dir()
     folder.chmod(0o755)
+    stick = scene.home / "model.gguf"
+    stick.write_bytes(BODY)
     try:
-        for flags in ({}, {"verify": True}, {"yes": True}):
+        for flags in ({}, {"verify": True}, {"yes": True}, {"source": str(stick)}):
+            console, fetcher = Console("y"), Fetcher()
             with pytest.raises(ModelStoreError, match="chmod 700"):
-                setup(scene, Console("y"), **flags)
+                setup(scene, console, fetcher=fetcher, **flags)
+            # Said at once: nothing is called another file first, and nothing is asked or fetched.
+            assert console.said == ([] if "verify" in flags else [ENGINE_OK])
+            assert (console.asked, fetcher.calls) == ([], [])
     finally:
         folder.chmod(0o700)
 

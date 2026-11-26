@@ -571,6 +571,10 @@ def test_the_memory_sentence_for_each_size_of_computer() -> None:
         "4. Memory. This Mac has 16 GB and is allowed 6 GB for this.\n"
         "   The model's program took 4.00 GB at the most, so it fits."
     )
+    # Exactly the budget fits, here and for the sentence about a Mac with 32 GB.
+    assert memory(on_a_mac(16, peak_resident_bytes=6 * GIB)).endswith("at the most, so it fits.")
+    assert "would fit there" in memory(on_a_mac(128, peak_resident_bytes=12 * GIB))
+    assert "would not fit there" in memory(on_a_mac(128, peak_resident_bytes=12 * GIB + 1))
     assert memory(on_a_mac(16, peak_resident_bytes=7 * GIB)) == (
         "4. Memory. This Mac has 16 GB and is allowed 6 GB for this.\n"
         "   The model's program took 7.00 GB at the most, more than that."
@@ -620,6 +624,10 @@ def test_28_of_30_in_the_same_class_pass_and_27_fail() -> None:
         "FAILED: 3 of 30 answers fall in another class than the measured ones.",
         1,
     )
+    # A new text in the same class is no answer in another class.
+    reworded = tuple(dataclasses.replace(one, same_text=False, marks=None) for one in three.judged)
+    assert check.verdict(a_result(judged=reworded)) == check.verdict(three)
+    assert a_result(judged=reworded).same_text == 0
     assert check.bars(False) == check.Bars(28, 2, None)
     assert check.bars(True) == check.Bars(84, 3, 1)
 
@@ -710,6 +718,12 @@ LAST_LINES: list[tuple[str, dict[str, Any], str, int]] = [
     (
         "passed with a graphics processor",
         {"gpu_build": True, "load": LOADED},
+        "PASSED on this computer.",
+        0,
+    ),
+    (
+        "passed by a process that did not say what its build can do",
+        {"gpu_build": None, "load": LOADED},
         "PASSED on this computer.",
         0,
     ),
@@ -1155,6 +1169,13 @@ def test_a_same_text_carries_its_marks_and_a_new_text_carries_none(scene: Scene)
         "neither": there["neither"] + 1,
     }
     assert saved["absent_not_declined"]["here"] == saved["absent_not_declined"]["there"]
+
+
+def test_white_space_around_an_answer_is_no_part_of_its_text(scene: Scene) -> None:
+    ident = next(iter(swapped(1)))
+    scene.table(texts={ident: f"  {STORED[ident]}\n\n"})
+    found = scene.run()
+    assert (found.same_text, found.same_class) == (30, 30)
 
 
 def test_nothing_printed_or_written_holds_a_text_of_a_question_or_an_answer(scene: Scene) -> None:
