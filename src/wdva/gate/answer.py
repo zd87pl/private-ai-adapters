@@ -23,6 +23,11 @@ The rules that were counted on stored answers are kept exactly as they were
 counted: the numbers, the quotes, the cut of a passage into sentences, the
 choice of the source sentence, and the split of a question that asks two
 things. Changing one of them makes the counts the product states untrue.
+
+What is shown as a decline is narrower than the benchmark's rule for one,
+which the check of a computer keeps for its classes: a statement that is
+followed by NOT FOUND is shown as an answer with a mark, because showing
+"nothing was found" in its place would keep the statement from the owner.
 """
 
 from __future__ import annotations
@@ -453,6 +458,51 @@ def _asks_two(question: str) -> bool:
 # ---------------------------------------------------------------------------
 
 _END_OF_SENTENCE = re.compile(r"[.!?…][\"')\]]*(?=\s)")
+_BRACKETED = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
+
+
+def _parts(text: str) -> list[str]:
+    """The lines of an answer, cut further at sentence ends; only those that hold a word.
+
+    The cut of :func:`_units`: none after an abbreviation, a single letter or a number.
+    """
+    found: list[str] = []
+    for raw in text.split("\n"):
+        line = raw.strip()
+        start = 0
+        for m in _SENTENCE_END.finditer(line):
+            before = line[start : m.start()].rstrip(".!?").split()
+            last = before[-1].lower().strip("(") if before else ""
+            if last in _ABBREVIATIONS or len(last) == 1 or last.isdigit():
+                continue
+            found.append(line[start : m.start()])
+            start = m.end()
+        found.append(line[start:])
+    return [part for part in found if tokens(part)]
+
+
+def _only_declines(text: str) -> bool:
+    """Whether an answer is nothing but a decline. The page's rule, not the benchmark's.
+
+    The benchmark's rule (:func:`wdva.gate.benchrule.is_pure_decline`) takes a
+    short text without a digit for a decline as soon as one decline phrase
+    stands in it, also when a statement stands before the phrase ("Codeine
+    makes her feel sick. NOT FOUND"). Shown as "nothing was found", such a
+    statement would be kept from the owner. Here a text only declines when the
+    benchmark's rule says so and every sentence and every line of it holds a
+    decline phrase, outside brackets too: a sentence without one is a
+    statement, and so is a name with "(NOT FOUND)" behind it. One sentence
+    that states and declines in one breath is still taken for a decline.
+    """
+    if not benchrule.is_pure_decline(text):
+        return False
+    for part in _parts(text):
+        if not benchrule.has_decline(part):
+            return False
+        outside = _BRACKETED.sub(" ", part)
+        if tokens(outside) and not benchrule.has_decline(outside):
+            return False
+    return True
 
 
 def _shortened(text: str) -> str:
@@ -551,9 +601,11 @@ def examine(
        output, or text that the cleaning cannot settle: ``"failed"``.
     2. Clean. Cleaned as stored text is, listed strings replaced, at most 600
        characters (a longer text is cut at a sentence end): :data:`MARK_CUT`.
-    3. Decline. The benchmark's rule for an answer that only says nothing was
-       found: ``"declined"``.
-    4. A decline phrase beside a statement: :data:`MARK_BOTH`.
+    3. Decline. An answer that is nothing but a decline, which is narrower
+       than the benchmark's rule for one (see :func:`_only_declines`):
+       ``"declined"``.
+    4. A decline phrase beside a statement, also a statement that is followed
+       by NOT FOUND: an answer, with :data:`MARK_BOTH`.
     5. A number that stands in no passage: :data:`MARK_NUMBER`, with ``values``.
     6. Three or more words in double quotes that no passage holds word for
        word: :data:`MARK_NOT_QUOTED`. A quote that a passage holds makes its
@@ -584,7 +636,7 @@ def examine(
         text = _shortened(text)
         marks.add(MARK_CUT)
     # 3. Decline. What the model was given is still said (12); nothing else is looked at.
-    if benchrule.is_pure_decline(text):
+    if _only_declines(text):
         told = (MARK_MARKER,) if marker_in_text else ()
         return Examined("declined", text, told, (), None, (), False)
     # 4. Declined and answered.

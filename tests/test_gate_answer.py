@@ -571,21 +571,47 @@ def test_the_release_rule_on_the_default_readers_run() -> None:
     # 45 right, 12 wrong and 1 invented answers pass; 3, 2 and 1 are held back.
     assert passed == {"right": 45, "wrong": 12, "invented": 1}
     assert held == {"right": 3, "wrong": 2, "invented": 1}
-    # One right answer is a statement followed by NOT FOUND, in so few words and without a
-    # digit that the benchmark's rule takes it for a decline. It is one of the three.
+    # Every answer that was marked right, wrong or invented is shown as an answer, and
+    # every one that was marked declined as a decline.
     assert kinds == {
-        ("answer", "right"): 47,
+        ("answer", "right"): 48,
         ("answer", "wrong"): 14,
         ("answer", "invented"): 2,
         ("declined", "declined"): 26,
-        ("declined", "right"): 1,
     }
+    # One right answer is a statement followed by NOT FOUND, in so few words and without a
+    # digit that the benchmark's rule takes it for a decline. The page shows it as an answer
+    # that also says nothing was found (decision L4.10). No sentence of the passages holds
+    # half of its words, so it is one of the three right answers that are held back.
     (statement,) = [
         row
         for row in default_run()
-        if row["verdict"] == "right" and looked_at(row).kind != "answer"
+        if row["verdict"] != "declined" and benchrule.is_pure_decline(row["answer"])
     ]
-    assert statement["answer"].endswith(". NOT FOUND")
+    assert (statement["id"], statement["verdict"]) == ("D07", "right")
+    assert statement["answer"] == "Codeine makes her feel sick and throw up. NOT FOUND"
+    shown = looked_at(statement)
+    assert (shown.kind, shown.text) == ("answer", statement["answer"])
+    assert MARK_BOTH in shown.marks
+    assert shown.source is None
+    assert not shown.releasable
+    assert benchrule.klass(QUESTIONS["D07"], statement["answer"]) == "neither"
+
+
+def test_of_the_stored_answers_one_is_a_decline_by_the_benchmark_and_an_answer_on_the_page() -> (
+    None
+):
+    """Decision L4.10, counted on the 360 stored answers of this folder."""
+    by_both: collections.Counter[tuple[str, bool]] = collections.Counter()
+    changed = []
+    for row in every_stored_row():
+        kind = looked_at(row).kind
+        by_rule = benchrule.is_pure_decline(row["answer"])
+        by_both[kind, by_rule] += 1
+        if (kind == "declined") != by_rule:
+            changed.append(row["answer"])
+    assert by_both == {("answer", False): 252, ("declined", True): 107, ("answer", True): 1}
+    assert changed == ["Codeine makes her feel sick and throw up. NOT FOUND"]
 
 
 def test_an_answer_is_examined_the_same_whatever_is_reported_beside_it() -> None:
@@ -705,12 +731,18 @@ def test_clean_what_is_shown_is_cleaned_and_bounded() -> None:
     assert MARK_CUT not in seen(sentence * whole).marks
 
 
-def test_decline_the_benchmarks_rule() -> None:
+def test_decline_only_an_answer_that_is_nothing_but_the_decline() -> None:
     for text in (
         "NOT FOUND",
         "not found.",
+        '"NOT FOUND"',
         "Nie znaleziono.",
         "The passages do not contain the answer.",
+        "Nie ma informacji o grupie krwi pacjenta.",
+        "The passage does not contain information about the ferritin level. NOT FOUND.",
+        "The provided passages do not contain the landlord's bank account number.\nNOT FOUND",
+        "The INR (International Normalized Ratio) is not specified in the passage.",
+        "Dr. Mistry is not mentioned in the passages.",
     ):
         found = seen(text)
         assert (found.kind, found.text) == ("declined", text)
@@ -734,6 +766,44 @@ def test_declined_and_answered() -> None:
     assert MARK_BOTH not in HOLD_BACK
     assert found.source is not None
     assert MARK_BOTH not in seen("The rent is £1,380 per calendar month.").marks
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Codeine makes her feel sick and throw up. NOT FOUND",
+        "The tenant pays the council tax. Not found.",
+        "The tenant pays the council tax.\nNOT FOUND",
+        '"The tenant pays the council tax."\n\nNot found in the passages.',
+        "Dr Rohan Mistry (NOT FOUND)",
+        "Codeine (causes nausea and vomiting). NOT FOUND",
+        "NOT FOUND\n\nThe landlord is Brackwell Estates.",
+        "Pacjent jest uczulony na penicylinę, po której wystąpiła wysypka. NOT FOUND",
+    ],
+)
+def test_a_statement_beside_not_found_is_an_answer_and_not_a_decline(text: str) -> None:
+    """Decision L4.10. The benchmark's rule, which the check's classes use, calls each a decline."""
+    assert benchrule.is_pure_decline(text)
+    found = seen(text)
+    assert (found.kind, found.text) == ("answer", text)
+    assert MARK_BOTH in found.marks
+    assert answer._only_declines(text) is False
+    # With a digit or more than 25 words it was an answer before, and still is.
+    assert seen(text + " It is 1 of 2.").kind == "answer"
+
+
+def test_what_only_declines_is_never_more_than_the_benchmarks_decline() -> None:
+    texts = [row["answer"] for row in every_stored_row()]
+    texts += ["", "  ", "The rent is £1,380.", "NOT FOUND " * 30, "Rent: not found (see 4B)."]
+    for text in texts:
+        if answer._only_declines(text):
+            assert benchrule.is_pure_decline(text), text
+    assert answer._parts("One. Two!\nThree (four). \n\n ... \nDr. Five") == [
+        "One.",
+        "Two!",
+        "Three (four).",
+        "Dr. Five",
+    ]
 
 
 def test_numbers_every_number_stands_in_a_passage() -> None:
