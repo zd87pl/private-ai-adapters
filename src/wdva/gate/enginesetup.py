@@ -57,6 +57,7 @@ __all__ = [
     "InstallResult",
     "InstalledEngine",
     "Package",
+    "file_sha256",
     "install",
     "install_command",
     "installed_engine",
@@ -165,7 +166,8 @@ def _find(folders: Sequence[str]) -> tuple[str | None, str | None]:
     return os.path.dirname(os.path.abspath(locations[0])), version
 
 
-def _sha256(path: str) -> str | None:
+def file_sha256(path: str) -> str | None:
+    """The SHA-256 of a file's bytes as it lies there now; ``None`` when it cannot be read."""
     digest = hashlib.sha256()
     try:
         with open(path, "rb") as file:
@@ -232,7 +234,7 @@ def installed_engine(
     differs = tuple(
         name
         for name, digest in sorted(ready.runs.items())
-        if _sha256(os.path.join(folder, *name.split("/"))) != digest
+        if file_sha256(os.path.join(folder, *name.split("/"))) != digest
     )
     if differs:
         return InstalledEngine("other_files", version, folder, differs=differs)

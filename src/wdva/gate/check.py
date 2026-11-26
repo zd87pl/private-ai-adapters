@@ -463,17 +463,6 @@ class EngineReport:
     lacks: tuple[str, ...] = ()
 
 
-def _sha256(path: str) -> str | None:
-    digest = hashlib.sha256()
-    try:
-        with open(path, "rb") as file:
-            while chunk := file.read(_READ_BYTES):
-                digest.update(chunk)
-    except OSError:
-        return None
-    return digest.hexdigest()
-
-
 def engine_report(listed: Readers, machine: Machine | None = None) -> EngineReport:
     """The installed engine against the list. No process is started and no native code runs.
 
@@ -492,7 +481,7 @@ def engine_report(listed: Readers, machine: Machine | None = None) -> EngineRepo
             for name, digest in names.items():
                 # What did not differ was hashed a moment ago and has the listed hash.
                 into[name] = (
-                    _sha256(os.path.join(found.folder, *name.split("/")))
+                    enginesetup.file_sha256(os.path.join(found.folder, *name.split("/")))
                     if name in found.differs
                     else digest
                 )
