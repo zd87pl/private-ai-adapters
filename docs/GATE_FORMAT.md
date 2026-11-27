@@ -43,6 +43,8 @@ routes of [the owner's page](#the-owners-page) and their count,
 [the settings file of an AI application](#the-settings-file-of-an-ai-application) were made
 again on the last state of this version, and so were the two scripts under
 [Check it yourself](#check-it-yourself); what the page says of them is what the last run showed.
+[The models folder](#the-models-folder) and [the owner's own question](#the-owners-own-question)
+were written from the code and its tests; a figure there that was measured says where.
 The figures of the other sections (the socket, a wrong passphrase and a damaged file, the
 entries of the record, the played app of a demo) are from runs made when those sections were
 written, before the interface had Home, and were not made again.
@@ -99,6 +101,173 @@ written, before the interface had Home, and were not made again.
 - **Files nobody listed.** The documents of a store are what the record says: `add` entries minus
   `remove` entries. A file in `docs/` or `originals/` that the record does not list is ignored by
   every reader.
+
+## The models folder
+
+The app can answer the owner's own question with a small language model that runs on the same
+computer ([the owner's own question](#the-owners-own-question)). The model is a file. It is no
+part of a store: it lies in a folder of its own, outside every store's directory.
+
+```text
+<models folder>/            0700   owned by the user
+  <name>.gguf               0600   a model file of the list, complete
+  <name>.gguf.part          0600   the same file while it arrives
+  <name>.gguf.json          0600   a note: which row, how many bytes, which hash, since when
+  check.json                0600   what the check found on this computer
+```
+
+- **Where it is.** A directory named `locktender-models` in the folder the default store lies
+  in: `~/Library/Application Support` on macOS, elsewhere `$XDG_DATA_HOME` when that variable
+  holds an absolute path, and `~/.local/share` otherwise. It is the same folder whichever store
+  is open: neither `--store` nor `WDVA_GATE_STORE` moves it, and it has no earlier name.
+- **Nothing in it is sealed, and nothing in it is the owner's.** A model file is a public file,
+  the same for every store. `check.json` and the note hold no text of a document, a question or
+  an answer. That is why it lies outside the store, where everything but `run/` is sealed.
+- **Permissions.** `wdva gate setup` creates the folder with mode 0700 and every file with mode
+  0600. A folder that is no directory, belongs to another user or gives the group or others any
+  access is not used (`not_private`).
+- **No store in it or around it.** A models folder that holds `keyslot.wdva`, or lies directly in
+  a directory that does, is refused (`in_a_vault`).
+- **Whether a row's file is there** is decided each time something asks, by the file's name, its
+  size, its owner, its mode and its being a plain file and no link: `missing`, `arriving` (only
+  the part is there), `wrong`, or `present`. That reads no byte of the file. `wdva gate setup
+  --verify` and the check read all of it and compare its SHA-256 with the row's. Neither is what
+  protects a load: the process that runs the model hashes the file through the descriptor it
+  then loads from, at every start, and refuses another file.
+- **One writer.** The part is locked by the one program that writes it; a second `wdva gate
+  setup` for the same file ends with `busy`. A download that broke off keeps its part, and the
+  next run continues it. A part whose finished size or SHA-256 is not the row's is deleted.
+  Where the site announces a file of another size before a byte is read, the part is kept and
+  the download ends with "the site answered with a file of another size".
+- **How a file gets there.** By the download of `wdva gate setup`, from an address on
+  `huggingface.co` that the list names with the revision of the repository, or by `--from FILE`,
+  which copies a file the owner names and keeps it only when its size and SHA-256 are the row's.
+  Nothing else writes a model file, and the running app writes nothing in this folder.
+
+**The note** `<name>.gguf.json` is a convenience and decides nothing. It is one JSON object of at
+most 4,096 bytes with exactly these keys:
+
+| Key | Value |
+| --- | --- |
+| `format` | 1 |
+| `row` | The id of the row in the list of measured models |
+| `bytes`, `sha256` | The file's size and SHA-256, as the row has them |
+| `fetched` | When the file was complete, as `2026-11-27T12:00:00Z` |
+| `how` | `"download"` or `"file"` (handed over with `--from`) |
+
+A note that cannot be written does not fail the adoption of a verified file.
+
+### The result of the check
+
+`check.json` holds what `wdva gate setup` and `wdva gate check` found on this computer. It is
+written in one step, with mode 0600, and holds counts, seconds, sizes, hashes and names of the
+engine's files. It holds no text of a question or of an answer, and nothing of a store. It was
+written by a program of this account and is not sealed: it says what a check found, and proves
+nothing.
+
+```json
+{"format": 1, "selftest": {…}, "check": {…}}
+```
+
+Each command writes its own part and leaves the other as it is.
+
+**`selftest`**, written by `wdva gate setup` after its one test question. It holds the keys of
+its tries and never a verdict:
+
+| Key | Value |
+| --- | --- |
+| `date` | When, in UTC |
+| `row`, `file_sha256`, `engine` | The row's id, the model file's SHA-256, the engine's version |
+| `tries` | `{"file_limit", "no_file_limit", "macos_tool"}`, each `{"tried", "loaded", "answered"}` with `true`, `false` or `null`: whether the model's process was started with the limit on written files and without it, and how far each got. `macos_tool` is a place for a later version; nothing tries it today |
+| `gpu_build`, `layers_gpu`, `layers_total` | Whether the engine's build can use a graphics processor, and the layers the engine itself reported there; `null` where it reported nothing |
+| `seconds` | How long the one answer took |
+| `line` | The `FAILED` line where the test did not work, else empty |
+
+**`check`**, written by `wdva gate check`:
+
+| Key | Value |
+| --- | --- |
+| `date`, `full` | When; whether all 90 questions were asked |
+| `machine` | `system`, `release`, `macos`, `chip`, `memory_bytes`, `python`, `implementation`, `environment` (whether the Python is a uv tool's, a virtual environment's or another) |
+| `engine` | `binding`, `version`, `state` (`ready`, `missing`, `incomplete`, `not_measured`, `other_files`, `withdrawn`), `platform`, `gpu_build`, `libraries` and `python_files` (the files that were hashed, each with its SHA-256), `as_measured`, and `loaded`: the names of the libraries the process really loaded |
+| `row`, `file`, `file_sha256`, `file_bytes` | The row's id; `measured`, or what was wrong with the file; the row's hash and size |
+| `load` | `verify_seconds`, `hash_seconds`, `load_seconds`, `layers_gpu`, `layers_total`, `layers_by_device` (how many layers the engine put on each device it named), `gpu_limit_bytes` (the most the system gives the graphics processor, where the engine said it) and `through` (`descriptor`, `dev_fd` or `path`: how the model file was handed to the engine) |
+| `tries` | As in `selftest` |
+| `speed` | `median_seconds`, `slowest_seconds`, `read_tokens_per_second`, `write_tokens_per_second` |
+| `memory` | `child_peak_resident_bytes`, `child_footprint_bytes`, `system_fell_bytes` (how far the system's free memory fell; printed, never part of the verdict), `tier` (32, 16 or 8), `budget_bytes`, `fits_this`, `fits_32` |
+| `answers` | `asked`, `answered`, `passages` (which of the two tables of passages was read), `same_class`, `same_text`, `new_text`, `there` and `here` (each `{"right", "declined", "neither"}`), `absent_not_declined` (`there`, `here`), and `questions`: per question id `class`, `there`, `same_text`, `marks` (the marks the project's run has for this very text, else `null`), `seconds`, `cut` |
+| `disk` | `looked_in`, `named`, `others`, `complete`: which folders for temporary files, caches and crash reports were looked at before and after, the names of new or grown files that hold the engine's, Python's or the app's name, and how many others there were |
+| `verdict` | `{"line", "code"}`: the last line as printed, and the exit code |
+
+`null` stands for "not known" or "not looked at". The app reads three things from this file:
+whether a check passed here for the very row, file hash and engine version in use (only then
+does the page say "Checked"); whether the engine reported the graphics processor in use; and, on
+a Mac, whether the model loaded with the limit on written files, without which the app does not
+start it that way. A `check` whose memory did not fit makes the app pass over that row.
+
+### The list of measured models
+
+`src/wdva/gate/data/readers.json` ships with the package. Nothing in the code names a model or
+an engine version: the commands and the app read them here.
+
+| Key | Value |
+| --- | --- |
+| `format` | 1 |
+| `benchmark` | One line about the test the scores come from |
+| `engine.binding`, `engine.licence` | The engine's package (`llama-cpp-python`) and its licence |
+| `engine.versions[]` | The measured versions. The first is the one a new install gets. Each has `version`, `gpu_layers_line` (the form of the line in which this version reports the layers on the graphics processor), and `files`, per platform (`macosx_11_0_arm64`, `manylinux_x86_64`, `manylinux_aarch64`): `url`, `bytes` and `sha256` of the ready file, `python_files` (the two Python files of the binding that the model's process runs, each with its SHA-256) and `libraries` (every native library of the ready file, each with its SHA-256) |
+| `engine.withdrawn[]` | `{"version", "why"}` for a version on which a flaw is known. Empty today |
+| `budget_gb` | How many GB a model may take on a computer of 32, 16 and 8 GB: 12, 6 and 3 |
+| `rows[]` | One measured model file each |
+
+A row:
+
+| Key | Value |
+| --- | --- |
+| `id`, `role`, `name`, `maker`, `licence`, `parameters` | The id used on the command line; `reader`; what the page calls the model; who made it; its licence; its count of parameters |
+| `original` | `hub` and `revision` of the model as its maker published it |
+| `file` | `hub`, `revision`, `name`, `bytes`, `sha256`, `bits`, `made_by` (a phrase), `maker`, and `by_maker`: whether the model's maker made this file |
+| `memory` | `peak_bytes`, the most the model's process took in the row's run through the app's own path; `measured_on`; `on_a_mac_bytes`, `null` until a Mac has measured it |
+| `tokens` | `markers` and `text`: every token of the file's vocabulary of the kinds control, user-defined or unknown, each as `[id, text]`, named as a marker or as text |
+| `prompt` | `id`, `system`, `user_form` (`passages-then-question-1` or `passages-then-question-1-trimmed`), `passage_label`, `worked_examples`, `passages`, `layout` (the prompt as pieces: `marker`, `text` or `slot`), `ends`, `thinking` |
+| `decoding` | `temperature` (0), `max_new_tokens` (80), `repeat_penalty`, `context_tokens` (4,096) |
+| `refuse_if_output_has` | Marker texts that make an output a failed one |
+| `adapter_form` | `null`: no adapter is loaded in this version |
+| `scores[]` | One entry per run of the 90 questions: `date`, `engine`, `path`, `search`, `by_rule` (`right`, `declined`, `open`, `absent_declined`, `absent_open`), `marked[]` (per marking: `by`, `right`, `wrong`, `declined`, `absent_declined`, `invented`, `polish_right_of_24`), `independently_checked`, `product_path` |
+| `status` | `product-path` once a run through the app's own path is marked. The app answers only with such a row; `measured` is a row that a command may fetch by its id and the app does not use |
+
+Which row a computer gets: of the rows with status `product-path` whose `memory.peak_bytes`,
+with 0.6 GB beside it, is inside the budget of the computer's size: rows more than three right answers below the best
+are dropped; of the rest the one with the fewest wrong and invented answers is taken; where
+others are within two of it, a file its model's maker published comes first, then the smaller
+file. A computer counts as 32 GB from 30 GB of reported memory, as 16 GB from 15 and as 8 GB
+from 7.5. Today that is no row under 15 GB, `phi-4-mini-instruct.q4_k_m` from 15 GB and
+`gemma-4-e4b-it.q4_0` from 30 GB.
+
+`src/wdva/gate/data/checked_machines.json` is `{"format": 1, "machines": []}`. An entry is a
+result the project has on record from a real computer, with exactly the keys `name`, `system`,
+`chip`, `memory_gb`, `date`, `row`, `engine` and `line`. The list is empty: no result from a Mac
+is on record, and while none from a Mac with 32 GB or less is, the commands print "Not yet run
+on a 32 GB Mac."
+
+### The test data of the check
+
+`src/wdva/gate/data/bench/` holds the invented documents and the questions that `wdva gate
+check` and the setup's test question use. None of it is anybody's document.
+
+| File | Holds |
+| --- | --- |
+| `corpus/*.txt` | The six invented documents |
+| `questions.jsonl` | The 90 questions, one object a line: `id`, `doc`, `lang`, `kind`, `question`, `gold` (the strings a right answer has to hold) |
+| `draw30.json` | `format`, `from`, `composition`, `ids`: the 30 fixed questions of the check |
+| `passages.json` | `format`, `cut`, `searches`, `texts` (every passage by its name), and two tables that give each question its three passages: `benchmark` (at most two of one document) and `product` (what the app's own search returns in a store with the six documents) |
+| `reference/<row id>.json` | The project's own run of that row's file: `format`, `row`, `file_sha256`, `engine`, `passages`, `product_path`, `answer_text`, and per question id `sha256` (of the answer's text), `class` (`right`, `declined`, `neither`, by the rule), `marks` and `by_reading`. No answer's text is in it |
+
+The check compares an answer by the class the rule gives it, and by the hash of its text. An
+answer whose hash is the reference's carries that answer's marks; any other text is new and is
+not marked. The marks (`right`, `wrong`, `declined`, `invented`) were given by AI models working
+for the project, not by people; `tests/data/answers/marks/` in the repository holds them with
+their conventions, and `tests/data/answers/` the answers' texts.
 
 ## Sealed files
 
@@ -1038,15 +1207,17 @@ Cache-Control: no-store
 Connection: close
 ```
 
-**The routes.** There are 32. `POST` bodies are JSON objects; a field that the route does not
+**The routes.** There are 35. `POST` bodies are JSON objects; a field that the route does not
 know is an error. "Owner mode" marks what is refused with `reauth_required` once ten minutes have
 passed since the passphrase was last given for it; an empty cell means that the route never asks
 for it. While the store is locked, `GET /api/state`, `POST /api/unlock`, `POST /api/lock` and
 `POST /api/interface` do their work and every other route answers 409 `locked`, with two
 exceptions that are answered before that question is asked: `POST /api/store/create` answers 409
 `conflict` because the store exists, and `POST /api/demo/again` answers 404 outside a demo. In a
-run for this page all 32 were called against a locked store: four did their work, two were
-these exceptions, and 26 answered 409 `locked`.
+run for this page, made when there were 32 routes, all 32 were called against a locked store:
+four did their work, two were these exceptions, and 26 answered 409 `locked`. The three routes
+of [the owner's own question](#the-owners-own-question) came later; the app's tests call them
+against a locked store, and each answers 409 `locked`.
 
 | Route | Does | Owner mode |
 | --- | --- | --- |
@@ -1064,6 +1235,9 @@ these exceptions, and 26 answered 409 `locked`.
 | `POST /api/approvals/release` `{app, ref, body_sha256}` | Approves one passage for one client, once; 409 `changed` when its text is no longer the one with that hash | |
 | `POST /api/approvals/dismiss` `{app, ref}` | Takes a passage off the waiting list, or withdraws an approval that was not used | |
 | `POST /api/try` `{question}` | Answers the owner's own question with the one passage a search by its words finds first, as an approval would show it ([below](#the-trial-question)). Nothing is released, recorded or counted | Never. It has a permission of its own: the passphrase entered within ten minutes, else 403 `trial_reauth_required` |
+| `POST /api/ask` `{question}` | Gives the owner's own question to the model on this computer and answers `{"id": …}` ([below](#the-owners-own-question)). Nothing is released, recorded or counted | Never. It has the trial's permission: the passphrase entered within ten minutes, else 403 `trial_reauth_required` |
+| `POST /api/ask/result` `{id}` | How far that question is, or its result, which is handed out once | |
+| `POST /api/ask/stop` `{id}` | Stops that question and drops it | |
 | `GET /api/documents` | The collections with their documents, and what can be uploaded: `upload` holds the suffixes, the greatest size, whether PDFs can be read, and `install`, the command line that adds what reads PDFs to this installation | |
 | `POST /api/documents?collection=&name=` | Adds one document. The body is the file's bytes, not JSON | |
 | `DELETE /api/documents/<id>` | Removes a document | |
@@ -1100,14 +1274,16 @@ hold; never a byte from it.
 | A JSON body | at most 64 KiB; a longer one is refused from its stated length (413) |
 | An uploaded file | at most 20 MiB, refused in the same way |
 | Requests that carry a passphrase (`store/create`, `unlock`, `reauth`) | checked one at a time, whichever connection they come on; a wrong passphrase is answered no sooner than one second after its turn began |
-| Trial questions (`try`) | at most 20 are looked up in any 60 seconds of one unlocked session; the next is answered 429 `too_many` |
+| Trial questions (`try`) and questions to the model (`ask`) | together at most 20 are looked up in any 60 seconds of one unlocked session; the next is answered 429 `too_many` |
+| Questions to the model | one at a time; a second while one is under way is answered 409 `busy`. One question has 120 seconds for loading the model and writing together |
 | Connections served at once | 64. When all are taken, the connection that has waited longest without showing the session is closed and the new one takes its place. The new one is closed at once only when every place is held by a connection that showed the session, or when 16 connections that were told to go have not gone yet |
 | A connection that sends nothing | closed after 30 seconds |
 
 ### What the answers say about the interface
 
-Some fields of seven answers are there for the page and say nothing about the documents. (One
-more field of the state, `trial`, belongs to [the trial question](#the-trial-question).)
+Some fields of seven answers are there for the page and say nothing about the documents. (Two
+more fields of the state belong elsewhere: `trial` to [the trial question](#the-trial-question)
+and `answers` to [the owner's own question](#the-owners-own-question).)
 
 | Answer | Field | Value |
 | --- | --- | --- |
@@ -1137,8 +1313,9 @@ is taken when it is such an id, and `generic` otherwise.
 `POST /api/try` answers the owner's own question with one passage: the one that a search by the
 question's words finds first, as the text an approval for it would show. No client is involved.
 Nothing is released, nothing is appended to the record, and nothing is counted against a limit.
-It is the one route that returns stored text which was neither released nor asked for by a
-client, so it has a condition of its own, apart from owner mode. The page calls it from the
+It returns stored text which was neither released nor asked for by a client (the only other
+routes that do are those of [the owner's own question](#the-owners-own-question), under the same
+condition), so it has a condition of its own, apart from owner mode. The page calls it from the
 box "Ask your documents" on Home, and from nowhere else.
 
 **The request** is `{"question": text}` and nothing else. After the checks that every request
@@ -1150,7 +1327,8 @@ answers:
 2. The store is unlocked: else 409 `locked`.
 3. The trial's permission holds (below): else 403 `trial_reauth_required` ("Enter your
    passphrase again.").
-4. Fewer than 20 questions of this unlocked session were looked up in the last 60 seconds: else
+4. Fewer than 20 questions of this unlocked session were looked up in the last 60 seconds,
+   trial questions and questions to the model counted together: else
    429 `too_many` ("Wait a moment before the next question.").
 
 Only then is the index asked. A request that fails at 3 or 4 is answered before the question is
@@ -1224,6 +1402,147 @@ In the run, 50 questions (34 that found a passage, 9 that matched nothing, 7 wit
 left the head of the record, the number and the size of the sealed files, `cursor`, `today`,
 the activity list and the list of approvals as they were, and `trial.questions` was 50 higher.
 Of 23 questions sent in one minute, 20 were answered and three were refused with `too_many`.
+
+### The owner's own question
+
+Three routes answer the owner's own question with a small language model that runs on the same
+computer. `POST /api/ask` takes the question and answers an id; `POST /api/ask/result` says how
+far the model is and then hands out the result, once; `POST /api/ask/stop` ends it. No client is
+involved. Nothing is released, nothing is appended to the record, nothing is counted against a
+limit, and nothing leaves the computer: the app's process opens no connection for it, and the
+process that runs the model is handed the text through a pipe and opens none either. The page
+calls the three from the box "Ask your documents" on Home, and from nowhere else. No adapter is
+loaded: the model is the file of [the list](#the-list-of-measured-models), as it was measured.
+
+**`POST /api/ask` `{"question": text}`** answers 200 `{"id": "<16 hexadecimal characters>"}`.
+After the checks that every request has to pass, these come in a fixed order, the first that
+fails answers, and all of them before the index is touched:
+
+1. The question: 400 `invalid` ("Ask a question.") when it is missing, is not text, or holds
+   nothing but blanks.
+2. The store is unlocked: else 409 `locked`.
+3. The permission of [the trial question](#the-trial-question) holds: else 403
+   `trial_reauth_required`. It is the same permission and the same clock.
+4. Fewer than 20 questions and trial questions of this unlocked session in the last 60 seconds:
+   else 429 `too_many`.
+5. Answers are ready on this computer: else 409 `answers_not_ready` ("Answers are not ready on
+   this computer."), with the state's word (below) as the error's `reason`.
+6. No other question is being answered: else 409 `busy`.
+
+A question that is refused is not counted. One that is accepted is counted as a trial question
+is, in `trial.questions` and `trial.since_start`.
+
+**Which passages the model reads.** At most three, best first, found by the search of
+[the trial question](#the-trial-question) with three differences, because what is found is read
+on this computer and does not leave: a word with a digit is searched for; all the passages may
+be of one document; and a passage that cannot be shown is left out and the next best takes its
+place. Every collection of the store is searched. Each passage is rendered as
+[a read](#passages-and-refs) renders it, so each listed string is `[REDACTED]` before the model
+sees the text, and the listed strings are replaced in the question too. A search that finds
+nothing is finished at once (kind `none`) and starts no process. A prompt that is longer than
+the model's context is made again with one passage fewer, down to one; the result says how many
+were really read.
+
+**The process that runs the model.** The app starts it as `python -I -X utf8 <path of
+reader_child.py>`, the Python that runs the app, with a fixed environment of six names. It
+imports nothing of this package and nothing of the cipher library, and it is given no key and
+no path into a store. Before any native code runs it hashes the engine's files that run, the
+libraries and the binding's two Python files, against the list, and every library it then
+loads must be a listed one. It hashes the model file through the descriptor it loads from. The
+app talks to it through its standard input and output: the row, then per question the prompt
+as pieces, where text from a document or the question never becomes a marker of the model. On
+Linux the process is started with a limit of zero bytes on the files it may write; on macOS
+only once [`check.json`](#the-result-of-the-check) says the model loaded that way there
+(`answers.file_limit` in the state). Nothing confines its network access but its own code:
+under a system-call trace on Linux it made no socket call, and on macOS that was not looked
+at. It is kept for 600 seconds after the last question, and ended when the store locks, when a
+question is stopped while it works on it, and when a question takes more than 120 seconds.
+
+**`POST /api/ask/result` `{"id": text}`** answers 200 with one of:
+
+```json
+{"state": "loading", "seconds": 3}
+{"state": "writing", "seconds": 7}
+{"state": "done", "kind": "answer", "answer": "…",
+ "source": {"title": "…", "passage": 2, "passages": 7, "sentence": "…"},
+ "marks": [{"mark": "number", "value": "1,450"}],
+ "passages": [{"title": "…", "passage": 2, "passages": 7, "body": "…", "replaced": 0}],
+ "reader": {"id": "…", "name": "…"}, "seconds": 16.2, "checked_here": false,
+ "trial_until": "2026-11-27T18:10:00Z"}
+{"state": "done", "kind": "declined", "answer": null, "source": null, "marks": [], "passages": […], …}
+{"state": "done", "kind": "none", "reason": "no_match", "answer": null, "source": null, "marks": [], "passages": [], …}
+{"state": "done", "kind": "failed", "why": "stopped", "answer": null, "source": null, "marks": [], "passages": [], …}
+```
+
+| Member | Value |
+| --- | --- |
+| `seconds` | While under way: whole seconds since the question was accepted. In a result: how long it took |
+| `kind` | `answer`; `declined` (the model wrote nothing but that the passages do not hold it); `none` (the search found no passage, with `reason` `no_words`, `no_documents` or `no_match`); `failed` (no answer, with `why` `stopped`, `slow`, `memory` or `wrong_file`) |
+| `answer` | What the model wrote, decoded without its markers, with the listed strings replaced |
+| `source` | The sentence of a passage that shares most with the answer, chosen by the app by one rule, with the title of its document and the place of its passage; `null` where no sentence is close enough. The model did not quote it, and it proves nothing about the answer |
+| `marks` | What the app's checks found, one object each: `number` (with `value`: a number of the answer that is in no passage; one object per number), `nosource`, `quote` (quoted words that are in no passage), `cut` (stopped at the length limit), `both` (it answered and also said it found nothing), `two` (the question asks two things), `several` (the passages are of more than one document), `marker` (a passage or the question held a marker text of the model) |
+| `passages` | The passages the model really read, best first, each with the text as rendered and how many listed strings were replaced in it |
+| `reader` | The id and the name of the row that answered |
+| `checked_here` | Whether a check passed on this computer for this row, file and engine |
+| `trial_until` | Until when the permission holds |
+
+A result is handed out once; after it the id is unknown. 404 `not_found` ("That answer is no
+longer there.") for an id that never existed, was fetched, was stopped, was dropped 120 seconds
+after it was finished, or is of an earlier session. 409 `locked` once the store is locked, and
+while the session is being ended. The permission is not asked again here: a question accepted
+in the last seconds of the ten minutes is answered up to 120 seconds after them.
+
+**`POST /api/ask/stop` `{"id": text}`** answers 200 `{}`: the entry is dropped, and if the model
+was working on it its process is ended at once. An id that is not there is 200 `{}` as well.
+409 `locked` while locked.
+
+**What a question leaves.** What a trial question leaves, and nothing more: no entry in the
+record, no change to a sealed file, no count against a limit, no passage on the waiting list,
+and the two counts of `trial`. The question, the passages, the table of word weights the search
+hands out with them, and the answer are kept in the app's memory until the result is fetched,
+stopped or dropped, and in the memory of the model's process while it works. Nothing of them is
+written to a file by the app.
+
+**The block `answers` of `GET /api/state`** is `null` while the store is locked or there is
+none; else:
+
+```json
+{"state": "ready", "command": null, "check_command": "wdva gate check",
+ "memory_bytes": 16868675584,
+ "reader": {"id": "phi-4-mini-instruct.q4_k_m", "name": "Phi-4-mini", "size": 2491874272,
+            "maker": "Microsoft", "licence": "MIT", "bits": 4, "own_file": false,
+            "counts": {"right": 46, "wrong": [16, 16], "invented": [2, 2]}},
+ "checked": null, "gpu": null, "file_limit": true,
+ "trial_until": "2026-11-27T18:10:00Z"}
+```
+
+`state` is the first of these words that applies, and it is also the `reason` of the refusal
+`answers_not_ready`:
+
+| Word | Holds when |
+| --- | --- |
+| `demo` | The app was started as a demo, which has no model |
+| `no_engine` | The engine is not installed in the app's environment, or without what its files import |
+| `engine_withdrawn` | The installed version is one the list has withdrawn |
+| `engine_not_measured` | The installed version is not on the list, or its files are not the listed ones |
+| `no_fit` | No row with status `product-path` fits this computer's memory, or a saved check measured more than fits |
+| `no_file` | The chosen row's file is `missing` or `arriving` in [the models folder](#the-models-folder) |
+| `unsafe_folder` | The models folder belongs to another user or is open to others |
+| `wrong_file` | A file of the row's name is there and is not the row's; the models folder holds a store; or the model's process refused the file's hash in this session |
+| `ready` | Otherwise |
+
+| Member | Value |
+| --- | --- |
+| `command` | `"wdva gate setup"` in the states `no_engine`, `engine_withdrawn`, `engine_not_measured`, `no_file`, `unsafe_folder` and `wrong_file`, else `null`. It and `check_command` are the only command texts the page shows for answers; no answer holds an install line or an address |
+| `reader` | The row that answers, or would once its file is there; `null` when none is chosen. `own_file` is the row's `file.by_maker`. `counts` are from the marked run through the app's own path: `right`, and the smallest and largest `wrong` and `invented` over its markings |
+| `checked` | `{"date", "same", "n", "seconds"}` when [`check.json`](#the-result-of-the-check) holds a passed verdict for the same row, file hash and engine version; else `null` |
+| `gpu` | `true` when the engine itself reported every layer on the graphics processor, `false` when it reported fewer or its build can use none, `null` when nothing was reported; from `check.json` |
+| `file_limit` | Whether the app starts the model's process with the limit on written files |
+
+The app works this out without opening a store or loading a model, keeps it for five seconds,
+and looks at the engine again at most once a minute while the state is not `ready`. So an
+install made while the app runs is seen without a restart, within about a minute. Nothing of
+this block moves `cursor`.
 
 ### The settings file of an AI application
 

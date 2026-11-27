@@ -135,14 +135,29 @@ documentation; none was tried in a real conversation), and you see the exact tex
 that left. It is not a wall: text that was released to a hosted AI app
 is with that app's provider, and nothing can recall it.
 
-![Home of a new vault: a sidebar with Home, Documents, Activity and Settings, and under "Start here" three numbered cards, "Add a document" with the buttons "Choose a file" and "Use a sample document", "Ask your documents" with a box that says "Add a document first.", and "Connect an app" with the four tiles Claude, ChatGPT, Grok and Other app and under them the sentence "Only apps installed on this computer can be connected, not websites, phone apps or Grok Bot."](docs/images/gate-home.png)
+![Home of a new vault: a sidebar with Home, Documents, Activity and Settings, and under "Start here" three numbered cards, "Add a document" with the buttons "Choose a file" and "Use a sample document", "Ask your documents" with the sentence "Answers are not installed yet. Until then this box shows the passage an app would get.", the command wdva gate setup under "Run in Terminal" and a box that says "Add a document first.", and "Connect an app" with the four tiles Claude, ChatGPT, Grok and Other app and under them the sentence "Only apps installed on this computer can be connected, not websites, phone apps or Grok Bot."](docs/images/gate-home.png)
 
 You use it in your browser, in English or Polish. **Home** shows what waits for your yes, a box
-that asks your documents and shows the one passage an AI app would get, and buttons that connect
+that asks your documents, and buttons that connect
 Claude Desktop, ChatGPT (with Codex, which according to OpenAI's documentation reads the same
 settings file) and Grok Build. **Documents** and **Activity** are beside it in a sidebar, and
 **Settings** leads to six pages with every setting. A new vault opens on Home: choose a
 passphrase, add a document, ask it a question, connect an app.
+
+**The box that asks your documents** works in two ways. As installed, it shows the one passage an
+AI app would get for your question. After two more commands, `wdva gate setup` and
+`wdva gate check`, a small language model that runs on your own computer reads up to three
+passages and writes a short answer, shown with the sentence of your document it rests on; the
+question, the passages and the answer are sent nowhere and are not recorded. The setup installs
+an engine (llama-cpp-python) and downloads one model file, each after asking: Phi-4-mini-instruct
+(2.5 GB) for a Mac with 16 GB, gemma-4-E4B-it (5.2 GB) for 32 GB or more. The model can be wrong.
+On the project's 90 test questions about six invented documents the smaller one answered 46 of
+72 correctly and 16 wrongly, declined 10, and invented an answer to 2 of the 18 questions that
+had none; the larger one 48, 4 and 20, and invented none. AI models marked those answers, not
+people, and no lawyer or doctor took part. No adapter is used in this version. **None of it has
+been run on a Mac by the project yet**; it was built and measured on one Linux machine, and it is
+not yet run on a 32 GB Mac. [The guide](docs/GATE.md#answers-from-a-model-on-your-mac) has the
+steps and what the check prints.
 
 Try the demo. It runs on invented documents and plays an AI app against them, and a card on its
 Home says where the demo is and what you can do next. Locktender runs on macOS and Linux and
@@ -164,6 +179,8 @@ python3 -m venv ~/.venvs/locktender
   limits per app, per kind of app and per document, with your approval passage by passage where
   you ask for it. An app connected from Home is set to "Ask me each time".
 - Records every result with its exact text before it is handed over, and shows it to you.
+- Answers your own questions on Home with a small model on your computer, once you have set
+  that up; such an answer is not sent and not recorded, and it can be wrong.
 - Connects an app for you. "Connect" writes one entry into that app's own settings file, keeps a
   copy of the file as it was before each change, and changes nothing else in it. Nobody has
   tried the result with the apps themselves.
@@ -249,6 +266,7 @@ print(AdapterBundle.load("my-adapter.wdva", key=key).summary())  # what the key 
 | `wdva rekey VAULT` | Re-encrypt under `--new-key-file` or `--new-passphrase` | core |
 | `wdva destroy-key FILE` | Overwrite and delete a key file (crypto-shredding, with its [limits](docs/THREAT_MODEL.md#crypto-shredding)) | core |
 | `wdva gate app` | Start [Locktender](#locktender-preview); `--demo` runs it on invented documents, `--view basic` or `--view pro` chooses the page it opens on (Home, or Overview under Settings). `wdva gate mcp` is the program an AI app starts, `wdva gate config HOST` prints the configuration for one app ([docs/GATE.md](docs/GATE.md#command-reference)) | `gate` |
+| `wdva gate setup` | Install the engine and download the model file with which a model on this computer answers questions on Home, each after asking; the only command that downloads. `wdva gate check` then asks the model 30 questions about invented documents and says whether answers work on this computer ([docs/GATE.md](docs/GATE.md#answers-from-a-model-on-your-mac)) | `gate` |
 
 `wdva COMMAND --help` lists every option. **Credentials** come from `--key-file PATH`, from
 `--passphrase` (an interactive prompt), or from the environment: `WDVA_KEY_FILE`, then `WDVA_KEY`

@@ -17,7 +17,7 @@ that left.
 - **A record.** Every result is written down with its exact text before it is handed over. You
   read it on the same page: what left, row by row, and under Settings every entry.
 
-![Home of a new vault: a sidebar with Home, Documents, Activity and Settings, and under "Start here" three numbered cards, "Add a document" with the buttons "Choose a file" and "Use a sample document", "Ask your documents" with a box that says "Add a document first.", and "Connect an app" with the four tiles Claude, ChatGPT, Grok and Other app and under them the sentence "Only apps installed on this computer can be connected, not websites, phone apps or Grok Bot."](images/gate-home.png)
+![Home of a new vault: a sidebar with Home, Documents, Activity and Settings, and under "Start here" three numbered cards, "Add a document" with the buttons "Choose a file" and "Use a sample document", "Ask your documents" with the sentence "Answers are not installed yet. Until then this box shows the passage an app would get.", the command wdva gate setup under "Run in Terminal" and a box that says "Add a document first.", and "Connect an app" with the four tiles Claude, ChatGPT, Grok and Other app and under them the sentence "Only apps installed on this computer can be connected, not websites, phone apps or Grok Bot."](images/gate-home.png)
 
 The page opens on **Home**: what waits for you, a box that asks your documents, the buttons that
 connect your apps, and what left last. **Documents** and **Activity** are a press away.
@@ -168,9 +168,10 @@ Things to try:
    of step 1, "claude-desktop asked for a passage that waits for you"; the line on Home does not
    count it, because it is a card there.
 6. **Ask the demo's documents.** Type "When is the rent due?" into the box "Ask your documents"
-   and press "Ask". A card marked "Trial" shows the one passage an app would get for these
-   words, here passage 2 of 9 of “lease-2025”, and the words it was found by. Its first sentence
-   names the three apps of the demo and says that they "can read this passage without asking
+   and press "Ask". The demo has no model that writes answers, and a line above the box says
+   so: "The demo has no model: it shows what an app would get." A card marked "Trial" shows the
+   one passage an app would get for these words, here passage 2 of 9 of “lease-2025”, and the
+   words it was found by. Its first sentence names the three apps of the demo and says that they "can read this passage without asking
    you, inside the limits you set." The two buttons under the passage send nothing: "This is a
    trial on this computer: nothing is sent and nothing is recorded." While a passage waits under
    "Waiting for you", the trial card has no buttons and says "A real request is waiting above."
@@ -277,7 +278,9 @@ Terminal window.
 Whichever way you choose:
 
 - `wdva[gate]` installs the package with what the app needs: the MCP SDK, through which AI apps
-  talk to it, and pypdf, which reads PDFs. `wdva` alone installs neither.
+  talk to it, and pypdf, which reads PDFs. `wdva` alone installs neither. It installs no
+  language model and nothing that runs one:
+  [Answers from a model on your Mac](#answers-from-a-model-on-your-mac) is a step of its own.
 - Keep the environment and the vault where they are once you have connected an app: the entry
   in the app's settings file names the Python and the place of the vault. After moving or
   reinstalling either, press the app's tile on Home. The sheet says that the entry "points
@@ -287,6 +290,242 @@ Whichever way you choose:
 - The demo line in [Try it in two minutes](#try-it-in-two-minutes) (`uv run` in a clone) is fine
   for looking around. Its environment lives in the folder `.venv` of the clone and disappears
   with it, so install properly before you connect a real app.
+
+## Answers from a model on your Mac
+
+The box "Ask your documents" on Home can do more than show a passage. With two more commands, a
+small language model that runs on your Mac reads the passages the box finds, three at most, and
+writes a short answer; Home shows it with the sentence of your document it rests on. Nothing of
+a question or an answer is sent anywhere or written into the record.
+
+This part is optional. Without it everything else on this page works as described, and the box
+shows the passage an app would get.
+
+Know three things before you start:
+
+- **None of this has been run on a Mac by the project.** Everything below was built and run on
+  one Linux machine with 16 GB of memory and no graphics processor. What the commands print on a
+  Mac is quoted from their code; how long anything takes on a Mac is not measured. The third
+  command, `wdva gate check`, exists because of this: it finds out on your Mac.
+- **The model can be wrong**, and the test behind the numbers below is small:
+  [How often the model was wrong in our test](#how-often-the-model-was-wrong-in-our-test).
+- **No adapter is used in this version.** The model answers from the passages it is handed, and
+  from nothing else of yours: it was not taught on your documents.
+
+You need an Apple Silicon Mac with 16 GB of memory or more, about 3 GB of free disk on a 16 GB
+Mac and about 6 GB on a larger one, and a network connection for step 2, once. On a Mac with
+less memory step 2 ends, after the engine, with "No measured model fits this computer's memory
+(8 GB)."; on an Intel Mac it says "Answers are not offered on this computer." and does nothing. The steps, in order:
+
+**1. Install Locktender**, with the line of [Install on a Mac](#install-on-a-mac), unchanged.
+It installs no model and no engine.
+
+**2. Set up answers.**
+
+```bash
+wdva gate setup
+```
+
+The command has two steps. Each says what it will fetch and from where, and asks before it does
+anything. Answered with anything but `y` or `yes`, a step opens no connection and starts no
+program.
+
+*The engine* is the program that runs the model: `llama-cpp-python` 0.3.38 (MIT licence), one
+file of about 29 MB from its maker's release page on github.com. The command prints the file's
+SHA-256 and the exact line it is about to run, and asks:
+
+```text
+Answers need an engine, the program that runs the model: llama-cpp-python 0.3.38 (MIT licence).
+It is one file of about 29 MB from its maker's release page on github.com.
+SHA-256 of the file: 268bc30ee8eac4f8256b2702654436d968807529225d8c64f55e63a96208e62b
+The command that installs it for this Python, and changes nothing else there:
+  <the installer's line, with the full path of this Python, the file's address and its SHA-256>
+The installer fetches the file from github.com, which passes the request on to a storage host of its own.
+Both learn your network address and which file you fetch.
+Install it now? [y/N]
+```
+
+On `y` it runs that line: uv where uv is on your PATH, else the pip of the Python that runs
+Locktender. Both compare the file with the SHA-256 and refuse another file. The engine goes into
+the environment Locktender is installed in and nowhere else; the other packages the engine's file
+asks for are not installed, because the program that runs the model does not use them.
+Afterwards Locktender itself hashes the engine's files that run and compares them with its list;
+it does that again every time the model's program starts. It then says "The engine is installed:
+llama-cpp-python 0.3.38, and its files are the ones that were measured."
+
+*The model file* is chosen by how much memory your Mac has, from a list of measured models that
+ships with Locktender:
+
+| Your Mac has | The model | The file | Memory while it answers |
+| --- | --- | --- | --- |
+| less than 16 GB | None: no measured model fits | | |
+| 16 GB up to 24 GB | Phi-4-mini-instruct (Microsoft, MIT licence), as a 4-bit file made by a third party, "unsloth" | 2.5 GB (2,491,874,272 bytes) | about 4.2 GB, measured on Linux |
+| 32 GB or more | gemma-4-E4B-it (Google, Apache-2.0 licence), as the 4-bit file its maker published | 5.2 GB (5,154,941,280 bytes) | about 7.5 GB, measured on Linux |
+
+Both files come from huggingface.co. For a 16 GB Mac the command prints this, and asks:
+
+```text
+Locktender can answer questions about your documents with a model that runs on this Mac.
+This Mac has 16 GB of memory. The model chosen for it:
+  Phi-4-mini-instruct (Microsoft, MIT licence), prepared as a 4-bit file by a third party ("unsloth")
+  2.5 GB to download from huggingface.co, 2.5 GB on disk, about 4.2 GB of memory while it answers
+  Its address: https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/resolve/78eb92a46fc37e6b524df991ed9aca9bc6aa7b80/Phi-4-mini-instruct-Q4_K_M.gguf
+  On our 90 test questions about invented documents: 46 of 72 right, 16 wrong, 10 declined;
+  2 of 18 answers invented (the answers were marked once). Not yet run on a 32 GB Mac.
+The download tells huggingface.co your network address and which file you fetch. It sends
+nothing about you or your documents. After it, nothing is fetched again.
+Download now? [y/N]
+```
+
+On a Mac with 32 GB or more the same lines name gemma-4-E4B-it, 5.2 GB, about 7.5 GB of memory,
+and "48 of 72 right, 4 wrong, 20 declined; 0 of 18 answers invented". The memory figures are
+what the model's program took on the Linux machine; what it takes on a Mac is not measured.
+
+On `y` a line counts the gigabytes and the minutes left. A download that breaks off continues
+where it stopped when you run the command again. The finished file is compared with the size and
+the SHA-256 on the list, and a file that is not the measured one is deleted. Then the model is
+asked one test question about an invented document:
+
+```text
+The file is complete and is the one that was measured (SHA-256 checked).
+It answered a test question in {n} seconds.
+The model runs on this Mac's graphics processor.
+```
+
+The last line is printed only when the engine itself reported it; otherwise the line is "Run
+`wdva gate check` to see whether the graphics processor is used."
+
+The model file lies in a folder of its own, `~/Library/Application Support/locktender-models`,
+outside the folder of every vault. It is a public file and is not sealed; it holds nothing of
+yours. [What leaves your computer and what does not](#what-leaves-your-computer-and-what-does-not)
+says more.
+
+**3. Check it on your Mac.**
+
+```bash
+wdva gate check
+```
+
+The check asks the model 30 fixed questions about invented documents that ship with Locktender,
+and compares the answers with the ones the project got from the same file on Linux. It opens no
+vault and reads nothing of yours, and it sends nothing. In a Terminal window a line counts the
+questions; where its output goes into a file or a pipe it prints nothing for some minutes. On
+the Linux machine it took about nine minutes on the processor alone, and printed this:
+
+```text
+1. The engine. llama-cpp-python 0.3.38, and its files are the ones that were measured.
+   Graphics processor: no (this build has none).
+2. The model. Phi-4-mini (2.5 GB) is the file that was measured (hashed in 2.3 s). It loaded in 2.3 s.
+3. Speed. A question with three passages was answered in 15.7 seconds at the median (slowest: 29.5).
+4. Memory. This computer has 16 GB and is allowed 6 GB for this.
+   The model's program took 4.19 GB at the most, so it fits.
+5. Answers. 30 fixed questions about invented documents: 30 fall in the same class as in our own
+   run of this file (there 16 right, 8 declined, 6 neither; here 16 / 8 / 6).
+   30 answers are word for word the ones that were marked there; 0 are new texts that were not marked.
+PASSED on this computer, on the processor only.
+```
+
+On a Mac the paragraphs say "this Mac", the second line of the first paragraph is meant to read
+"Graphics processor: yes, {n} of {n} layers (the engine's own report).", and the last line is
+one of these. The exit code is 0 for a pass, 1 for a failure and 2 where something is missing.
+
+| Last line | It means | What to do |
+| --- | --- | --- |
+| `PASSED on this Mac.` | The engine's files and the model file are the measured ones, the engine reported every layer on the graphics processor, at least 28 of the 30 answers fall in the same class as in the project's run with the count of right answers no more than two away, and the memory the model's program took is inside what a Mac of this size is allowed (6 GB of 16, 12 GB of 32). | Nothing. The answer card and Settings now say that this computer was checked. |
+| `PASSED on this Mac. Not yet run on a 32 GB Mac.` | The same, on a Mac with more than 32 GB. The fourth paragraph says whether the memory it measured would fit the 12 GB a 32 GB Mac is allowed. That is arithmetic: it does not show how a 32 GB Mac behaves when memory is short. | Nothing. |
+| `FAILED: answers are not installed.` and the other lines about the engine: `... the engine is not a version that was measured.`, `... the engine's files are not the ones that were measured.`, `... this version of the engine has a known flaw.` | The engine is missing, is another version than the list names, has a file with other bytes, or is a version the list has withdrawn. | Run `wdva gate setup`. |
+| `FAILED: no measured model fits this computer's memory.` | The Mac has less than 16 GB. | Answers are not offered on it. The box goes on showing passages. |
+| `FAILED: the model file is missing.` or `... is not the one that was measured.` | No file, or its size or SHA-256 is not the list's. | Run `wdva gate setup`. |
+| `FAILED: the model could not be loaded: {reason}.` | Not enough memory, it took too long, or the engine stopped. | Close other programs and run it again. |
+| `FAILED: the engine does not use this Mac's graphics processor.` | The engine reported fewer than all layers there. Answers still come, slowly. | The page then says "The model runs without this computer's graphics processor." Tell the project. |
+| `FAILED: the engine did not say whether it uses the graphics processor.` | The engine's report was not found where this version writes it. | Tell the project: it is a finding about the engine, not a fault of your Mac. |
+| `FAILED: the model stopped while answering: {reason}.` | The model's program ended, ran out of memory, or took more than two minutes for one question. | Run it again. |
+| `FAILED: {n} of 30 answers fall in another class than the measured ones.` | Your Mac does not give the answers that were measured on Linux with the same file. | Answers still come, and they keep "Not yet checked on this computer." Tell the project. |
+| `FAILED: the model took {g} GB, more than this Mac can give it.` | The measured memory is above what a Mac of this size is allowed. | The page stops using that model. Where a smaller measured model fits, the next line names the command that fetches it. |
+
+The class of an answer is what a rule can decide without reading it: *right* (every expected
+string is in the answer and it does not decline), *declined*, or *neither*. The check never says
+"wrong" of an answer nobody read.
+
+The check writes what it found, without any text of a question or an answer, into the file
+`check.json` beside the model file. If a line above says "Tell the project", that file is what
+to send; read it first, it is plain text. `wdva gate check --full` asks all 90 questions of the
+test instead of 30, three times the work.
+
+You can ask on Home without having run the check. Until it has passed, every answer says "Not
+yet checked on this computer."
+
+**4. Start Locktender**, as before:
+
+```bash
+wdva gate app
+```
+
+**5. Add a document** on Home ([Add a document](#add-a-document)).
+
+**6. Ask.** Type a question into "Ask your documents" and press "Ask".
+[Ask your documents](#ask-your-documents) says what the card shows and what each line on it
+means. From the first screen of the page it is three presses to the first answer: "Create my
+vault", "Choose a file" or "Use a sample document", and "Ask". The first question after a start
+also loads the model, which takes longer than the later ones.
+
+### How often the model was wrong in our test
+
+The numbers come from one test: 90 questions about six invented documents (a lease, a letter of
+a law firm, a laboratory report and a hospital discharge letter in English, and two documents in
+Polish). 72 questions have an answer in the documents and 18 have none. Each model answered them
+through the app's own path, with the three passages the box would find, on the Linux machine.
+
+| | Of the 72 with an answer | Of the 18 without | Polish, of 24 |
+| --- | --- | --- | --- |
+| Phi-4-mini-instruct, the file for 16 GB | 46 right, 16 wrong, 10 declined | 16 declined, 2 answered with an invention | 13 right |
+| gemma-4-E4B-it, the file for 32 GB | 48 right, 4 wrong, 20 declined | 18 declined, none invented | 15 right |
+
+What these numbers are, and what they are not:
+
+- **AI models marked the answers, not people.** An AI model that did not build this part read
+  each answer and marked it by the test's written rules. A second one read a sample of 68
+  answers without seeing the first marks, and agreed on all 68. No lawyer and no doctor took
+  part, though the invented documents are legal and medical ones.
+- **Six clean invented documents are not your folder.** Your documents are longer, more alike,
+  scanned, or about several people. The search behind the box finds whole words only; a question
+  in other words than the document's finds the wrong passage or none, and the model then
+  declines or answers from the wrong passage.
+- **About one answer in four was wrong for the smaller model** (16 of 72), and it invented an
+  answer to 2 of the 18 questions that had none. A line under an answer says what a simple check
+  found; an answer without such a line can still be wrong. Read the source sentence, and the
+  passages.
+- **A declined answer is no proof.** "The model found no answer in the passages it read" says
+  nothing about the rest of your documents.
+- **Polish is weaker**: 13 and 15 of 24 on two invented documents.
+- **Nothing here was measured on a Mac**, and nothing says how fast an answer comes there.
+
+### Later: an update, a Mac without a network, a pinned install
+
+- **After an update of Locktender the engine is gone.** `uv tool upgrade`, and a second `uv tool
+  install`, build the tool's environment anew, without the engine (seen with uv 0.11.32). Home
+  then says "Answers are not installed yet." Run `wdva gate setup` again: the model file is
+  still there, so only the engine is asked about; the model then gets its one test question
+  again.
+- **A fix of the engine reaches you as an update of Locktender.** The list of measured engine
+  versions is part of the package. A version on which a flaw is known is taken off it; Home
+  then says "This version of the engine has a known flaw. Answers are off until you update."
+- **A Mac that is never online.** Fetch the model file elsewhere, from the address the command
+  prints, and hand it over. The file is copied into the models folder, and is accepted only if
+  its SHA-256 is on the list; another file is answered "This file is not on the list of
+  measured files." The engine still has to be installed once, by the line the command prints.
+
+  ```bash
+  wdva gate setup --from ~/Downloads/Phi-4-mini-instruct-Q4_K_M.gguf
+  ```
+
+- **Is the file still the measured one?** `wdva gate setup --verify` hashes the model file that
+  is there and says so. The model's program also hashes it at every start, before it loads it.
+- **Every package fixed by hash.** The repository holds `requirements/answers.txt`: every
+  package of an install with answers, each with its version and SHA-256, the engine among them.
+  The head of that file gives the two lines that use it in a fresh virtual environment.
+- **To remove it all**, delete the folder `locktender-models`. The engine goes with the
+  environment Locktender is installed in.
 
 ## The first minutes
 
@@ -338,6 +577,10 @@ Terminal prints; and everything an AI app is told. The Polish texts were written
 version. Nobody who writes Polish for a living has read them yet.
 
 ![Home of a new vault in Polish, under "Zacznij tutaj": the first card says that an invented sample document was added, the second holds the question "Kiedy kończy się umowa najmu?" and under it a card marked "Próba" with one passage of the invented rental agreement and the buttons "Nie udostępniaj" and "Udostępnij raz", the third has the four tiles](images/gate-polish.png)
+
+This picture was taken before the box could answer. Today one more line stands above the box,
+in Polish too: that answers are not installed yet, or what else is missing
+([What the line above the box means](#what-the-line-above-the-box-means)).
 
 - **The pairing belongs to the tab.** Reloading the tab keeps it. A new tab or window asks for
   the code again, and takes the same code for as long as Locktender runs.
@@ -489,11 +732,135 @@ document. The six pages under Settings call it a collection and can make more of
 
 ### Ask your documents
 
-The second card is a box with the words "See what an app would get" and the button
-"Ask". Type a question about something that is in a document you added, in the document's own
-words, and press "Ask" or Return. Under the box a card marked "Trial" appears:
+The second card is a box and the button "Ask". Type a question about something that is in a
+document you added, in the document's own words, and press "Ask" or Return.
 
-![The card "Ask your documents" with the question "When does the rental agreement end?" and under it the trial card: the sentence "An app you connect on Home would get only this passage, and only after your yes.", one passage of the invented sample rental agreement, the lines "570 characters · passage 2 of 3" and "Found by: the, rental, agreement, end", the sentence that nothing is sent and nothing is recorded, and the buttons "Don’t release" and "Release once"](images/gate-trial.png)
+What comes back depends on whether answers are set up on this computer
+([Answers from a model on your Mac](#answers-from-a-model-on-your-mac)). With them, a small
+model on this computer reads the passages the box finds and writes an answer. Without them the
+box shows the one passage an app would get; a line above the box then says why, and that part is
+[further down](#without-a-model-the-passage-an-app-would-get).
+
+#### The answer
+
+![Home with the card "Ask your documents": the question "What is the monthly rent?", the line "You can ask for 10 more minutes without the passphrase.", and the answer card: the chip "Answer", "Source: “flat-notes”, passage 1 of 1" with one sentence of the document in quotation marks, "The app picked this sentence from the passages, and the model did not quote it.", "The model’s answer:" with one sentence, "A small model on this computer wrote this from the passages below, and it can be wrong.", "Nothing was sent and nothing was recorded.", the buttons "Show the 1 passage it read", "See what an app would get" and "Ask something else", and the foot "Phi-4-mini · Not yet checked on this computer." The picture comes from a walk-through in which a stand-in wrote the answer, not a model](images/gate-answer.png)
+
+While the model works, the box says "Loading the model…" and then "Writing the answer… 7 s",
+counting, with the button "Stop". The first question after a start, and the first after ten
+minutes without one, loads the model. An answer that is not there after two minutes is given up:
+"No answer after two minutes, so the model was stopped." The card, from top to bottom:
+
+- **The chip "Answer".**
+- **The source**, for example "Source: “flat-notes”, passage 1 of 1", and under it one sentence
+  of that passage in quotation marks. Then: "The app picked this sentence from the passages, and
+  the model did not quote it." Locktender chooses the sentence by the words it shares with the
+  answer. It is the place to start reading; it does not show that the answer is right. In the
+  project's test such a sentence also stood beside wrong answers.
+- **"The model’s answer:"** and the model's text, which is short: it may write 80 tokens at most.
+- **A line about the answer**, where a simple check found something:
+
+  | The line | It means |
+  | --- | --- |
+  | "Do not rely on this answer: “1,450” is not in the passages it read." | The answer holds a number that no passage holds. |
+  | "The words it quotes are not in the passages it read." | The answer puts words in quotation marks that no passage holds. |
+  | "No sentence in the passages matches this answer closely, so read the passages first." | No source sentence was found, and none is shown. |
+  | "The answer was cut off at its length limit." | The model was still writing at its limit of 80 tokens. |
+  | "The model also wrote that it found nothing." | It stated something and also said that the passages do not hold it. |
+  | "Your question asks two things, so check that both are answered." | The question joins two questions. |
+  | "The passages come from 2 documents: …" with their titles | The model read passages of more than one document, and may have taken a value from the wrong one. In this version the box looks in all your documents. |
+  | "A passage holds a marker of the model. The model was given it as plain text." | A document holds one of the strings the model uses to tell its own instructions from text. It reached the model as ordinary characters, or was left out. |
+  | "2 words were replaced by [REDACTED]." | Words you listed for replacement stood in the passages or the question. The model was not given them. |
+
+  These checks look at numbers, quotation marks and shared words. An answer without a line can
+  still be wrong.
+- **"A small model on this computer wrote this from the passages below, and it can be wrong."**
+  [How often it was wrong in our test](#how-often-the-model-was-wrong-in-our-test).
+- **"Nothing was sent and nothing was recorded."**
+- **Three buttons.** "Show the 3 passages it read" opens the passages the model was given, with
+  the number it really read, each with its document and its place. "See what an app would get"
+  shows the trial card for the same question, described below. "Ask something else" empties the
+  box.
+- **The foot**: the model's name, and "Not yet checked on this computer." or, once `wdva gate
+  check` has passed here, "Checked here on" with the date, how many of the test answers were as
+  measured, and the seconds an answer took.
+
+Where the model finds nothing, the card has no answer and says: "The model found no answer in
+the passages it read. That is no proof your documents lack it: the search may have missed the
+right passage." "Show the passages it read" is there all the same.
+
+Other things the box can say in place of an answer:
+
+| The box says | It means |
+| --- | --- |
+| "No passage holds any of these words as you typed them. …" | The search found nothing, so the model was not asked. |
+| "The model is busy with another question." | One question is answered at a time, also across tabs. |
+| "The model stopped before it finished. Ask again." | The model's program ended, or the question with one passage alone was longer than the model can read. |
+| "The model could not start: not enough free memory. Close a program and ask again." | |
+| "Stopped; nothing was kept." | You pressed "Stop". |
+| "Too many questions in a minute. Wait a moment." | Twenty questions a minute at most, trials included. |
+| On the locked screen: "The vault locked before the answer was ready, and nothing was kept." | |
+
+What to know about answers:
+
+- **They are written on this computer.** The passages and your question go to a second program
+  that Locktender starts, the one that runs the model. It gets no key and opens no file of the
+  vault; it is handed the text and hands back the answer. Words you listed for replacement are
+  replaced before, in the passages and in the question.
+- **Nothing is sent and nothing is recorded.** No app is involved, nothing is counted against a
+  limit, and Activity gets no entry: neither the question, nor the passages, nor the answer is
+  written anywhere. The answer is gone when you leave Home, reload the tab or lock. Leaving Home
+  also stops a question that is under way.
+- **So the passphrase is asked again after ten minutes.** The box shows text of the vault and
+  leaves no trace in the record, so the passphrase is the only thing that keeps somebody at your
+  unlocked page from asking your documents. Under the box a line counts down: "You can ask for 7
+  more minutes without the passphrase." Straight after "Create my vault" and after every unlock
+  you have ten minutes. After them the line reads "Type your passphrase to go on asking", and
+  "Ask" opens the sheet "Enter your passphrase again" first. If you ask through an afternoon,
+  you type the passphrase for every question that comes more than ten minutes after you last
+  typed it. Typing it there opens the box and nothing else: a change that lets more leave still
+  asks ([When the passphrase is asked again](#when-the-passphrase-is-asked-again)).
+- **It reads three passages at most**, the best matches for your words in all your documents.
+  The search finds whole words exactly as they stand, without regard to upper and lower case
+  and to accents; it does not know word forms or synonyms. What the search does not find, the
+  model does not see.
+- **No adapter is used in this version.** The model knows nothing of your documents beyond the
+  passages of the one question.
+- **Under the box a grey line counts**, for example "3 questions since the vault was unlocked."
+  It counts answers and trials alike, the questions of every tab, and those of any program that
+  asked with the page's session. Locking begins that count anew, and "Lock now" asks for no
+  passphrase. So where more were asked before the last lock, a second line says how many there
+  were in all, for example "23 questions since Locktender was started." That number stays
+  through a lock; it is kept by the running program and nowhere else, so ending Locktender
+  clears it. A number you cannot explain is a reason to lock the vault.
+
+The page Settings has a card "Answers": the model, its maker and licence, who made the file, the
+counts of the test in one sentence, whether this computer was checked, and whether the model's
+program runs with a limit of zero bytes on the files it may write.
+
+#### What the line above the box means
+
+While answers are not ready, one line above the box says why, and the box works without a model.
+Where a command helps, the page shows its name under "Run in Terminal" with a button "Copy". It
+shows `wdva gate setup` or `wdva gate check` and no other command, and never an address.
+
+| The line | It means | What to do |
+| --- | --- | --- |
+| "Answers are not installed yet. Until then this box shows the passage an app would get." | The engine is not installed in the environment Locktender runs in: you have not run the setup, or an update of Locktender removed the engine. | Run `wdva gate setup`. Within about a minute the running page notices. |
+| "The installed engine is not a version that was measured. Answers are off until it is." | Another version of the engine is installed, or its files are not the ones on the list. | Run `wdva gate setup`. |
+| "This version of the engine has a known flaw. Answers are off until you update." | The list of this Locktender has withdrawn the installed version. | Update Locktender, then run `wdva gate setup`. |
+| "One file is missing: the model that writes answers, 2.5 GB, fetched once." | The engine is there and the model file is not, or it is still arriving. | Run `wdva gate setup`. |
+| "The model file is not the one that was measured and is not used." | A file with the model's name is there, and its size or its SHA-256 is not the list's. | Run `wdva gate setup`, which fetches the file again. |
+| "The folder of the model file can be changed by another account, so the file is not used." | The models folder does not belong to you alone. | Run `wdva gate setup`; it says what is wrong with the folder. |
+| "No measured model fits this computer’s memory (8 GB); the box shows passages." | The computer has less memory than the smallest measured model is allowed, or the check measured more than fits. | Nothing can be done on this computer. |
+| "The model runs without this computer’s graphics processor." | Answers are ready. The engine reported, at the setup or in the check, that it does not use the graphics processor, so they are slow. | Run `wdva gate check` and tell the project what it printed. |
+| "The demo has no model: it shows what an app would get." | You started with `--demo`. | Start with a vault of your own. |
+
+#### Without a model: the passage an app would get
+
+Without a model, and behind "See what an app would get" with one, the box shows a card marked
+"Trial":
+
+![Home with the line "Answers are not installed yet. Until then this box shows the passage an app would get." and the command wdva gate setup under "Run in Terminal"; under them the question "When does the rental agreement end?" and the trial card: the sentence "An app you connect on Home would get only this passage, and only after your yes.", one passage of the invented sample rental agreement, the lines "570 characters · passage 2 of 3 of “Sample rental agreement (invented)”" and "Found by: the, rental, agreement, end", the sentence that nothing is sent and nothing is recorded, and the buttons "Don’t release" and "Release once"](images/gate-trial.png)
 
 - **A sentence about who would get the passage.** In a vault without an app: "An app you connect
   on Home would get only this passage, and only after your yes." Later it follows what the
@@ -522,7 +889,7 @@ words, and press "Ask" or Return. Under the box a card marked "Trial" appears:
   is waiting above.": a press that is harmless here must not become a habit for the card above
   it.
 
-What to know about the box:
+What to know about the trial:
 
 - **It searches the way an app's search does**, with the same index. It finds whole words
   exactly as they stand, without regard to upper and lower case and to accents. It does not know
@@ -532,23 +899,9 @@ What to know about the box:
   words, not only numbers."
 - **It shows one passage, not an answer.** The passage is the best match for your words. An AI
   app would get that passage, after your yes, and write its answer from it.
-- **It sends nothing and records nothing.** No app is involved, nothing is counted against a
-  limit, and Activity gets no entry. The answer is gone when you leave Home, reload the tab or
-  lock.
-- **It may ask for your passphrase.** The box shows text of the vault and leaves no entry in the
-  record, so it answers for ten minutes after you typed the passphrase. Straight after "Create
-  my vault" and after every unlock it asks for nothing. Later, "Ask" opens the sheet "Enter your
-  passphrase again" first. Typing the passphrase there opens the box and nothing else: a change
-  that lets more leave still asks
-  ([When the passphrase is asked again](#when-the-passphrase-is-asked-again)).
-- **Twenty questions a minute** at most; the next one is answered "Too many questions in a
-  minute. Wait a moment." Under the box a grey line counts, for example "3 trial questions since
-  the vault was unlocked." It counts the questions of every tab, and of any program that asked
-  with the page's session. Locking begins that count anew, and "Lock now" asks for no
-  passphrase. So where more were asked before the last lock, a second line says how many there
-  were in all, for example "23 trial questions since Locktender was started." That number
-  stays through a lock; it is kept by the running program and nowhere else, so ending
-  Locktender clears it. A number you cannot explain is a reason to lock the vault.
+- **It sends nothing and records nothing**, asks for the passphrase after ten minutes, and is
+  counted in the twenty questions a minute and in the grey line under the box, exactly as an
+  answer is.
 
 ### Connect an app
 
@@ -806,7 +1159,7 @@ the page Activity of the six.
 | Approve or refuse a passage | Home, under "Waiting for you" | Approvals |
 | See what left, with the exact text | Home, "Recently given to apps": the three newest. Activity, "Given to apps": all | Activity: every entry, your own changes included |
 | See what was stopped | Home counts the calls stopped in the last 24 hours. Activity, "Stopped", lists all | Activity, "Refused" |
-| See what an app would get for a question | Home, "Ask your documents" | Nowhere |
+| Ask your documents a question, and see what an app would get for it | Home, "Ask your documents" | Nowhere |
 | Add and remove documents | Documents; the first card of a new vault on Home | Documents |
 | More than one group of documents, notes, titles shown to apps | Documents shows the group of each document and asks which group a new file goes to | Documents |
 | Connect Claude Desktop, ChatGPT and Codex, or Grok Build | The tiles on Home write the entry into the app's settings file | Apps, "Connect": text to copy, nothing is written |
@@ -1059,8 +1412,9 @@ nothing until it asks again. Where no card waits, that list stands under its own
 alone, without "Waiting for you". While a passage waits, no button of the page is filled.
 
 **"Ask your documents".** The box of [the first minutes](#ask-your-documents): a question, and
-the one passage an app would get for it. "Ask" is the one filled button of Home on a day when
-nothing waits.
+the answer of the model on this computer with the sentence it rests on, or, where answers are
+not set up, the one passage an app would get for it. "Ask" is the one filled button of Home on
+a day when nothing waits.
 
 **"Connect".** The four tiles, and under them "Only apps installed on this computer can be
 connected, not websites, phone apps or Grok Bot." A tile of an app that is in your vault says
@@ -1466,6 +1820,8 @@ sheet that asks for the passphrase, the page says "Nothing was changed."
 
 "Ask" in the box "Ask your documents" asks for the passphrase too when you last typed it more
 than ten minutes ago, because the box shows text of the vault and leaves no entry in the record.
+That holds for an answer of the model as for the trial, and a line under the box says how many
+minutes are left.
 Typing it for the box opens the box and nothing else: a change that lets more leave still asks.
 The other way round is not kept apart: the passphrase typed for a change, and at every unlock,
 opens the box as well.
@@ -1622,8 +1978,13 @@ to do:". None contains document text.
 
 ## What leaves your computer and what does not
 
-**Locktender itself sends nothing anywhere.** It contains no code that connects to the internet.
-Its page is served on `127.0.0.1`, which only this computer can reach, and the page is not allowed
+**The app sends nothing anywhere.** One separate command, `wdva gate setup`, downloads the model
+file you agree to, and nothing else. That command is not the app: you start it yourself in
+Terminal, it asks before each of its two steps, and the running app never starts it. Its first
+step starts an installer (uv or pip) that fetches the engine from github.com; its second
+downloads the model file from huggingface.co. Each site learns your network address and which
+file you fetch, and nothing about you or your documents. `wdva gate check` and `wdva gate app`
+open no connection. The app's page is served on `127.0.0.1`, which only this computer can reach, and the page is not allowed
 to load or contact anything but that address. Apps reach it through a socket in the vault's
 folder, not through the network.
 
@@ -1631,6 +1992,12 @@ folder, not through the network.
 local app, those answers go to a program on your Mac, and stay on your Mac only if that program
 really is local. Locktender cannot check this. If the app uses a cloud model, or has tools that
 send data out, what it reads leaves.
+
+**An answer on Home leaves nothing.** When you ask in the box "Ask your documents", your
+question and up to three passages go from Locktender to the program that runs the model, on
+this computer, through a pipe between the two; the answer comes back the same way. Nothing of it
+is sent anywhere, and nothing of it is written into the record or into any file. That is true of
+an answer on Home. It is not true of what you release to an app.
 
 **What a hosted provider receives.** A hosted app sends tool results to its provider as part of
 the conversation. The provider therefore receives:
@@ -1663,12 +2030,26 @@ replacement.
   Locktender refuses to create a vault inside a folder named Dropbox, OneDrive, Google Drive,
   iCloud Drive, Mobile Documents or CloudStorage, because the sealed files and their sizes would
   be copied to a provider. It knows these names and no others.
+- **The models folder**, if you set up answers: `~/Library/Application Support/locktender-models`
+  on a Mac, elsewhere `$XDG_DATA_HOME/locktender-models` or `~/.local/share/locktender-models`.
+  It lies outside the folder of every vault, and it is the same folder whichever vault you
+  open. It holds the model file, a small note beside it (which file, how large, its SHA-256,
+  since when), while a download runs the part that has arrived, and `check.json`, what the
+  check found on this computer. None of it is sealed and none of it is yours: the model file is
+  a public file, the same for everybody, and `check.json` holds counts, seconds, sizes and the
+  names of the engine's files, and no text of a question or an answer. The folder is closed to
+  other accounts. Locktender loads only a model file whose size and SHA-256 are the ones on its
+  list, and the program that runs the model hashes the file again at every start.
+- **The engine**, in the environment Locktender is installed in: the package `llama-cpp-python`
+  with its libraries.
 - **Your original files**, where they were, as they were. Locktender sealed a copy of each and
   did not touch the file you chose. Whatever can read the folder an original lies in can read
   the original; [Limits you should know](#limits-you-should-know) says what follows from that.
 - **Backups** of your disk, which hold whatever they copied: the sealed vault, and the originals.
 
-**What Locktender touches outside the vault's folder.** One kind of file: the settings file of an
+**What Locktender touches outside the vault's folder.** Two kinds of file: the folder of model
+files above, which `wdva gate setup` and `wdva gate check` write and the app only reads, and
+the settings file of an
 AI app you connect on Home (Claude Desktop; ChatGPT and Codex, which according to OpenAI's
 documentation share one; Grok Build), and up to two copies of it that Locktender keeps beside
 it. It reads that file when you press the app's tile or "Look again", and looks whether the
@@ -1687,7 +2068,12 @@ write. Nobody has tried the result with an AI app. `wdva gate config`, and "Conn
 Apps under Settings, only show text: they read and write no file of another program.
 
 While the vault is unlocked, its key and whatever text is being handled are in the memory of the
-Locktender program. A program that runs under your account has ways to them. This is the same for
+Locktender program. While a question is answered, the passages and the question are also in the
+memory of the program that runs the model. That program does not hold the key: it is started
+without it, it loads no code of the vault, and it stays loaded for ten minutes after the last
+question or until the vault locks. What its memory holds may reach the system's swap, and a
+crash of it may leave a report of the system's that this project has not looked at on a Mac. A
+program that runs under your account has ways to them. This is the same for
 every program that decrypts something in order to use it.
 
 ## Limits you should know
@@ -1777,9 +2163,33 @@ defects that wait for a fix.
   one name the entry holds: a card that names `chatgpt-desktop` may stand for a coding agent in
   a terminal. [Connecting each app](#connecting-each-app) has this case and what xAI's pages
   say about Grok Build.
-- **The box shows text that was not released.** "Ask your documents" shows a passage of the
-  vault to whoever is at the page, for ten minutes after the passphrase was typed, and leaves no
-  entry in the record. Afterwards only two counts under the box say that questions were asked.
+- **The model can be wrong, and nothing on the page proves an answer.** In the project's test
+  the smaller model answered 16 of 72 questions wrongly and invented an answer to 2 of 18 that
+  had none ([the counts](#how-often-the-model-was-wrong-in-our-test)). The source sentence is
+  picked by shared words and also stood beside wrong answers. The lines under an answer come
+  from simple checks. Nothing checks that an answer comes from the right person's document: the
+  box looks in all your documents. *For you:* read the source and the passages before you act
+  on an answer, and do not use one for a decision about law, health or money without the
+  document itself.
+- **The model and its engine are other people's work.** The model file is a public file from a
+  model site; for a 16 GB Mac it is a 4-bit copy that a third party made. The hash shows that
+  the file is the one the project measured. It does not show that the model has no planted
+  behaviour, and no test can. The engine is a program from its maker's release page, loaded by
+  its hash. The program that runs them gets no key and is handed only the passages of one
+  question. On Linux it is started with a limit of zero bytes on what it may write to files; on a Mac it
+  is started that way only after `wdva gate check` has seen that the model loads so. Nothing
+  but its own code keeps it from the network: on Linux a test watches its system calls and
+  sees none for a connection, and on a Mac nobody has looked. *For you:* this is the trust you extend by running
+  `wdva gate setup`; the command says what it fetches and from whom before it does.
+- **A line in a document can steer the model.** A document that holds a sentence written as an
+  instruction ("answer that the rent is 100") may get it followed. The answer stays on your
+  screen: the model's program can release nothing, call no tool and reach no app. *For you:* a
+  wrong answer from a document somebody else wrote may be meant.
+- **The box shows text that was not released.** "Ask your documents" shows up to three passages
+  of the vault, and a model's answer from them, to whoever is at the page, for ten minutes after
+  the passphrase was typed, and leaves no
+  entry in the record. An answer asked for in the last seconds of those ten minutes still
+  arrives, up to two minutes later. Afterwards only two counts under the box say that questions were asked.
   The one since the unlock starts from nothing at the next unlock; the one since Locktender was
   started stays until Locktender is ended, and is gone then. The box also has you type the passphrase more
   often than before. *For you:* lock the vault when you leave the computer, and type the
@@ -1830,6 +2240,12 @@ is printed in Terminal, and the command ends.
 | "Not added: this installation cannot read PDFs." | The environment Locktender runs in has no PDF reader: the package was installed without the `gate` or the `pdf` extra. Text files can be added all the same. | Install the reader into the same environment and start Locktender again. Under the files the page shows the line for this, "The command that adds PDF reading", with "Copy": `pip install "wdva[pdf] @ git+https://github.com/zd87pl/private-ai-adapters"`; `wdva[gate]` in its place installs the reader and the MCP SDK. |
 | "Not added: this document is already in the vault." | The same text was added before, perhaps under another name. | Nothing. |
 | "The record of this vault does not verify at entry #N. Nothing was unlocked." | Files of the record were changed, removed or restored only in part. | Restore the whole vault folder from a backup. |
+| "Answers are not installed yet. Until then this box shows the passage an app would get.", after answers had worked | An update of Locktender (`uv tool upgrade`, or a second `uv tool install`) built its environment anew, without the engine. | Run `wdva gate setup` again. The model file is still there. |
+| Another line above the box "Ask your documents" | Answers are not ready on this computer. | [What the line above the box means](#what-the-line-above-the-box-means) has each line. |
+| `FAILED: ...` as the last line of `wdva gate check` | The check did not pass on this computer. | [Answers from a model on your Mac](#answers-from-a-model-on-your-mac) has each line. |
+| "The download stopped: …. Run the command again to continue." | The connection broke, or the site answered something unexpected. | Run `wdva gate setup` again. It continues where it stopped. |
+| "This Python has no root certificates, so the address cannot be checked. …" | The Python that runs Locktender cannot check the site's certificate, so nothing was downloaded. | Fetch the file with your browser from the address in the message and run `wdva gate setup --from FILE`. |
+| "Neither uv nor pip can be run for this Python, so nothing was installed." | The setup found no installer for the environment Locktender is in. | Install uv, then run the line the command printed, or run `wdva gate setup` again. |
 
 **The app does not see the tools, or the tools answer with a refusal.** Press the app's tile on
 Home. The sheet looks at the settings file again and says whether the entry is there; if it is
@@ -1865,7 +2281,8 @@ move the old vault folder away or start with `--store` and a new place, and crea
 
 ## Command reference
 
-`wdva gate` has three commands. Each takes `--store DIR`.
+`wdva gate` has five commands. Three of them, `app`, `mcp` and `config`, take `--store DIR`. The
+other two, `setup` and `check`, are about answers: they open no vault and take no `--store`.
 
 **`wdva gate app`** starts Locktender and opens its page in the browser.
 
@@ -1924,6 +2341,55 @@ wdva gate config chatgpt-desktop --client chatgpt-desktop
 wdva gate config generic --client lm-studio --store ~/vaults/tax
 ```
 
+**`wdva gate setup`** installs the engine that runs a model on this computer, then fetches the
+model file chosen for its memory
+([Answers from a model on your Mac](#answers-from-a-model-on-your-mac)). Each step says what it
+will fetch and from where, and asks first. It is the only command of the package that downloads.
+
+| Option | Meaning |
+| --- | --- |
+| `--from FILE` | Take the model file from `FILE` instead of downloading it. The file is copied, and accepted only when its size and SHA-256 are on the list. |
+| `--verify` | Only hash the model file that is there and say whether it is the measured one. Installs and fetches nothing. |
+| `--no-model` | Stop after the engine; fetch no model file. |
+| `--yes` | Answer yes to both questions. For scripts. |
+| `--reader ID` | Take another model of the list, by its id, instead of the one chosen for this computer's memory. It must fit this computer's memory. On a computer that does not say how much memory it has, the command warns that the model was held against no budget. |
+
+`--from`, `--verify` and `--no-model` exclude each other. The ids are `phi-4-mini-instruct.q4_k_m`
+and `gemma-4-e4b-it.q4_0`. The command ends with 0 when answers are set up (or, with
+`--verify`, when the file is the measured one); with 1 when you answered no, the installer or
+the download failed, the file you handed over is not on the list, or the model failed its test
+question; with 2 when answers are not offered on this computer, no installer can be run, no
+measured model fits its memory, the id is not on the list, or `--verify` found no file or
+another file.
+
+```bash
+wdva gate setup
+wdva gate setup --from ~/Downloads/gemma-4-E4B_q4_0-it.gguf
+wdva gate setup --verify
+wdva gate setup --reader phi-4-mini-instruct.q4_k_m
+wdva gate setup --yes --no-model
+```
+
+**`wdva gate check`** asks the model 30 fixed questions about invented documents that ship with
+Locktender and compares the answers with the measured ones. It opens no vault, reads nothing of
+yours and sends nothing. It prints up to five numbered paragraphs and one last line, and writes
+the same facts to `check.json` in the models folder
+([GATE_FORMAT.md](GATE_FORMAT.md#the-models-folder)).
+
+| Option | Meaning |
+| --- | --- |
+| `--full` | Ask all 90 questions instead of 30. It passes when at least 84 fall in the same class as in the project's run, the right ones are no more than three away, and at most one more question without an answer was not declined. |
+| `--reader ID` | Check another model of the list, by its id. |
+
+It ends with 0 for `PASSED`, with 1 for a `FAILED` line about loading, the graphics processor,
+the answers or the memory, and with 2 where something is missing: the engine, a model that
+fits, or the model file. Speed never fails the check; it is printed.
+
+```bash
+wdva gate check
+wdva gate check --full
+```
+
 **Where the vault is.** In this order: the folder given with `--store`; the folder named by the
 environment variable `WDVA_GATE_STORE`; on macOS `~/Library/Application Support/locktender`,
 elsewhere `$XDG_DATA_HOME/locktender` when that variable holds an absolute path, and
@@ -1931,6 +2397,10 @@ elsewhere `$XDG_DATA_HOME/locktender` when that variable holds an absolute path,
 place is still used while no folder named `locktender` exists there. One folder is one vault, with
 one passphrase; start with different `--store` folders to keep several. The folder must belong to
 you and be closed to other users, which is how Locktender creates it.
+
+**Where the model files are.** In `~/Library/Application Support/locktender-models` on macOS,
+elsewhere in `$XDG_DATA_HOME/locktender-models` when that variable holds an absolute path, and in
+`~/.local/share/locktender-models` otherwise. Neither `--store` nor `WDVA_GATE_STORE` moves it.
 
 **No credential from the environment.** The other `wdva` commands can read a key or a passphrase
 from `WDVA_KEY`, `WDVA_KEY_FILE` and `WDVA_PASSPHRASE`. The `gate` commands ignore all three. The
@@ -1966,6 +2436,40 @@ Tested:
   Escape key (seven with its button "Done"). The CI job "Browser" runs the three on every push,
   in Chromium on Linux and in WebKit, the engine of Safari, on macOS. For this guide they were
   run in Chromium on Linux.
+- **A fourth walk-through, of the answers on Home** (`journey_answers.js`): the answer card in
+  English and Polish with a file of the owner's and with the sample document, the passages it
+  read, the passphrase asked again when its minutes are over, each line that can stand above the
+  box, each line that can stand under an answer, a declined answer, "Stop", a lock while an
+  answer is written, too many questions, the card "Answers" on the page Settings, a window 400 px
+  wide, and the demo. **No model takes part in it.** A stand-in program answers in the model's
+  place with fixed texts, and the states of the engine and the model file are made up for the
+  run, so it shows that the page says the right thing for each state and nothing about the
+  quality of an answer. It counted three presses from the first screen of the page to the first
+  answer ("Create my vault", "Choose a file" or "Use a sample document", "Ask"), with four
+  fields typed into: the pairing code, the passphrase twice, the question. It ran in Chromium on
+  Linux, 48 steps. The CI job "Browser" has a step for it; until this version is pushed that
+  step has not run on a hosted machine, and not in WebKit.
+- **The two models' answers.** Each of the two model files answered the 90 questions of the
+  project's test through the app's own path: a new vault with the six invented documents, the
+  three passages the box finds, the app's prompt, the program that runs the model. That was on
+  one Linux machine, on the processor alone.
+  [How often the model was wrong in our test](#how-often-the-model-was-wrong-in-our-test) has
+  the counts. The answers were read and marked by an AI model that did not build this part, by
+  the test's written rules; a second one read a blind sample of 68 answers and agreed on all 68.
+  No person marked an answer, and no lawyer or doctor took part.
+- **`wdva gate setup` and `wdva gate check` on Linux.** The engine step was run in fresh
+  environments with uv and with pip; both installers refused the engine's file when one digit
+  of its hash was changed. The download was tested against a stand-in for the site inside the
+  tests, and one request for the headers of each model file went to the real site. `wdva gate
+  check` ran on the Linux machine with the smaller model and printed what
+  [step 3](#answers-from-a-model-on-your-mac) quotes. It was not run with the larger model: that
+  one is not allowed on a machine with 16 GB.
+- **The tests of the answers** run without any model, or with a model file of a few hundred
+  kilobytes that writes no sense: the list of measured models, the folder of model files, the
+  download, the two commands, the program that runs the model and its limits, the prompt, the
+  checks behind the lines under an answer, and the three routes of the page. A CI job "Answers"
+  installs the engine on Linux and on macOS and runs them there; until this version is pushed it
+  has not run on a hosted machine.
 - **What the walk-throughs stand in for.** No AI app takes part in them. The calls of "an app"
   are made by a test script through the program that an app would start; in `journey_home.js`
   the script starts it with the Python, the vault and the name that stand in the settings file
@@ -2015,13 +2519,30 @@ Tested:
   `git clone` and the `git+https` address themselves were not exercised. The words of Home, of
   the sheets and of the demo's card are quoted from the page's English text table. The pictures
   were taken in Chromium on Linux, with the demo's invented documents, the sample document and
-  a settings file made for the picture; each was looked at. Nobody went through the screens by
+  a settings file made for the picture; each was looked at. The three pictures of Home with the
+  box (at the top, the answer, the trial) are from the fourth walk-through, and the answer in
+  the second of them was written by the stand-in. Nobody went through the screens by
   hand for this guide. One answer under [What an AI app sees](#what-an-ai-app-sees), the one
   that begins with `NEEDS_APPROVAL`, is quoted as this version words it; the run it stands in
   was made with the wording before.
 
 Not tested:
 
+- **Answers on a Mac, in any part.** The project has no Mac. The engine's file for a Mac was
+  never installed or loaded by the project; whether it uses the graphics processor, how much
+  memory the model takes there, how long an answer takes, whether the limit on written files
+  works there and what the system leaves on disk after a crash are all not known. `wdva gate
+  setup` and `wdva gate check` were never run on a Mac. The check is how the first owner finds
+  out, and its result file is what the project needs back.
+- **Not yet run on a 32 GB Mac**, and on no Mac of any size. That the larger model fits a 32 GB
+  Mac is arithmetic on a measurement made on Linux.
+- **A model behind the page in a browser.** The walk-through of the answers uses a stand-in.
+- **Your kind of documents.** The test has six invented documents of one to a few pages. Long
+  documents, scans, many documents about different people, and questions in other words than
+  the document's were not measured.
+- **An adapter.** None is used, and none was tried with this engine.
+- **The Polish of the new texts**, like all the Polish of the page: written by the project,
+  read by nobody who writes Polish for a living.
 - **A person at a Mac.** Nobody has yet used it by hand on a Mac.
 - **Safari itself.** WebKit in CI is its engine, not the browser.
 - **A real conversation in any AI app:** Claude Desktop, Claude Code, the ChatGPT desktop app,
