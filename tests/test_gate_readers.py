@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 import wdva.gate
-from wdva.gate import benchrule, readers
+from wdva.gate import benchrule, check, modelsetup, readers
 from wdva.gate.errors import GateError
 from wdva.gate.readers import GIB, Readers, ReadersError, Row
 
@@ -33,6 +33,8 @@ pytestmark = pytest.mark.skipif(
 SHIPPED: dict[str, Any] = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
 ANSWERS = Path(__file__).resolve().parent / "data" / "answers"
 DEFAULT_ROW = "phi-4-mini-instruct.q4_k_m"
+SECOND_ROW = "gemma-4-e4b-it.q4_0"
+"""The row for a computer with 32 GB or more: its maker's own 4-bit file (decision L1)."""
 THIS_MACHINE = 16_868_675_584
 """The memory of the machine the stage was built on, as the system reports it: "16 GB"."""
 
@@ -597,6 +599,105 @@ def test_the_default_row_names_its_tokens_and_its_file() -> None:
     assert readers.row_by_id("no-such-row") is None
 
 
+def test_the_second_row_names_its_tokens_and_its_file() -> None:
+    """Decision L1: the row for 32 GB or more, as it was proved on its file."""
+    assert [row.id for row in readers.load().rows] == [DEFAULT_ROW, SECOND_ROW]
+    row, default = readers.row_by_id(SECOND_ROW), readers.row_by_id(DEFAULT_ROW)
+    assert row is not None
+    assert default is not None
+    assert row.role == "reader"
+    ids = {text: ident for ident, text in row.tokens.markers}
+    # The file has 17 control tokens and 7 user-defined ones, none unknown. Every one of
+    # them is a marker of the model's template and none an ordinary word, so none is text.
+    assert len(row.tokens.markers) == 24
+    assert row.tokens.text == ()
+    # The seven user-defined ones are those the engine finds in plain text whatever it is
+    # told (decision D3); as markers they are cut out of a passage, as text they would not be.
+    assert {
+        name: ids[name] for name in ids if 48 <= ids[name] <= 52 or ids[name] in (100, 101)
+    } == {
+        "<|tool_call>": 48,
+        "<tool_call|>": 49,
+        "<|tool_response>": 50,
+        "<tool_response|>": 51,
+        '<|"|>': 52,
+        "<|channel>": 100,
+        "<channel|>": 101,
+    }
+    assert [ids[name] for name in ("<bos>", "<eos>", "<|turn>", "<turn|>", "<|think|>")] == [
+        2,
+        1,
+        105,
+        106,
+        98,
+    ]
+    # The layout is what the template inside the file gives with thinking off. The start
+    # token is a piece of it, because the model's process never adds one by itself; no
+    # piece opens a thinking channel, and the prompt ends where the model's turn begins.
+    assert row.prompt.layout == (
+        ("marker", "<bos>"),
+        ("marker", "<|turn>"),
+        ("text", "system\n"),
+        ("slot", "system"),
+        ("marker", "<turn|>"),
+        ("text", "\n"),
+        ("marker", "<|turn>"),
+        ("text", "user\n"),
+        ("slot", "user"),
+        ("marker", "<turn|>"),
+        ("text", "\n"),
+        ("marker", "<|turn>"),
+        ("text", "model\n"),
+    )
+    assert row.prompt.thinking.kind == "argument"
+    assert row.prompt.ends == ("<turn|>", "<eos>", "<|tool_response>")
+    # The benchmark's first prompt and the measured decoding, as for the default row. The
+    # sampling settings the file itself carries are not taken over. This file's template
+    # takes the white space off the ends of a turn's text, so the row asks for the user
+    # text in its trimmed form; the system text has none there by the list's own rule.
+    assert row.prompt.user_form == default.prompt.user_form + "-trimmed"
+    assert row.prompt.system == row.prompt.system.strip() == default.prompt.system
+    assert dataclasses.replace(
+        row.prompt,
+        layout=(),
+        ends=(),
+        thinking=default.prompt.thinking,
+        user_form=default.prompt.user_form,
+    ) == (dataclasses.replace(default.prompt, layout=(), ends=()))
+    assert row.decoding == default.decoding
+    assert (row.decoding.temperature, row.decoding.max_new_tokens) == (0, 80)
+    # An output with a turn, a thinking channel or a tool call in it is not an answer.
+    assert set(row.refuse_if_output_has) - {"<think>"} <= set(ids)
+    assert {"<|turn>", "<turn|>", "<|channel>", "<|think|>", "<|tool_call>"} <= set(
+        row.refuse_if_output_has
+    )
+    # The names that are printed, and whose file it is.
+    assert (row.name, row.full_name) == ("Gemma 4 E4B", "gemma-4-E4B-it")
+    assert (row.maker, row.licence) == ("Google", "Apache-2.0")
+    assert row.file.maker == row.maker
+    assert row.file.maker in row.file.made_by
+    assert row.file.by_maker is True
+    assert row.by_its_maker
+    assert (row.file.name, row.file.bytes, row.file.bits) == (
+        "gemma-4-E4B_q4_0-it.gguf",
+        5_154_941_280,
+        4,
+    )
+    assert row.file.sha256 == "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee"
+    assert readers.address(row) == (
+        "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/"
+        "4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf"
+    )
+    # Its memory is the model's own process's peak over a run of the 90 questions: more
+    # than a 16 GB computer's budget leaves a reader, inside a 32 GB computer's.
+    budget = readers.load().budget_gb
+    assert 6 * GIB < row.memory.peak_bytes + gb(readers.SEARCH_MODEL_GB) < 12 * GIB
+    assert not readers.fits(row, 16 * GIB, budget)
+    assert not readers.fits(row, THIS_MACHINE, budget)
+    assert readers.fits(row, 32 * GIB, budget)
+    assert readers.fits(default, 16 * GIB, budget)
+
+
 def test_the_list_holds_memory_in_bytes_and_names_the_engines_licence() -> None:
     """Decisions L4.4 and L4.11."""
     listed = readers.load()
@@ -622,8 +723,17 @@ def test_the_address_of_a_file_names_one_revision() -> None:
     assert "/main/" not in readers.address(row)
 
 
-def test_the_stored_score_is_what_the_rule_counts_on_the_stored_answers() -> None:
-    row = readers.row_by_id(DEFAULT_ROW)
+@pytest.mark.parametrize(
+    ("row_id", "by_rule", "marked"),
+    [
+        (DEFAULT_ROW, (48, 10, 14, 16, 2), [(48, 12, 12, 2), (48, 14, 10, 2)]),
+        (SECOND_ROW, (47, 22, 3, 18, 0), [(47, 3, 22, 0)]),
+    ],
+)
+def test_the_stored_score_is_what_the_rule_counts_on_the_stored_answers(
+    row_id: str, by_rule: tuple[int, ...], marked: list[tuple[int, ...]]
+) -> None:
+    row = readers.row_by_id(row_id)
     assert row is not None
     stored = next(score for score in row.scores if not score.product_path)
 
@@ -649,12 +759,28 @@ def test_the_stored_score_is_what_the_rule_counts_on_the_stored_answers() -> Non
         "absent_declined": counted["absent_declined"],
         "absent_open": counted["absent_neither"],
     }
-    assert (stored.by_rule.right, stored.by_rule.declined, stored.by_rule.open) == (48, 10, 14)
-    assert (stored.by_rule.absent_declined, stored.by_rule.absent_open) == (16, 2)
-    assert [(m.right, m.wrong, m.declined, m.invented) for m in stored.marked] == [
-        (48, 12, 12, 2),
-        (48, 14, 10, 2),
-    ]
+    assert dataclasses.astuple(stored.by_rule) == by_rule
+    assert [(m.right, m.wrong, m.declined, m.invented) for m in stored.marked] == marked
+    # Who marked stands beside the counts, and it names a marking, not a person.
+    assert all(m.by and "person" not in m.by and "people" not in m.by for m in stored.marked)
+
+
+def test_the_stored_scores_of_the_two_rows_are_what_decision_l1_compares() -> None:
+    """The same right answers within three; 3 wrong or invented against 14 to 16."""
+    default, second = readers.row_by_id(DEFAULT_ROW), readers.row_by_id(SECOND_ROW)
+    assert default is not None
+    assert second is not None
+    ours = second.scores[0]
+    theirs = default.scores[0]
+    assert not ours.product_path
+    assert not theirs.product_path
+    assert (ours.path, ours.search) == ("reference tokenizer; a rented GPU", theirs.search)
+    assert [m.by for m in ours.marked] == ["the measurement of 2026-11-26"]
+    assert ours.marked[0].by in [m.by for m in theirs.marked]
+    assert [m.wrong + m.invented for m in ours.marked] == [3]
+    assert sorted(m.wrong + m.invented for m in theirs.marked) == [14, 16]
+    assert max(m.right for m in theirs.marked) - ours.marked[0].right == 1
+    assert (ours.marked[0].polish_right_of_24, ours.marked[0].absent_declined) == (15, 18)
 
 
 # -- the engine -----------------------------------------------------------------------------
@@ -1053,6 +1179,198 @@ def test_only_its_status_and_a_product_path_score_keep_the_default_row_from_answ
         DEFAULT_ROW,
     ]
     assert readers.choose(THIS_MACHINE, readers=after) is after.rows[0]
+
+
+STORED_MARKS = {DEFAULT_ROW: (48, 14, 2), SECOND_ROW: (47, 3, 0)}
+"""Right, wrong and invented of each listed row's stored run, by the measurement's marking."""
+
+
+def both_marked(**marks: tuple[int, int, int]) -> Readers:
+    """The shipped list with both rows as a marked run through the product's path leaves them.
+
+    The counts stand in for marks that are not made yet: those of each row's
+    stored run unless a test names others (``default`` or ``second``, as
+    right, wrong and invented). The rows' files, memory and everything else
+    are the shipped ones.
+    """
+    counts = dict(STORED_MARKS)
+    counts.update(
+        {{"default": DEFAULT_ROW, "second": SECOND_ROW}[key]: to for key, to in marks.items()}
+    )
+    data = shipped()
+    assert [row["id"] for row in data["rows"]] == list(counts)
+    for row in data["rows"]:
+        row["scores"] = [score for score in row["scores"] if not score["product_path"]]
+        row["scores"].append(product_score(*counts[row["id"]]))
+        row["status"] = "product-path"
+    return readers.parse(data)
+
+
+def test_the_two_listed_rows_are_chosen_by_memory_once_both_are_marked() -> None:
+    """Decision L1: the second row from 32 GB up, the default row for 16 GB, none for 8 GB."""
+    listed = both_marked()
+    default, second = listed.rows
+    assert (default.id, second.id) == (DEFAULT_ROW, SECOND_ROW)
+    assert [chosen(listed, gib) for gib in (4, 8, 15, 16, 24, 29.9, 30, 32, 64, 128)] == [
+        None,
+        None,
+        DEFAULT_ROW,
+        DEFAULT_ROW,
+        DEFAULT_ROW,
+        DEFAULT_ROW,
+        SECOND_ROW,
+        SECOND_ROW,
+        SECOND_ROW,
+        SECOND_ROW,
+    ]
+    assert readers.choose(THIS_MACHINE, readers=listed) is default
+    # Memory decides what fits: both on a 32 GB computer, the default row alone on 16 GB.
+    assert readers.fitting(8 * GIB, readers=listed) == ()
+    assert readers.fitting(16 * GIB, readers=listed) == (default,)
+    assert readers.fitting(32 * GIB, readers=listed) == (default, second)
+    # The rule of D4 decides between the two that fit: the second row is within three
+    # right answers of the best and has the fewest wrong plus invented answers.
+    assert readers.default_among(listed.rows) is second
+    assert readers.default_among([second, default]) is second
+    # The limit the system gives the graphics processor can rule the larger file out on a
+    # 32 GB computer; then the default row answers there.
+    room = second.memory.peak_bytes + gb(readers.GPU_HEADROOM_GB)
+    assert chosen(listed, 32, gpu_limit_bytes=room) == SECOND_ROW
+    assert chosen(listed, 32, gpu_limit_bytes=room - 1) == DEFAULT_ROW
+    # So does a check that measured more than the budget for it on this very computer.
+    assert chosen(listed, 32, without={SECOND_ROW}) == DEFAULT_ROW
+    assert chosen(listed, 32, without={SECOND_ROW, DEFAULT_ROW}) is None
+
+
+def test_the_marks_decide_between_the_two_listed_rows_and_not_their_size() -> None:
+    """The rule of D4 on the two shipped rows, with marks other than the stored ones."""
+    # More than three right answers below the default row: dropped, however few it has wrong.
+    assert chosen(both_marked(second=(44, 0, 0)), 32) == DEFAULT_ROW
+    assert chosen(both_marked(second=(45, 0, 0)), 32) == SECOND_ROW
+    # Within two wrong or invented answers of each other its maker's own file comes first;
+    # further behind, the row with fewer of them does, although it is the third party's.
+    assert chosen(both_marked(default=(48, 3, 0), second=(47, 4, 1)), 32) == SECOND_ROW
+    assert chosen(both_marked(default=(48, 3, 0), second=(47, 4, 2)), 32) == DEFAULT_ROW
+    # Whatever its marks, the second row is nobody's default below 32 GB.
+    assert chosen(both_marked(default=(40, 30, 10), second=(60, 0, 0)), 16) == DEFAULT_ROW
+    # As the list ships, a row answers only with its status and a marked score of its own.
+    shipped_now = readers.load()
+    for gib in (16, 32, 128):
+        row = readers.choose(gib * GIB)
+        assert row is None or readers.may_answer(row)
+    assert all(readers.can_be_named(row) for row in shipped_now.rows)
+
+
+def test_either_listed_row_can_be_asked_for_by_its_id_where_it_fits() -> None:
+    """Decision L4.3, for the list as it ships and as it stands once both rows are marked."""
+    for listed in (readers.load(), both_marked()):
+        default, second = listed.rows
+        # The larger row on a computer it fits; the smaller one also on a large computer.
+        assert readers.choose(32 * GIB, reader=SECOND_ROW, readers=listed) is second
+        assert readers.choose(128 * GIB, reader=SECOND_ROW, readers=listed) is second
+        assert readers.choose(32 * GIB, reader=DEFAULT_ROW, readers=listed) is default
+        assert readers.choose(16 * GIB, reader=DEFAULT_ROW, readers=listed) is default
+        # Asking does not make a row fit: not the larger one on 16 GB, neither on 8 GB.
+        assert readers.choose(16 * GIB, reader=SECOND_ROW, readers=listed) is None
+        assert readers.choose(THIS_MACHINE, reader=SECOND_ROW, readers=listed) is None
+        assert readers.choose(8 * GIB, reader=SECOND_ROW, readers=listed) is None
+        assert readers.choose(8 * GIB, reader=DEFAULT_ROW, readers=listed) is None
+        # The graphics processor's limit holds for a named row too.
+        tight = second.memory.peak_bytes + gb(readers.GPU_HEADROOM_GB) - 1
+        assert readers.choose(32 * GIB, tight, reader=SECOND_ROW, readers=listed) is None
+        assert readers.choose(32 * GIB, tight + 1, reader=SECOND_ROW, readers=listed) is second
+        # A computer that does not say its memory: nothing to hold the row against (L4.5).
+        assert readers.choose(0, reader=SECOND_ROW, readers=listed) is second
+        # What the two commands make of it: the row, with a word when its run is not marked.
+        word = "" if readers.may_answer(second) else "unmarked"
+        assert check.pick(listed, 32 * GIB, SECOND_ROW) == (second, word)
+        assert check.pick(listed, 16 * GIB, SECOND_ROW) == (None, "no_fit")
+        assert check.pick(listed, THIS_MACHINE, SECOND_ROW) == (None, "no_fit")
+        assert check.pick(listed, 0, SECOND_ROW) == (second, word)
+        assert check.pick(listed, 16 * GIB, DEFAULT_ROW)[0] is default
+    assert check.pick(both_marked(), 16 * GIB) == (both_marked().rows[0], "")
+    assert check.pick(both_marked(), 32 * GIB) == (both_marked().rows[1], "")
+
+
+def a_computer(memory_bytes: int) -> check.Machine:
+    return check.Machine(
+        system="linux",
+        chip="x86_64",
+        memory_bytes=memory_bytes,
+        key="manylinux_x86_64",
+        folders=None,
+        name="Linux",
+        release="6.1.0",
+        macos=None,
+        python="3.11.9",
+        implementation="CPython",
+        environment="venv",
+    )
+
+
+@pytest.mark.parametrize(
+    ("memory", "sentence"),
+    [
+        (THIS_MACHINE, "No measured model fits this computer's memory (16 GB)."),
+        (16 * GIB, "No measured model fits this computer's memory (16 GB)."),
+        (8 * GIB, "No measured model fits this computer's memory (8 GB)."),
+    ],
+)
+def test_the_second_row_asked_for_by_its_id_is_refused_where_it_does_not_fit(
+    memory: int, sentence: str
+) -> None:
+    """``--reader ID`` for a row that is larger than this computer's budget: one sentence, exit 2.
+
+    Nothing is fetched and no file is looked for. ``--verify`` is the form of the
+    command that says it before anything of the engine is looked at.
+    """
+
+    def fetch(*args: Any, **more: Any) -> None:
+        raise AssertionError("nothing is fetched for a row that does not fit")
+
+    def asked(prompt: str) -> str:
+        raise AssertionError("nothing is asked for a row that does not fit")
+
+    said: list[str] = []
+    code = modelsetup.run(
+        download=fetch,
+        errors=RuntimeError,
+        verify=True,
+        reader=SECOND_ROW,
+        question=asked,
+        say=said.append,
+        listed=readers.load(),
+        machine=a_computer(memory),
+    )
+    assert (code, said) == (2, [sentence])
+
+
+def test_what_the_setup_prints_of_the_second_row_comes_from_the_row() -> None:
+    """Everything `gate setup` says of a model before it asks, for the row named by its id."""
+    row = readers.row_by_id(SECOND_ROW)
+    assert row is not None
+    lines = modelsetup.model_block(row, a_computer(32 * GIB), named=True)
+    text = "\n".join(lines)
+    assert "This computer has 32 GB of memory. The model you named:" in lines
+    assert (
+        "  gemma-4-E4B-it (Google, Apache-2.0 licence), prepared as a 4-bit file by its maker"
+        in (lines)
+    )
+    # A file's size is printed in units of 1,000,000,000 bytes.
+    assert "  5.2 GB to download from huggingface.co, 5.2 GB on disk, about " in text
+    assert f"  Its address: {readers.address(row)}" in lines
+    # The memory figure is the row's own, in units of 2^30 bytes, as a computer's memory is.
+    assert f"about {row.memory.peak_bytes / GIB:.1f} GB of memory while it answers" in text
+    # The counts are those of the row's newest score, and the line says how often they were
+    # marked, never by whom (decision L5).
+    score = row.product_score or row.newest_score
+    counts = score.marked[0]
+    assert (
+        f": {counts.right} of 72 right, {counts.wrong} wrong, {counts.declined} declined;" in text
+    )
+    assert f"  {counts.invented} of 18 answers invented (the answers were marked" in text
+    assert "person" not in text
+    assert "people" not in text
 
 
 @pytest.mark.xfail(

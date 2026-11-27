@@ -281,6 +281,125 @@
         }
       ],
       "status": "measured"
+    },
+    {
+      "id": "gemma-4-e4b-it.q4_0",
+      "role": "reader",
+      "name": "Gemma 4 E4B",
+      "maker": "Google",
+      "licence": "Apache-2.0",
+      "parameters": 7996156490,
+      "original": {
+        "hub": "google/gemma-4-E4B-it",
+        "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+      },
+      "file": {
+        "hub": "google/gemma-4-E4B-it-qat-q4_0-gguf",
+        "revision": "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
+        "name": "gemma-4-E4B_q4_0-it.gguf",
+        "bytes": 5154941280,
+        "sha256": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+        "bits": 4,
+        "made_by": "its maker (Google), trained for 4 bits",
+        "maker": "Google",
+        "by_maker": true
+      },
+      "memory": {
+        "peak_bytes": 8021889024,
+        "measured_on": "Linux x86-64, CPU, context 4,096",
+        "on_a_mac_bytes": null
+      },
+      "tokens": {
+        "markers": [
+          [0, "<pad>"],
+          [1, "<eos>"],
+          [2, "<bos>"],
+          [3, "<unk>"],
+          [4, "<mask>"],
+          [46, "<|tool>"],
+          [47, "<tool|>"],
+          [48, "<|tool_call>"],
+          [49, "<tool_call|>"],
+          [50, "<|tool_response>"],
+          [51, "<tool_response|>"],
+          [52, "<|\"|>"],
+          [98, "<|think|>"],
+          [100, "<|channel>"],
+          [101, "<channel|>"],
+          [105, "<|turn>"],
+          [106, "<turn|>"],
+          [255999, "<|image>"],
+          [256000, "<|audio>"],
+          [258880, "<|image|>"],
+          [258881, "<|audio|>"],
+          [258882, "<image|>"],
+          [258883, "<audio|>"],
+          [258884, "<|video|>"]
+        ],
+        "text": []
+      },
+      "prompt": {
+        "id": "ctx-1",
+        "system": "You answer questions about the user's documents, using only the passages given. Reply with one short sentence, then the exact words from a passage that support it, in double quotes. Answer in the language of the question. If the passages do not contain the answer, reply exactly: NOT FOUND",
+        "user_form": "passages-then-question-1-trimmed",
+        "passage_label": "Passage {letter}:",
+        "worked_examples": [],
+        "passages": 3,
+        "layout": [
+          ["marker", "<bos>"],
+          ["marker", "<|turn>"],
+          ["text", "system\n"],
+          ["slot", "system"],
+          ["marker", "<turn|>"],
+          ["text", "\n"],
+          ["marker", "<|turn>"],
+          ["text", "user\n"],
+          ["slot", "user"],
+          ["marker", "<turn|>"],
+          ["text", "\n"],
+          ["marker", "<|turn>"],
+          ["text", "model\n"]
+        ],
+        "ends": ["<turn|>", "<eos>", "<|tool_response>"],
+        "thinking": {"kind": "argument"}
+      },
+      "decoding": {
+        "temperature": 0,
+        "max_new_tokens": 80,
+        "repeat_penalty": 1.0,
+        "context_tokens": 4096
+      },
+      "refuse_if_output_has": ["<|turn>", "<turn|>", "<|channel>", "<channel|>", "<|think|>", "<|tool_call>", "<tool_call|>", "<|tool_response>", "<tool_response|>", "<think>"],
+      "adapter_form": null,
+      "scores": [
+        {
+          "date": "2026-11-26",
+          "engine": "0.3.38",
+          "path": "reference tokenizer; a rented GPU",
+          "search": "whole words, 3 passages, at most 2 of one document",
+          "by_rule": {
+            "right": 47,
+            "declined": 22,
+            "open": 3,
+            "absent_declined": 18,
+            "absent_open": 0
+          },
+          "marked": [
+            {
+              "by": "the measurement of 2026-11-26",
+              "right": 47,
+              "wrong": 3,
+              "declined": 22,
+              "absent_declined": 18,
+              "invented": 0,
+              "polish_right_of_24": 15
+            }
+          ],
+          "independently_checked": false,
+          "product_path": false
+        }
+      ],
+      "status": "measured"
     }
   ]
 }
