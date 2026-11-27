@@ -469,7 +469,8 @@ def test_the_services_lock_is_free_while_the_model_works(
     ):
         answer = in_time(call, 1.0)
         assert not isinstance(answer, BaseException), answer
-    assert unlocked.ask_result(id=ask_id)["state"] == "writing"
+    # (On an idle machine the six calls are over before the stand-in has started and loaded.)
+    assert until(lambda: unlocked.ask_result(id=ask_id)["state"] == "writing", 2.0)
     assert time.monotonic() - began < 3.0, "the calls waited for the model"
     assert unlocked._lock.acquire(blocking=False)
     unlocked._lock.release()
@@ -521,6 +522,31 @@ def test_the_vault_locks_while_the_model_works(
     answers.table(slow(0.0))
     assert ask(unlocked, RENT)["kind"] == "answer"
     assert child_of(unlocked) != pid
+
+
+def test_a_question_whose_session_is_being_ended_is_told_locked(
+    unlocked: GateService, answers: Answers
+) -> None:
+    """Between the end of the model's process and the lock, the page hears "locked", not 404.
+
+    The page that asked says on the locked screen what became of its question,
+    and it knows to say so only while it still waits for the answer: a 404 in
+    that moment would have it say "the model stopped" and forget the question.
+    """
+    answers.table(slow(30.0))
+    session = unlocked._session
+    assert session is not None
+    ask_id = unlocked.ask_question(question=RENT)["id"]
+    pid = child_of(unlocked)
+    assert until(lambda: unlocked.ask_result(id=ask_id)["state"] == "writing")
+    unlocked._stop_reader(session)  # the first statement of a lock; the vault is still open
+    assert unlocked.state()["locked"] is False
+    with refused(409, "locked"):
+        unlocked.ask_result(id=ask_id)
+    assert until(lambda: gone(pid), 1.0)
+    unlocked.lock()
+    with refused(409, "locked"):
+        unlocked.ask_result(id=ask_id)
 
 
 def test_a_late_answer_is_dropped(unlocked: GateService, answers: Answers) -> None:

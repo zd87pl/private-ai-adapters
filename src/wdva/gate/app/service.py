@@ -2750,13 +2750,18 @@ class GateService:
         ``"declined"``, ``"none"`` (the search found nothing: ``reason``) and
         ``"failed"`` (``why``); after that the id is unknown. An id that never
         existed, was fetched, stopped or dropped, or is of an earlier session
-        is 404. The permission is not asked again here.
+        is 404. While the session is being ended the answer is 409 ``locked``,
+        as it is once the vault is locked. The permission is not asked again here.
         """
         if not isinstance(id, str) or not id:
             raise _invalid("Say which answer is meant.")
         session = self._unlocked()
         with session.reader_guard:
-            entry = None if session.reader_closed else session.asks.get(id)
+            if session.reader_closed:
+                # The session is being ended, and the vault is locked a moment later: the
+                # page that asked is told so, and says what became of its question.
+                raise _locked()
+            entry = session.asks.get(id)
             if entry is None:
                 raise _not_found("That answer is no longer there.")
             result = entry.card
