@@ -103,7 +103,7 @@ jobs:
 
   browser:
     # The app's interface, walked in a real browser against the real app: on
-    # Linux in Chromium and on macOS in WebKit, the engine of Safari. The three
+    # Linux in Chromium and on macOS in WebKit, the engine of Safari. The four
     # walk-throughs are plain Node scripts (tests/browser/); they record no
     # traces and leave screenshots, which are kept whether or not a step failed.
     # The package is installed the way a user installs it, not in editable mode,
@@ -117,13 +117,14 @@ jobs:
     # app refuse all the same, the walk-through says so in a line that begins
     # with "#####" and fails; it never skips by itself.
     #
-    # On a development machine the three take about 2, 2 and 3 minutes in
-    # Chromium. Each ends itself with a failure when it has not finished in 6,
-    # 10 and 20 minutes, so the limit of the job leaves room for all three to
-    # say what went wrong.
+    # On a development machine the first three take about 2, 2 and 3 minutes in
+    # Chromium, and each ends itself with a failure when it has not finished in
+    # 6, 10 and 20 minutes. The fourth, the answers on Home, takes about 5
+    # minutes there; it was not run in WebKit or on macOS before this job. The
+    # limit of the job leaves room for all four to say what went wrong.
     name: Browser (${{ matrix.os }}, ${{ matrix.browser }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -172,6 +173,14 @@ jobs:
       - name: Walk through Home, its tiles and the plain pages
         if: ${{ !cancelled() && steps.demo.outcome != 'skipped' }}
         run: node tests/browser/journey_home.js
+      # The model's answers on Home, with a stand-in for the model's program:
+      # no engine and no model file is installed in this job, so the one run
+      # that looks at this computer's real facts must find "no_engine".
+      - name: Walk through the answers on Home, with a stand-in for the model
+        if: ${{ !cancelled() && steps.demo.outcome != 'skipped' }}
+        env:
+          GATE_EXPECT_ANSWERS: no_engine
+        run: node tests/browser/journey_answers.js
       - name: Upload the screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -179,6 +188,125 @@ jobs:
           name: browser-${{ matrix.os }}-${{ matrix.browser }}
           path: tests/browser/shots/
           if-no-files-found: warn
+
+  answers:
+    # The model that answers on the owner's computer: the engine that runs it,
+    # installed the way an owner installs it, and the app's own process of the
+    # model with a tiny model file that lies in the repository (0.5 MB, made by
+    # tests/data/engine/make_tiny_gguf.py). No measured model is downloaded and
+    # no PyTorch is installed.
+    #
+    # `wdva gate setup --yes --no-model` is the owner's own first step: it
+    # fetches the engine's ready file for this platform from its maker's
+    # release page, with an installer that compares the file's SHA-256 with
+    # the one in the list of measured models. On the Python 3.11 leg no uv is
+    # there yet, so pip is the installer; on the two others it is uv.
+    #
+    # The macOS leg is the first place the engine runs on a Mac at all: nobody
+    # who built this had one. So before the tests a script prints what the
+    # model's process says of itself there (whether the build can use the
+    # graphics processor, the layers by device, the libraries it loaded, its
+    # memory) and holds the tiny model's answers against the stored ones,
+    # which PyTorch gave on Linux. If one differs, the step prints both and
+    # fails, on any system.
+    #
+    # WDVA_TEST_NETWORK=1 lets the one test out that asks the real site of the
+    # model files for the headers of each listed file (no file is fetched). It
+    # shows that this Python's certificates check that site, on a Mac too.
+    # HF_HUB_OFFLINE must not be set here: that test skips with it.
+    #
+    # The package lies in a virtual environment under the checkout, as in the
+    # job "Browser": a place of the runner's own.
+    name: Answers (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+            installer: pip
+          - os: ubuntu-latest
+            python-version: "3.13"
+            installer: uv
+          - os: macos-latest
+            python-version: "3.13"
+            installer: uv
+    env:
+      WDVA_TEST_NETWORK: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install (gate extras and test tools, into a virtual environment under the checkout)
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -e ".[gate,test]"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install uv (the installer the engine step then uses)
+        if: ${{ matrix.installer == 'uv' }}
+        run: python -m pip install uv
+      # strace: one test traces the model's process and holds that it opens no
+      # socket and writes no file; without strace it skips.
+      - name: Install strace
+        if: ${{ runner.os == 'Linux' }}
+        run: sudo apt-get update && sudo apt-get install -y strace
+      - name: Show that the engine is not there yet
+        run: |
+          python - <<'PY'
+          import importlib.util
+          import sys
+
+          if importlib.util.find_spec("llama_cpp") is not None:
+              sys.exit("the engine is installed before `wdva gate setup` ran")
+          print(sys.executable, "holds no engine yet")
+          PY
+      - name: Install the engine as an owner does (wdva gate setup --yes --no-model)
+        run: wdva gate setup --yes --no-model
+      - name: Say that the engine step is done when it is asked again
+        run: wdva gate setup --yes --no-model
+      - name: Report the engine on this system and hold the tiny model against the stored answers
+        run: python tests/answers_engine_report.py
+      # Jinja on one leg: the test of the script that proves a row needs it in
+      # the Python that runs pytest, and skips without it.
+      - name: Install Jinja (for the test of the proofs script)
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13' }}
+        run: python -m pip install jinja2
+      - name: Test the engine, the model's process, the download and the two commands
+        run: >
+          pytest -rs
+          tests/test_gate_reader_engine.py
+          tests/test_gate_reader_child.py
+          tests/test_gate_reading.py
+          tests/test_gate_enginesetup.py
+          tests/test_gate_static.py
+          tests/test_gate_answer.py
+          tests/test_gate_readers.py
+          tests/test_gate_modelstore.py
+          tests/test_gate_check.py
+          tests/test_gate_setup.py
+          tests/test_gate_benchdata.py
+          tests/test_fetch.py
+      # A skip of that one test (the site answered with an error, or no network)
+      # would leave the Mac's certificates unshown, so here a skip fails.
+      - name: Show that the header request went out and was not skipped
+        run: |
+          pytest -rs tests/test_fetch.py -k real_site_answers | tee header-request.txt
+          if grep -q "skipped" header-request.txt; then
+            echo "the header request to the real site was skipped"
+            exit 1
+          fi
+      # pip and `uv pip install` must each refuse the engine's file when one
+      # digit of its hash is changed, and install it with the right one. The
+      # script fetches the file a few times (about 30 MB each); uv must be on
+      # the PATH, so it runs on the legs that have it.
+      - name: Show that both installers refuse the engine's file under a wrong hash
+        if: ${{ matrix.installer == 'uv' }}
+        run: bash tests/answers_install_refusal.sh python
 
   ml:
     name: ML (Python ${{ matrix.python-version }})
