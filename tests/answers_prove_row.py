@@ -14,7 +14,13 @@ own prompt builder:
 1. For the benchmark's 90 prompts, the token ids the child makes from the
    row's layout are the ids the file's own template gives when the same texts
    are rendered with it and tokenised by the engine with special tokens read.
-2. No marker text planted in a text piece gives a marker's token.
+   The engine's start token stands once: where the file asks for one and the
+   template has written it already, it is not put a second time. The template
+   is given the texts as the benchmark gave them to every model; where a row's
+   form of the user text is a trimmed one, because its template trims a turn,
+   the proof shows that the row and the template leave the same text.
+2. No marker text planted in a text piece gives a marker's token: alone, between
+   words, inside a word, twice in a row, and all of the row's markers in a row.
 3. Every stored answer of the measured run comes back unchanged from the
    engine's tokenizer followed by the engine's own decoding.
 
@@ -43,6 +49,7 @@ does not, or could not be tried. 2: the script could not run.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import hashlib
 import json
 import subprocess
@@ -56,6 +63,7 @@ GIVEN = TESTS / "data" / "engine"
 ANSWERS = TESTS / "data" / "answers"
 TEMPLATE_SIDE = "--template-side"
 TEMPLATE_KEY = b"tokenizer.chat_template"
+TRIMMED = "-trimmed"
 REFERENCE_SECONDS = 600
 
 
@@ -115,18 +123,28 @@ def template_side() -> int:
     def name(token: int) -> str:
         return (C.llama_vocab_get_text(vocab, token) or b"").decode("utf-8") if token >= 0 else ""
 
+    start, end = name(C.llama_vocab_bos(vocab)), name(C.llama_vocab_eos(vocab))
+    adds_start = bool(C.llama_vocab_get_add_bos(vocab))
+    written = 0
+
     def ids_of(text: str) -> list[int]:
+        nonlocal written
         data = text.encode("utf-8")
         size = len(data) + 16
         ids = (C.llama_token * size)()
-        # As the engine's own chat path: its start token if the file asks for
-        # one, and special tokens read where their text stands.
-        count = C.llama_tokenize(vocab, data, len(data), ids, size, True, True)
+        # As the engine's own chat path: special tokens are read where their
+        # text stands, and the start token is the engine's to add if the file
+        # asks for one. A template that writes the start token itself would
+        # get it twice that way; the engine's chat path takes the written one
+        # off before it adds its own, and the binding's does not add one to a
+        # rendered template. Either way it stands once, and so it does here.
+        by_template = bool(start) and text.startswith(start)
+        written += by_template
+        count = C.llama_tokenize(vocab, data, len(data), ids, size, not by_template, True)
         if count < 0:
             raise SystemExit("the engine could not tokenise a rendered prompt")
         return list(ids[:count])
 
-    start, end = name(C.llama_vocab_bos(vocab)), name(C.llama_vocab_eos(vocab))
     compiled = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True).from_string(
         template
     )
@@ -147,7 +165,8 @@ def template_side() -> int:
         "template_sha256": hashlib.sha256(template.encode("utf-8")).hexdigest(),
         "start_token": start,
         "end_token": end,
-        "adds_start_token": bool(C.llama_vocab_get_add_bos(vocab)),
+        "adds_start_token": adds_start,
+        "start_token_written_by_template": written,
         "rows": rows,
     }
     sys.stdout.write(json.dumps(reply, ensure_ascii=False))
@@ -182,6 +201,21 @@ def _messages(row: Any, pieces: list[list[str]]) -> list[dict[str, str]]:
         for (kind, value), piece in zip(row.prompt.layout, pieces, strict=True)
         if kind == "slot"
     ]
+
+
+def _as_the_benchmark(row: Any) -> Any:
+    """``row`` with the user text in the form the benchmark gave every model.
+
+    A row for a model whose template takes the white space off a turn's text
+    names the trimmed form, so that the app hands the model what the template
+    would. The template itself is given the text before that.
+    """
+    form = row.prompt.user_form
+    if not form.endswith(TRIMMED):
+        return row
+    return dataclasses.replace(
+        row, prompt=dataclasses.replace(row.prompt, user_form=form[: -len(TRIMMED)])
+    )
 
 
 def _sha256(text: str) -> str:
@@ -267,20 +301,32 @@ def prove(arguments: argparse.Namespace) -> tuple[bool, dict[str, Any]]:
 
     built = []
     as_benchmark = 0
+    trimmed = []
+    plain = _as_the_benchmark(row)
     for question in questions:
         pieces = answer.build_prompt(
             row, question["question"], question["passages"], no_passage_ok=True
         )
-        messages = _messages(row, pieces)
+        # What the template is given: the texts as the benchmark gave them.
+        messages = _messages(
+            plain,
+            answer.build_prompt(
+                plain, question["question"], question["passages"], no_passage_ok=True
+            ),
+        )
         texts = {turn["role"]: _sha256(turn["content"]) for turn in messages}
         given = question["given"]
         as_benchmark += bool(given) and all(texts.get(role) == given[role] for role in given)
+        if messages != _messages(row, pieces):
+            trimmed.append(question["id"])
         built.append({"id": question["id"], "pieces": pieces, "messages": messages})
     without = {question["id"] for question in questions if not question["passages"]}
     held = sum(bool(question["given"]) for question in questions)
     print(
         f"prompts: {len(built)} built from the row ({len(without)} without a passage); "
-        f"their texts are the stored ones for {as_benchmark} of the {held} that are on file"
+        f"the texts the template is given are the stored ones for {as_benchmark} of the "
+        f"{held} that are on file; the row's form of the user text "
+        f"({row.prompt.user_form}) gives another text than that in {len(trimmed)}"
     )
 
     started = time.perf_counter()
@@ -294,7 +340,8 @@ def prove(arguments: argparse.Namespace) -> tuple[bool, dict[str, Any]]:
         f"{time.perf_counter() - started:.1f} s | the file's template has "
         f"{reference['template_characters']} characters (SHA-256 {reference['template_sha256']}) "
         f"| the engine adds a start token by itself: "
-        f"{'yes' if reference['adds_start_token'] else 'no'}"
+        f"{'yes' if reference['adds_start_token'] else 'no'}; the template wrote one itself in "
+        f"{reference['start_token_written_by_template']} of {len(built)} prompts"
     )
     theirs = {one["id"]: one["ids"] for one in reference["rows"]}
 
@@ -302,6 +349,12 @@ def prove(arguments: argparse.Namespace) -> tuple[bool, dict[str, Any]]:
     report: dict[str, Any] = {
         "row": row.id,
         "file": str(file),
+        "texts": {
+            "on_file": held,
+            "as_stored": as_benchmark,
+            "user_form": row.prompt.user_form,
+            "other_text_by_the_rows_form": trimmed,
+        },
         "reference": {key: value for key, value in reference.items() if key != "rows"},
     }
     with reading.ReaderProcess(engine=listed.engine_files(readers.platform_key())) as reader:
@@ -377,6 +430,8 @@ def prove(arguments: argparse.Namespace) -> tuple[bool, dict[str, Any]]:
         for form, texts in (
             ("a t b", [f"a {text} b" for _, text in row.tokens.markers]),
             ("t", [text for _, text in row.tokens.markers]),
+            ("inside a word", [f"word{text}word" for _, text in row.tokens.markers]),
+            ("twice", [text + text for _, text in row.tokens.markers]),
             ("all in a row", ["".join(text for _, text in row.tokens.markers)]),
         ):
             gave, needed_a_cut = [], 0
@@ -392,8 +447,11 @@ def prove(arguments: argparse.Namespace) -> tuple[bool, dict[str, Any]]:
             f"proof 2: of {planted['a t b']['tried']} marker texts planted as 'a <text> b', "
             f"{len(planted['a t b']['gave_a_marker'])} gave a marker's token "
             f"({planted['a t b']['cut']} had to be cut); planted alone: "
-            f"{len(planted['t']['gave_a_marker'])}; all in a row: "
-            f"{len(planted['all in a row']['gave_a_marker'])}"
+            f"{len(planted['t']['gave_a_marker'])} ({planted['t']['cut']} cut); inside a word: "
+            f"{len(planted['inside a word']['gave_a_marker'])} "
+            f"({planted['inside a word']['cut']} cut); twice in a row: "
+            f"{len(planted['twice']['gave_a_marker'])} ({planted['twice']['cut']} cut); "
+            f"all in a row: {len(planted['all in a row']['gave_a_marker'])}"
         )
         for form, one in planted.items():
             for text in one["gave_a_marker"]:
