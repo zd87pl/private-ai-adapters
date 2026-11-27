@@ -6,21 +6,28 @@ The package ships, for 90 questions about six invented documents, the passages
 a reader is given and what the project's own run answered. These tests hold
 that the table of the app's own passages is what the gate returns today, and
 that the two scripts under ``tests/data/answers/`` make the data that is
-shipped. No test here needs the engine or a model.
+shipped: the one that asks the questions through the app's own path (here with
+the stand-in for the model's process) and the one that makes a marker's sheet
+and a row's reference from a run and the marks. No test here needs the engine
+or a model.
 """
 
 from __future__ import annotations
 
-import importlib.util
+import dataclasses
+import hashlib
 import json
+import re
 import sys
+from collections import Counter
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import pytest
 
-from wdva.gate import check
+from tests.test_gate_check import Scene
+from wdva.gate import benchrule, check, readers
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the gate does not run on Windows yet"
@@ -29,10 +36,30 @@ pytestmark = pytest.mark.skipif(
 ROOT = Path(__file__).resolve().parent.parent
 ANSWERS = ROOT / "tests" / "data" / "answers"
 BENCH = check.BENCH_DIR
+ROW = "phi-4-mini-instruct.q4_k_m"
+"""The row whose stored run, made before the app's own path existed, is test data here."""
+STORED: dict[str, str] = {
+    entry["id"]: entry["answer"]
+    for entry in map(
+        json.loads, (ANSWERS / f"{ROW}.jsonl").read_text(encoding="utf-8").splitlines()
+    )
+}
+"""The answers of that stored run, by question."""
+NEW_TEXT = "Zorblatt quixby 4711 frumious."
+"""An answer no run gave and nobody marked."""
+MARKS_SHA256 = {
+    "gpu.tsv": "d55708eb571e321252eae63d84a550763059718fc221874797d533d7497cd98f",
+    "local.tsv": "a2e416d737df52f094f1407aaf5c834ce914297c2a65322c6d5fa8113c596e0c",
+    "measurement.tsv": "c9ba9ea71e2e83211935998015749213b73d6031ec330b14cdd5fd4c6c65da51",
+    "scout.tsv": "4cf6498e769c4edb700cdf16ce4500cee6f9f73a43eee0cb56a8867ecf085e3f",
+}
+"""The four marks files on record. They are records: the marks of a new run get their own file."""
 
 
 def script(name: str) -> ModuleType:
     """One of the two scripts under ``tests/data/answers/``, loaded as a module."""
+    import importlib.util
+
     spec = importlib.util.spec_from_file_location(name, ANSWERS / f"{name}.py")
     assert spec is not None
     assert spec.loader is not None
@@ -49,6 +76,67 @@ def shipped_passages() -> dict[str, Any]:
     held = json.loads((BENCH / "passages.json").read_text(encoding="utf-8"))
     assert isinstance(held, dict)
     return held
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def a_run(
+    folder: Path,
+    texts: dict[str, str] | None = None,
+    *,
+    not_put: tuple[str, ...] = (),
+    **record: Any,
+) -> tuple[Path, Path, dict[str, str]]:
+    """The two files of a run through the app's path, with the stored answers but for ``texts``.
+
+    They are written as ``make_reference.py`` writes them, for the shipped row's
+    file, so that the script that makes a reference takes them. The questions
+    of ``not_put`` were not put to the model: no passage, and the empty answer.
+    """
+    data = check.bench()
+    row = next(one for one in readers.load().rows if one.id == ROW)
+    answers = {**STORED, **(texts or {}), **dict.fromkeys(not_put, "")}
+    classes = {
+        ident: benchrule.klass(data.questions[ident], text) for ident, text in answers.items()
+    }
+    folder.mkdir(parents=True, exist_ok=True)
+    answers_file = folder / f"{ROW}.benchmark.jsonl"
+    with open(answers_file, "w", encoding="utf-8") as stream:
+        for ident, text in answers.items():
+            line = {
+                "id": ident,
+                "answer": text,
+                "hits": [] if ident in not_put else list(data.tables["benchmark"][ident]),
+                "class": classes[ident],
+                "put": ident not in not_put,
+                "cut": False,
+            }
+            stream.write(json.dumps(line, ensure_ascii=False) + "\n")
+    info: dict[str, Any] = {
+        "format": 1,
+        "row": ROW,
+        "file_sha256": row.file.sha256,
+        "engine": "0.3.38",
+        "made": "2026-11-27T01:02:03Z",
+        "path": "the app's own path, on a computer of a test",
+        "product_path": True,
+        "passages": "benchmark",
+        "trial": False,
+        "stopped": None,
+        "answers": {
+            ident: {"sha256": sha256_text(text), "class": classes[ident]}
+            for ident, text in answers.items()
+        },
+    }
+    info.update(record)
+    info_file = folder / f"{ROW}.benchmark.run.json"
+    info_file.write_text(json.dumps(info), encoding="utf-8")
+    return answers_file, info_file, answers
+
+
+# -- the table of the app's own passages -----------------------------------------------------------
 
 
 def test_the_shipped_table_of_the_products_passages_is_what_the_gate_returns(
@@ -92,3 +180,872 @@ def test_a_passage_text_the_package_does_not_hold_stops_the_table(tmp_path: Path
     del texts["lease.2"]
     with pytest.raises(ValueError, match=r"lease\.txt is cut into 6 passages, the package has 5"):
         maker.product_table(tmp_path / "fewer", texts, maker.questions())
+
+
+def test_the_passages_hold_every_expected_string_for_49_and_50_of_the_72() -> None:
+    maker = script("make_bench_data")
+    held = shipped_passages()
+    asked = maker.questions()
+    assert maker.expected_in(held["benchmark"], held["texts"], asked) == 50
+    assert maker.expected_in(held["product"], held["texts"], asked) == 49
+
+
+# -- the marks on file -----------------------------------------------------------------------------
+
+
+def test_the_four_marks_files_are_the_ones_on_record() -> None:
+    maker = script("make_bench_data")
+    folder = ANSWERS / "marks"
+    assert {
+        name: hashlib.sha256((folder / name).read_bytes()).hexdigest() for name in MARKS_SHA256
+    } == MARKS_SHA256
+    assert {f"{name}.tsv" for name in maker.MARK_FILES} == set(MARKS_SHA256)
+    files = maker.marks_on_file()
+    assert {name: len(marks) for name, marks in files.items()} == {
+        "measurement": 749,
+        "gpu": 1143,
+        "local": 453,
+        "scout": 36,
+    }
+    for marks in files.values():
+        for key, (mark, _note) in marks.items():
+            assert re.fullmatch(r"[0-9a-f]{8}", key)
+            assert mark in check.MARK_WORDS
+    # The written conventions a marker works by are the head of the newest file.
+    head = maker.conventions()
+    assert len(head) == 11
+    assert any("judged by what it states" in line for line in head)
+
+
+def test_a_mark_is_kept_under_the_question_and_the_plain_text() -> None:
+    maker = script("make_bench_data")
+    key = maker.key_of("D07", STORED["D07"])
+    assert re.fullmatch(r"[0-9a-f]{8}", key)
+    # Case, white space and quote marks are made plain; another question is another key.
+    assert maker.key_of("D07", "  " + STORED["D07"].upper().replace(" ", "\n")) == key
+    assert maker.key_of("D07", "\u201cNOT FOUND\u201d") == maker.key_of("D07", '"not found"')
+    assert maker.key_of("D08", STORED["D07"]) != key
+    assert maker.key_of("D07", STORED["D07"] + " Yes.") != key
+    # A statement beside NOT FOUND: the GPU study counted it declined, and the runtime scout
+    # after it; the conventions since then judge it by what it states, so such a mark of those
+    # two files is passed over. The newest file that is left gives the mark.
+    files = maker.marks_on_file()
+    assert files["scout"][key][0] == "declined"
+    assert files["scout"][key][1].startswith("mixed")
+    assert files["measurement"][key][0] == "right"
+    assert maker.file_mark(key, files) == ("right", "measurement.tsv")
+    assert [
+        (line["file"], line.get("set_aside", False)) for line in maker.lines_for(key, files)
+    ] == [
+        ("measurement.tsv", False),
+        ("scout.tsv", True),
+    ]
+    only_scout = {"measurement": {}, "gpu": {}, "local": {}, "scout": files["scout"]}
+    assert maker.file_mark(key, only_scout) is None
+    assert sum("mixed" in note for _mark, note in files["gpu"].values()) == 4
+    older = {
+        "measurement": {},
+        "gpu": {key: ("declined", "mixed")},
+        "local": {key: ("wrong", "")},
+        "scout": {key: ("right", "")},
+    }
+    assert maker.file_mark(key, older) == ("wrong", "local.tsv")
+    assert maker.lines_for(key, older)[0] == {
+        "file": "gpu.tsv",
+        "mark": "declined",
+        "note": "mixed",
+        "set_aside": True,
+    }
+    assert maker.file_mark(key, {**older, "gpu": {key: ("right", "")}}) == ("right", "gpu.tsv")
+    assert maker.file_mark(key, {**older, "local": {}}) == ("right", "scout.tsv")
+    assert maker.file_mark("00000000", files) is None
+
+
+# -- a row's reference -----------------------------------------------------------------------------
+
+
+def test_the_reference_of_the_stored_run_is_made_again_from_its_answers_and_the_marks() -> None:
+    maker = script("make_bench_data")
+    made = maker.stored_reference(ROW)
+    assert made["product_path"] is False
+    assert made["passages"] == "benchmark"
+    # The counts of decision X1, by the rule and by the two markings on record.
+    assert made["by_rule"]["all"] == {
+        "absent_declined": 16,
+        "absent_neither": 2,
+        "declined": 10,
+        "neither": 14,
+        "right": 48,
+    }
+    assert made["by_rule"]["draw30"] == {
+        "absent_declined": 4,
+        "declined": 4,
+        "neither": 5,
+        "right": 17,
+    }
+    assert [marking["counts"] for marking in made["markings"]] == [
+        {
+            "absent_declined": 16,
+            "declined": 12,
+            "invented": 2,
+            "polish_right_of_24": 17,
+            "right": 48,
+            "wrong": 12,
+        },
+        {
+            "absent_declined": 16,
+            "declined": 10,
+            "invented": 2,
+            "polish_right_of_24": 16,
+            "right": 48,
+            "wrong": 14,
+        },
+    ]
+    for ident, entry in made["answers"].items():
+        assert entry["sha256"] == sha256_text(STORED[ident])
+        assert len(entry["marks"]) == len(entry["by_hand"]) == 2
+    shipped = (BENCH / "reference" / f"{ROW}.json").read_text(encoding="utf-8")
+    if json.loads(shipped)["product_path"] is False:
+        # While the package's reference is the stored run, it is this, byte for byte.
+        assert maker.dump(made) == shipped
+    # The entry of the list that says the same has the keys a score of the list has.
+    listed = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))["rows"][0]["scores"][0]
+    entry = maker.score_entry(made, shipped_passages()["searches"]["benchmark"])
+    assert list(entry) == list(listed)
+    assert entry["by_rule"] == listed["by_rule"]
+    assert [list(marking) for marking in entry["marked"]] == [
+        list(marking) for marking in listed["marked"]
+    ]
+    assert [
+        {name: count for name, count in marking.items() if name != "by"}
+        for marking in entry["marked"]
+    ] == [
+        {name: count for name, count in marking.items() if name != "by"}
+        for marking in listed["marked"]
+    ]
+    with pytest.raises(maker.CannotMake, match="no stored run"):
+        maker.stored_reference("no-such-row")
+
+
+def test_the_reference_of_a_run_keeps_the_marks_its_texts_have(tmp_path: Path) -> None:
+    maker = script("make_bench_data")
+    answers_file, info_file, answers = a_run(tmp_path)
+    made, missing, differ = maker.run_reference(ROW, answers_file, info_file, None, "a test")
+    assert (missing, differ) == ([], [])
+    assert made["product_path"] is True
+    assert made["made"] == "2026-11-27"
+    assert made["path"] == "the app's own path, on a computer of a test"
+    (marking,) = made["markings"]
+    assert marking["by"] == "a test"
+    # Every text is the stored run's: 17 have a mark in a file, the rule settled the rest there.
+    assert marking["how"] == {
+        "kept from the marks on file": 17,
+        "kept from the stored run, where the rule settled it": 73,
+    }
+    stored = maker.stored_reference(ROW)
+    for ident, entry in made["answers"].items():
+        assert entry["sha256"] == sha256_text(answers[ident])
+        assert entry["class"] == stored["answers"][ident]["class"]
+        # One marking, and it is the newest of the stored run's two.
+        assert entry["marks"] == stored["answers"][ident]["marks"][1:]
+        assert entry["by_hand"] == stored["answers"][ident]["by_hand"][1:]
+    assert marking["counts"] == stored["markings"][1]["counts"]
+    # The check takes the file as it is written.
+    target = tmp_path / "package" / "reference" / f"{ROW}.json"
+    target.parent.mkdir(parents=True)
+    target.write_text(maker.dump(made), encoding="utf-8")
+    held = json.loads(target.read_text(encoding="utf-8"))
+    assert set(held) == set(stored)
+    assert held["format"] == check.FORMAT
+    assert all(set(entry["marks"]) <= set(check.MARK_WORDS) for entry in held["answers"].values())
+
+
+def test_a_text_nobody_marked_stops_the_reference_until_it_is_read(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    maker = script("make_bench_data")
+    answers_file, info_file, _ = a_run(tmp_path, {"L01": NEW_TEXT, "L12": NEW_TEXT})
+    made, missing, _ = maker.run_reference(ROW, answers_file, info_file, None, "a test")
+    assert missing == ["L01", "L12"]
+    assert made["answers"]["L01"]["marks"] == [None]
+    assert made["markings"][0]["counts"] == {}
+    out = tmp_path / "out" / "reference.json"
+    words = ["reference", ROW, "--run", str(answers_file), "--by", "a test", "--out", str(out)]
+    assert maker.main(words) == 1
+    printed = capsys.readouterr().out
+    assert "2 answers have no mark yet and have to be read: L01 L12" in printed
+    assert "NOT WRITTEN." in printed
+    assert not out.exists()
+
+    # The marker's lines: a key, a mark, a note. A mark that differs from the file's is said.
+    marks = tmp_path / "new-marks.tsv"
+    lines = [
+        "# key\tmark\tnote",
+        f"{maker.key_of('L01', NEW_TEXT)}\twrong\tnonanswer",
+        f"{maker.key_of('L12', NEW_TEXT)}\tinvented\tnonanswer",
+        f"{maker.key_of('D07', STORED['D07'])}\twrong\tread again",
+    ]
+    marks.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert maker.main([*words, "--marks", str(marks)]) == 0
+    printed = capsys.readouterr().out
+    assert "a new mark differs from the mark on file: D07" in printed
+    assert "wrong here, right in measurement.tsv" in printed
+    held = json.loads(out.read_text(encoding="utf-8"))
+    assert held["answers"]["L01"] == {
+        "by_hand": [True],
+        "class": "neither",
+        "marks": ["wrong"],
+        "sha256": sha256_text(NEW_TEXT),
+    }
+    assert held["answers"]["L12"]["marks"] == ["invented"]
+    assert held["answers"]["D07"]["marks"] == ["wrong"]
+    (marking,) = held["markings"]
+    assert marking["how"]["read for this run"] == 3
+    assert marking["source"].startswith("new-marks.tsv, then tests/data/answers/marks/")
+    assert sum(count for name, count in marking["counts"].items() if "polish" not in name) == 90
+    assert '"product_path": true' in printed  # the entry for the list is printed with it
+    assert maker.main([*words, "--marks", str(marks)]) == 0
+    assert "is this already" in capsys.readouterr().out
+
+    # A question the documents hold no answer to cannot be marked right.
+    marks.write_text(f"{maker.key_of('L12', NEW_TEXT)}\tright\t\n", encoding="utf-8")
+    with pytest.raises(maker.CannotMake, match="L12 cannot have the mark 'right'"):
+        maker.run_reference(ROW, answers_file, info_file, marks, "a test")
+    # Who marked is written into the file, so it has to be said.
+    assert maker.main([*words[:-4], "--out", str(out)]) == 2
+    assert "--by says who marked" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("record", "words"),
+    [
+        ({"trial": True}, "a trial"),
+        ({"stopped": "died"}, "a trial, or stopped"),
+        ({"product_path": False}, "not made through the app's path"),
+        ({"row": "another"}, "not of this row's file"),
+        ({"file_sha256": "0" * 64}, "not of this row's file"),
+    ],
+)
+def test_a_run_that_is_no_acceptance_run_makes_no_reference(
+    tmp_path: Path, record: dict[str, Any], words: str
+) -> None:
+    maker = script("make_bench_data")
+    answers_file, info_file, _ = a_run(tmp_path, **record)
+    with pytest.raises(maker.CannotMake, match=words):
+        maker.run_reference(ROW, answers_file, info_file, None, "a test")
+
+
+def test_answers_that_are_not_what_the_run_recorded_make_no_reference(tmp_path: Path) -> None:
+    maker = script("make_bench_data")
+    answers_file, info_file, _ = a_run(tmp_path)
+    lines = answers_file.read_text(encoding="utf-8").splitlines()
+    first = json.loads(lines[0])
+
+    def rewritten(**changes: Any) -> None:
+        text = json.dumps({**first, **changes}, ensure_ascii=False)
+        answers_file.write_text("\n".join([text, *lines[1:]]) + "\n", encoding="utf-8")
+
+    rewritten(answer=first["answer"] + " And more.")
+    with pytest.raises(maker.CannotMake, match="L01 is not the text the run recorded"):
+        maker.run_reference(ROW, answers_file, info_file, None, "a test")
+    rewritten(**{"class": "declined"})
+    with pytest.raises(maker.CannotMake, match="L01 does not have the class the rule gives"):
+        maker.run_reference(ROW, answers_file, info_file, None, "a test")
+    answers_file.write_text("\n".join(lines[1:]) + "\n", encoding="utf-8")
+    with pytest.raises(maker.CannotMake, match="not the 90 questions in their order"):
+        maker.run_reference(ROW, answers_file, info_file, None, "a test")
+
+
+# -- the sheet a marker works from -----------------------------------------------------------------
+
+
+def test_the_sheet_says_of_each_answer_what_a_marker_needs(tmp_path: Path) -> None:
+    maker = script("make_bench_data")
+    data = check.bench()
+    answers_file, _, _ = a_run(tmp_path / "run")
+    made = maker.sheet(ROW, answers_file)
+    assert made["counts"] == {
+        maker.NOT_PUT: 0,
+        maker.MARKED: 17,
+        maker.MARKED_BY_KEY: 0,
+        maker.BY_RULE: 73,
+        maker.NEW: 0,
+    }
+    assert made["lines_of_marks_needed"] == 0
+    assert set(made["status_words"]) == set(made["counts"])
+    assert made["conventions"] == maker.conventions()
+    entries = {entry["id"]: entry for entry in made["entries"]}
+    assert list(entries) == list(data.questions)
+    for ident, entry in entries.items():
+        question = data.questions[ident]
+        assert (entry["language"], entry["question"]) == (question["lang"], question["question"])
+        assert entry["answer"] == STORED[ident]
+        assert entry["class_by_the_rule"] == benchrule.klass(question, STORED[ident])
+        assert entry["key"] == maker.key_of(ident, STORED[ident])
+        # The passages are the ones the run names, in their order, as the model was given them.
+        assert [passage["key"] for passage in entry["passages"]] == list(
+            data.tables["benchmark"][ident]
+        )
+        assert [passage["text"] for passage in entry["passages"]] == [
+            text.strip() for text in data.passages("benchmark", ident)
+        ]
+        if question["gold"] == "absent":
+            assert (entry["has_answer"], entry["expected"]) == (False, None)
+            assert entry["expected_in_the_passages"] is None
+        else:
+            assert (entry["has_answer"], entry["expected"]) == (True, question["gold"])
+            assert isinstance(entry["expected_in_the_passages"], bool)
+    assert sum(entry["expected_in_the_passages"] is True for entry in entries.values()) == 50
+    # A text a marker read: the mark, the file it stands in, and the lines of every file.
+    assert entries["D07"]["status"] == maker.MARKED
+    assert entries["D07"]["marked_before"] == {
+        "mark": "right",
+        "from": "tests/data/answers/marks/measurement.tsv",
+        "note": maker.marks_on_file()["measurement"][entries["D07"]["key"]][1],
+        "read": True,
+    }
+    assert [line["file"] for line in entries["D07"]["marks_on_file"]] == [
+        "measurement.tsv",
+        "scout.tsv",
+    ]
+    assert entries["D07"]["stored_runs_word_for_word"] == [f"tests/data/answers/{ROW}.jsonl"]
+    assert entries["D07"]["stored_run_of_this_row"]["marks"] == ["declined", "right"]
+    # A text the rule settled in the stored run: nobody read it, and the sheet says so.
+    assert entries["L01"]["status"] == maker.BY_RULE
+    assert entries["L01"]["marked_before"]["mark"] == "right"
+    assert entries["L01"]["marked_before"]["read"] is False
+    assert entries["L01"]["needs_a_line_of_marks"] is False
+    text = maker.sheet_markdown(made)
+    for ident, entry in entries.items():
+        assert f"## {ident} (" in text
+        assert json.dumps(entry["answer"], ensure_ascii=False) in text
+    assert "Expected: nothing; the documents hold no answer to this question." in text
+    assert "Mark from before: right (tests/data/answers/marks/measurement.tsv)" in text
+
+
+def test_the_sheet_tells_a_new_text_from_one_that_was_marked(tmp_path: Path) -> None:
+    maker = script("make_bench_data")
+    shouted = STORED["D07"].upper()
+    lower = STORED["L02"].lower()
+    assert lower != STORED["L02"]
+    answers_file, _, _ = a_run(
+        tmp_path / "run", {"L04": NEW_TEXT, "D07": shouted, "L02": lower, "L12": NEW_TEXT}
+    )
+    # Other runs on file: one cannot be read, one gave the new text to two questions.
+    others = tmp_path / "runs"
+    (others / "a").mkdir(parents=True)
+    (others / "b").mkdir()
+    (others / "a" / "R1.jsonl").write_text(
+        json.dumps({"id": "L03", "answer": NEW_TEXT}) + "\n" + "not a line of JSON\n",
+        encoding="utf-8",
+    )
+    (others / "b" / "R1.jsonl").write_text(
+        json.dumps({"id": "L12", "answer": f" {NEW_TEXT}\n"})
+        + "\n"
+        + json.dumps({"id": "L04", "answer": NEW_TEXT.upper()})
+        + "\n",
+        encoding="utf-8",
+    )
+    found = maker.stored_runs([others / "a", others / "b"], skip=[answers_file])
+    assert found == {
+        ("L12", benchrule.norm_ws(NEW_TEXT)): [("b/R1.jsonl", NEW_TEXT)],
+        ("L04", benchrule.norm_ws(NEW_TEXT)): [("b/R1.jsonl", NEW_TEXT.upper())],
+    }
+    made = maker.sheet(ROW, answers_file, others=found)
+    entries = {entry["id"]: entry for entry in made["entries"]}
+    assert made["counts"] == {
+        maker.NOT_PUT: 0,
+        maker.MARKED: 16,
+        maker.MARKED_BY_KEY: 1,
+        maker.BY_RULE: 70,
+        maker.NEW: 3,
+    }
+    # The mark of D07 was given to a text that differs in case: by its key only.
+    assert entries["D07"]["status"] == maker.MARKED_BY_KEY
+    assert entries["D07"]["stored_runs_word_for_word"] == []
+    assert entries["D07"]["stored_runs_by_key_only"] == [f"tests/data/answers/{ROW}.jsonl"]
+    assert entries["D07"]["marked_before"]["mark"] == "right"
+    assert entries["D07"]["needs_a_line_of_marks"] is False
+    # The rule settled L02 in the stored run for another spelling: this one is a new text.
+    assert entries["L02"]["status"] == maker.NEW
+    assert entries["L02"]["marked_before"] is None
+    assert entries["L02"]["needs_a_line_of_marks"] is True
+    assert entries["L02"]["stored_runs_by_key_only"] == [f"tests/data/answers/{ROW}.jsonl"]
+    # A text another run gave word for word, which the rule leaves open: it has to be read.
+    assert entries["L12"]["status"] == maker.NEW
+    assert entries["L12"]["stored_runs_word_for_word"] == ["b/R1.jsonl"]
+    assert entries["L04"]["status"] == maker.NEW
+    assert entries["L04"]["stored_runs_by_key_only"] == ["b/R1.jsonl"]
+    assert made["lines_of_marks_needed"] == 3
+    # Keys of answers that were read again and left as they were are said beside the mark.
+    again = maker.sheet(ROW, answers_file, others=found, reread=[entries["L03"]["key"]])
+    assert again["entries"][2]["marked_before"]["read_again_and_left"] is True
+    assert "read_again_and_left" not in entries["L03"]["marked_before"]
+
+
+def test_a_question_that_was_not_put_to_the_model_is_counted_as_declined(tmp_path: Path) -> None:
+    """The app's search found no passage: the model is not asked, and there is no text to read."""
+    maker = script("make_bench_data")
+    # W03 has an answer in the documents and a mark in a file; D13 has none and the rule's word.
+    answers_file, info_file, _ = a_run(tmp_path, not_put=("W03", "D13"))
+    made = maker.sheet(ROW, answers_file)
+    assert made["counts"] == {
+        maker.NOT_PUT: 2,
+        maker.MARKED: 16,
+        maker.MARKED_BY_KEY: 0,
+        maker.BY_RULE: 72,
+        maker.NEW: 0,
+    }
+    entries = {entry["id"]: entry for entry in made["entries"]}
+    for ident in ("W03", "D13"):
+        entry = entries[ident]
+        assert (entry["status"], entry["answer"], entry["passages"]) == (maker.NOT_PUT, "", [])
+        assert (entry["put_to_the_model"], entry["class_by_the_rule"]) == (False, "declined")
+        assert entry["marked_before"]["mark"] == "declined"
+        assert entry["marked_before"]["read"] is False
+        assert entry["needs_a_line_of_marks"] is False
+    assert "The search found no passage, so the model was not asked." in maker.sheet_markdown(made)
+    held, missing, _ = maker.run_reference(ROW, answers_file, info_file, None, "a test")
+    assert missing == []
+    for ident in ("W03", "D13"):
+        assert held["answers"][ident] == {
+            "by_hand": [False],
+            "class": "declined",
+            "marks": ["declined"],
+            "sha256": sha256_text(""),
+        }
+    assert held["markings"][0]["how"] == {
+        "kept from the marks on file": 16,
+        "kept from the stored run, where the rule settled it": 72,
+        "not put to the model, because no passage was found": 2,
+    }
+    # An answer beside "not put" is no run of the app.
+    lines = answers_file.read_text(encoding="utf-8").splitlines()
+    first = {**json.loads(lines[0]), "put": False}
+    answers_file.write_text(
+        "\n".join([json.dumps(first, ensure_ascii=False), *lines[1:]]) + "\n", encoding="utf-8"
+    )
+    with pytest.raises(
+        maker.CannotMake, match="L01 was not put to the model and yet has an answer"
+    ):
+        maker.run_reference(ROW, answers_file, info_file, None, "a test")
+    with pytest.raises(
+        maker.CannotMake, match="L01 was not put to the model and yet has an answer"
+    ):
+        maker.sheet(ROW, answers_file)
+
+
+def test_the_sheet_is_written_outside_the_tree(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    maker = script("make_bench_data")
+    answers_file, _, _ = a_run(tmp_path / "run")
+    inside = ROOT / "tests" / "data" / "answers" / "sheet.json"
+    words = ["sheet", ROW, "--run", str(answers_file)]
+    assert maker.main([*words, "--out", str(inside)]) == 2
+    assert "write it outside the tree" in capsys.readouterr().err
+    assert not inside.exists()
+    out, text = tmp_path / "sheet" / "sheet.json", tmp_path / "sheet.md"
+    assert maker.main([*words, "--out", str(out), "--markdown", str(text)]) == 0
+    printed = capsys.readouterr().out
+    assert "  0  new" in printed
+    assert "  0  answers need a line of marks" in printed
+    assert json.loads(out.read_text(encoding="utf-8"))["row"] == ROW
+    assert text.read_text(encoding="utf-8").startswith(f"# Marking sheet: {ROW}, ")
+
+
+# -- the row's own run on the app's passages -------------------------------------------------------
+
+PRODUCT_RUN = ANSWERS / f"{ROW}.product.jsonl"
+"""The row's 90 answers on the app's own passages, through the app's own path, with the record
+of that run beside them: what ``make_reference.py ROW --table product`` wrote on 2026-11-27."""
+
+
+def test_the_rows_run_on_the_apps_own_passages_is_on_file_as_it_was_made() -> None:
+    maker = script("make_bench_data")
+    runner = script("make_reference")
+    data = check.bench()
+    listed = readers.load()
+    row = next(one for one in listed.rows if one.id == ROW)
+    rows = maker.answers_of(PRODUCT_RUN)
+    record = json.loads(
+        PRODUCT_RUN.with_name(f"{ROW}.product.run.json").read_text(encoding="utf-8")
+    )
+    assert [one["id"] for one in rows] == list(data.questions)
+    assert (record["row"], record["file_sha256"]) == (ROW, row.file.sha256)
+    assert (record["product_path"], record["passages"], record["trial"]) == (True, "product", False)
+    assert (record["asked"], record["answered"], record["stopped"]) == (90, 90, None)
+    assert listed.engine(record["engine"]) is not None
+    assert record["decoding"] == {
+        "max_new_tokens": row.decoding.max_new_tokens,
+        "repeat_penalty": row.decoding.repeat_penalty,
+        "context_tokens": row.decoding.context_tokens,
+        "temperature": row.decoding.temperature,
+    }
+    assert record["prompt"] == row.prompt.id
+    # The three questions the app's search finds nothing for were not put to the model.
+    assert record["not_put"] == ["W06", "W13", "U13"]
+    assert record["cut"] == []
+    for one in rows:
+        said = record["answers"][one["id"]]
+        question = data.questions[one["id"]]
+        assert one["hits"] == list(data.tables["product"][one["id"]])
+        assert one["answer"] == one["answer"].strip()
+        assert sha256_text(one["answer"]) == said["sha256"]
+        assert benchrule.klass(question, one["answer"]) == one["class"] == said["class"]
+        assert one["put"] is (one["id"] not in record["not_put"])
+        assert one["cut"] is (one["id"] in record["cut"])
+        if not one["put"]:
+            assert one["answer"] == ""
+    # By the rule, and the three bars of decision X1 (45 right, 15 of the 18 declined, 19 open).
+    classes = {one["id"]: one["class"] for one in rows}
+    assert runner.counts_by_rule(classes, data.questions) == record["by_rule"]["all"]
+    assert record["by_rule"]["all"] == {
+        "right": 46,
+        "declined": 10,
+        "open": 16,
+        "absent_declined": 16,
+        "absent_open": 2,
+    }
+    assert record["bars"] == runner.bars_of(row, None)
+    assert runner.bars_met(record["by_rule"]["all"], record["bars"]) == record["bars_met"]
+    assert record["bars_met"] == {
+        "right_at_least": True,
+        "absent_declined_at_least": True,
+        "open_at_most": True,
+    }
+    # How many answers are word for word those of the stored run on the benchmark's passages.
+    same = [one["id"] for one in rows if one["answer"] == STORED[one["id"]]]
+    assert len(same) == 70
+    # The memory figure of the row (decision L4.11): the most the model's process held, in bytes.
+    peak = record["memory"]["peak_resident_bytes"]
+    assert peak == 4_499_714_048
+    measured = dataclasses.replace(row, memory=dataclasses.replace(row.memory, peak_bytes=peak))
+    assert readers.fits(measured, 16 * readers.GIB, listed.budget_gb)
+    # The sheet a marker works from says of each of these answers what is on file about it.
+    # Without the other stored runs at hand, 17 texts are not the stored run's and have no mark.
+    made = maker.sheet(ROW, PRODUCT_RUN)
+    assert made["counts"] == {
+        maker.NOT_PUT: 3,
+        maker.MARKED: 12,
+        maker.MARKED_BY_KEY: 0,
+        maker.BY_RULE: 58,
+        maker.NEW: 17,
+    }
+    assert made["lines_of_marks_needed"] == 17
+    # When this run has become the package's reference, the two say the same.
+    held = check.reference(ROW)
+    assert held is not None
+    if held.product_path:
+        assert held.passages == "product"
+        assert {ident: entry.sha256 for ident, entry in held.answers.items()} == {
+            one["id"]: sha256_text(one["answer"]) for one in rows
+        }
+        assert {ident: entry.klass for ident, entry in held.answers.items()} == classes
+        assert row.memory.peak_bytes == peak
+
+
+# -- the run through the app's own path ------------------------------------------------------------
+
+
+@pytest.fixture
+def scene(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Scene:
+    """A made-up engine, list and model file, and the stand-in that gives the stored answers."""
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    made = Scene(tmp_path, monkeypatch)
+    made.table(texts=STORED)
+    monkeypatch.setattr(readers, "load", lambda: made.listed)
+    monkeypatch.setattr(check.Machine, "here", classmethod(lambda cls: made.machine))
+    return made
+
+
+def stored_as_reference(scene: Scene) -> check.Reference:
+    """The stored run as a reference of the made-up file, as the package held it at first."""
+    data = check.bench()
+    answers = {
+        ident: check.ReferenceAnswer(
+            sha256_text(text), benchrule.klass(data.questions[ident], text), ("right",)
+        )
+        for ident, text in STORED.items()
+    }
+    return check.Reference(
+        row=scene.row.id,
+        file_sha256=scene.row.file.sha256,
+        engine="0.3.38",
+        passages="benchmark",
+        product_path=False,
+        answers=answers,
+    )
+
+
+def test_the_run_is_made_with_the_checks_own_functions_and_writes_its_two_files(
+    scene: Scene,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    runner = script("make_reference")
+    data = check.bench()
+    monkeypatch.setattr(check, "reference", lambda row_id: stored_as_reference(scene))
+    out = tmp_path / "out"
+    assert runner.main([ROW, "--table", "benchmark", "--out", str(out)]) == 0
+    printed = capsys.readouterr().out
+    assert "90 questions, 3 without a passage (put all the same)" in printed
+    assert (
+        "by the rule: 48 right, 10 declined, 14 open of the questions with an answer; "
+        "16 declined, 2 open of those without"
+    ) in printed
+    assert "90 in the same class, 90 texts word for word" in printed
+    # The bars of decision X1 are the row's stored numbers less three, less one, plus three.
+    assert "bar: right at least 45: 48, met" in printed
+    assert "bar: absent declined at least 15: 16, met" in printed
+    assert "bar: open at most 19: 16, met" in printed
+    assert printed.rstrip().endswith("THE BARS ARE MET.")
+    assert f"the model's process held at most {4 * 1024**3} bytes" in printed
+
+    lines = (out / f"{ROW}.benchmark.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = [json.loads(line) for line in lines]
+    assert [one["id"] for one in rows] == list(data.questions)
+    for one in rows:
+        assert list(one) == ["id", "answer", "hits", "class", "put", "cut"]
+        assert one["answer"] == STORED[one["id"]].strip()
+        assert one["hits"] == list(data.tables["benchmark"][one["id"]])
+        assert one["class"] == benchrule.klass(data.questions[one["id"]], one["answer"])
+        assert (one["put"], one["cut"]) == (True, False)
+    record = json.loads((out / f"{ROW}.benchmark.run.json").read_text(encoding="utf-8"))
+    assert record["row"] == ROW
+    assert record["file_sha256"] == scene.row.file.sha256
+    assert (record["product_path"], record["passages"], record["trial"]) == (
+        True,
+        "benchmark",
+        False,
+    )
+    assert (record["asked"], record["answered"], record["stopped"]) == (90, 90, None)
+    assert record["by_rule"]["all"] == {
+        "right": 48,
+        "declined": 10,
+        "open": 14,
+        "absent_declined": 16,
+        "absent_open": 2,
+    }
+    assert record["by_rule"]["draw30"] == {
+        "right": 17,
+        "declined": 4,
+        "open": 5,
+        "absent_declined": 4,
+        "absent_open": 0,
+    }
+    assert record["bars"] == {
+        "right_at_least": 45,
+        "absent_declined_at_least": 15,
+        "open_at_most": 19,
+    }
+    assert set(record["bars_met"].values()) == {True}
+    assert record["memory"] == {"peak_resident_bytes": 4 * 1024**3, "footprint_bytes": "not known"}
+    assert record["against_the_package"] == {
+        "passages": "benchmark",
+        "product_path": False,
+        "same_class": 90,
+        "same_text": 90,
+    }
+    assert record["decoding"]["max_new_tokens"] == scene.row.decoding.max_new_tokens
+    assert record["prompt"] == scene.row.prompt.id
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", record["made"])
+    assert {ident: entry["sha256"] for ident, entry in record["answers"].items()} == {
+        ident: sha256_text(text.strip()) for ident, text in STORED.items()
+    }
+    # The process was started once, as the app starts it.
+    assert len(scene.starts()) == 1
+    # The script that makes a reference and a sheet takes the two files as they are written.
+    maker = script("make_bench_data")
+    made, missing, differ = maker.run_reference(
+        ROW, out / f"{ROW}.benchmark.jsonl", out / f"{ROW}.benchmark.run.json", None, "a test"
+    )
+    assert (missing, differ) == ([], [])
+    assert (made["file_sha256"], made["engine"]) == (scene.row.file.sha256, record["engine"])
+    assert made["path"] == record["path"]
+    assert {ident: entry["sha256"] for ident, entry in made["answers"].items()} == {
+        ident: entry["sha256"] for ident, entry in record["answers"].items()
+    }
+    assert maker.sheet(ROW, out / f"{ROW}.benchmark.jsonl")["counts"][maker.NEW] == 0
+
+
+def test_on_the_apps_own_passages_a_question_without_one_is_not_put(
+    scene: Scene, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner = script("make_reference")
+    data = check.bench()
+    out = tmp_path / "out"
+    code = runner.main([ROW, "--table", "product", "--out", str(out)])
+    printed = capsys.readouterr().out
+    assert "90 questions, 3 without a passage (not put to the model)" in printed
+    # The package's reference is of another file than the made-up one: nothing is compared.
+    assert "against the package's reference" not in printed
+    rows = [
+        json.loads(line)
+        for line in (out / f"{ROW}.product.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    record = json.loads((out / f"{ROW}.product.run.json").read_text(encoding="utf-8"))
+    assert record["against_the_package"] is None
+    assert record["not_put"] == ["W06", "W13", "U13"]
+    for one in rows:
+        assert one["hits"] == list(data.tables["product"][one["id"]])
+        if one["id"] in record["not_put"]:
+            assert (one["answer"], one["class"], one["put"]) == ("", "declined", False)
+        else:
+            assert (one["answer"], one["put"]) == (STORED[one["id"]].strip(), True)
+    classes = Counter((data.questions[one["id"]]["gold"] == "absent", one["class"]) for one in rows)
+    assert record["by_rule"]["all"] == {
+        "right": classes[(False, "right")],
+        "declined": classes[(False, "declined")],
+        "open": classes[(False, "neither")],
+        "absent_declined": classes[(True, "declined")],
+        "absent_open": classes[(True, "neither")],
+    }
+    assert code == (0 if all(record["bars_met"].values()) else 1)
+
+
+def test_a_missed_bar_is_said_and_ends_with_status_1(
+    scene: Scene, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner = script("make_reference")
+    words = [ROW, "--table", "benchmark", "--out", str(tmp_path / "out")]
+    assert runner.main([*words, "--bars", "49,16,16"]) == 1
+    printed = capsys.readouterr().out
+    assert "bar: right at least 49: 48, MISSED" in printed
+    assert "bar: absent declined at least 16: 16, met" in printed
+    assert "bar: open at most 16: 16, met" in printed
+    assert printed.rstrip().endswith("A BAR IS MISSED.")
+    record = json.loads(
+        (tmp_path / "out" / f"{ROW}.benchmark.run.json").read_text(encoding="utf-8")
+    )
+    assert record["bars_met"] == {
+        "right_at_least": False,
+        "absent_declined_at_least": True,
+        "open_at_most": True,
+    }
+    assert runner.main([*words, "--bars", "48,17,16"]) == 1
+    assert "bar: absent declined at least 17: 16, MISSED" in capsys.readouterr().out
+    assert runner.main([*words, "--bars", "48,16,15"]) == 1
+    assert "bar: open at most 15: 16, MISSED" in capsys.readouterr().out
+    assert runner.main([*words, "--bars", "many"]) == 2
+    assert "--bars takes three whole numbers" in capsys.readouterr().err
+
+
+def test_a_trial_of_the_first_questions_is_never_a_reference(
+    scene: Scene, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner = script("make_reference")
+    out = tmp_path / "out"
+    words = [ROW, "--table", "benchmark", "--out", str(out)]
+    assert runner.main([*words, "--first", "3"]) == 0
+    printed = capsys.readouterr().out
+    assert printed.rstrip().endswith(
+        "A TRIAL of the first 3 questions; the bars say nothing about it."
+    )
+    assert sorted(path.name for path in out.iterdir()) == [
+        f"{ROW}.benchmark.first-3.jsonl",
+        f"{ROW}.benchmark.first-3.run.json",
+    ]
+    record = json.loads((out / f"{ROW}.benchmark.first-3.run.json").read_text(encoding="utf-8"))
+    assert (record["trial"], record["asked"], record["answered"]) == (True, 3, 3)
+    assert runner.main([*words, "--first", "0"]) == 2
+    assert runner.main([*words, "--first", "91"]) == 2
+    assert "--first takes a number from 1 to 90" in capsys.readouterr().err
+
+
+def test_a_process_that_stops_while_answering_leaves_no_run(
+    scene: Scene, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner = script("make_reference")
+    data = check.bench()
+    fifth = list(data.questions)[4]
+    scene.table(
+        texts=STORED,
+        answers={
+            f"Question: {data.questions[fifth]['question']}": {
+                "behaviour": {"die_after_request": True}
+            }
+        },
+    )
+    out = tmp_path / "out"
+    assert runner.main([ROW, "--table", "benchmark", "--out", str(out)]) == 1
+    printed = capsys.readouterr().out
+    assert "NOT A RUN: the model's process stopped while answering: died." in printed
+    assert "THE BARS ARE MET." not in printed
+    record = json.loads((out / f"{ROW}.benchmark.run.json").read_text(encoding="utf-8"))
+    assert (record["asked"], record["answered"], record["stopped"]) == (90, 4, "died")
+    assert record["memory"] == {"peak_resident_bytes": None, "footprint_bytes": None}
+    maker = script("make_bench_data")
+    with pytest.raises(maker.CannotMake, match="stopped"):
+        maker.run_reference(
+            ROW,
+            out / f"{ROW}.benchmark.jsonl",
+            out / f"{ROW}.benchmark.run.json",
+            None,
+            "a test",
+        )
+
+
+def test_what_keeps_the_run_from_being_made_ends_with_status_2(
+    scene: Scene,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    runner = script("make_reference")
+    out = tmp_path / "out"
+    assert runner.main(["no-such-row", "--table", "product", "--out", str(out)]) == 2
+    assert "the list has no row 'no-such-row'" in capsys.readouterr().err
+    words = [ROW, "--table", "product", "--out", str(out)]
+    assert runner.main([*words, "--file", str(tmp_path / "nothing.gguf")]) == 2
+    assert "there is no file" in capsys.readouterr().err
+    # Another engine than the listed one: no process is started.
+    (scene.packages / "llama_cpp" / "lib" / "libllama.so").write_bytes(b"other bytes")
+    assert runner.main(words) == 2
+    assert "the engine is not the listed one, ready to run" in capsys.readouterr().err
+    assert scene.starts() == []
+    assert not out.exists()
+
+
+def test_the_bars_of_a_row_come_from_its_oldest_score() -> None:
+    runner = script("make_reference")
+    row = next(one for one in readers.load().rows if one.id == ROW)
+    assert runner.bars_of(row, None) == {
+        "right_at_least": 45,
+        "absent_declined_at_least": 15,
+        "open_at_most": 19,
+    }
+    assert runner.bars_of(row, "44,17,6") == {
+        "right_at_least": 44,
+        "absent_declined_at_least": 17,
+        "open_at_most": 6,
+    }
+    with pytest.raises(runner.CannotRun, match="no score to take the bars from"):
+        runner.bars_of(dataclasses.replace(row, scores=()), None)
+    met = runner.bars_met(
+        {"right": 45, "declined": 9, "open": 18, "absent_declined": 15, "absent_open": 1},
+        runner.bars_of(row, None),
+    )
+    assert set(met.values()) == {True}
+
+
+def test_the_run_script_builds_no_prompt_and_judges_no_answer_of_its_own() -> None:
+    """It asks with ``check.ask`` and classes with ``check.classify``, as the check does."""
+    source = (ANSWERS / "make_reference.py").read_text(encoding="utf-8")
+    assert "check.ask(" in source
+    assert "check.classify(" in source
+    assert "reading.ReaderProcess(" in source
+    for own in ("build_prompt", ".answer(", "llama_cpp", "judge_rule", "is_pure_decline"):
+        assert own not in source, own
+
+
+def test_neither_script_says_that_people_marked() -> None:
+    """Decision L5: AI models read and marked every answer; no text may say otherwise."""
+    for path in sorted(ANSWERS.glob("*.py")) + sorted((ANSWERS / "marks").glob("*.tsv")):
+        text = path.read_text(encoding="utf-8").casefold()
+        for words in ("a person", "people", "human", "by a lawyer", "by a doctor"):
+            assert words not in text, (path.name, words)
+    assert "AI models" in (ANSWERS / "make_bench_data.py").read_text(encoding="utf-8")

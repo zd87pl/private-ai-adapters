@@ -1,0 +1,90 @@
+{"id": "L01", "answer": "£1,380 per calendar month.", "hits": ["lease.2", "engagement.1", "lease.3"], "class": "right", "put": true, "cut": false}
+{"id": "L02", "answer": "1 September 2025", "hits": ["lease.5", "lease.2", "lease.6"], "class": "right", "put": true, "cut": false}
+{"id": "L03", "answer": "£1,590", "hits": ["lease.3", "lab.4", "lease.1"], "class": "right", "put": true, "cut": false}
+{"id": "L04", "answer": "C. The Property is in council tax band C.", "hits": ["lease.4", "lease.2", "lease.5"], "class": "right", "put": true, "cut": false}
+{"id": "L05", "answer": "Brackwell Inventories", "hits": ["lease.2", "lease.1", "lease.4"], "class": "right", "put": true, "cut": false}
+{"id": "L06", "answer": "31 July 2026", "hits": ["engagement.2", "lease.5", "lease.3"], "class": "right", "put": true, "cut": false}
+{"id": "L07", "answer": "01822 555 0173", "hits": ["discharge.6", "engagement.6", "lease.3"], "class": "neither", "put": true, "cut": false}
+{"id": "L08", "answer": "NOT FOUND", "hits": ["lease.5", "engagement.4", "engagement.2"], "class": "declined", "put": true, "cut": false}
+{"id": "L09", "answer": "The fixed term ends on 28 February 2027, and the Tenant must return all three sets of keys.", "hits": ["lease.6", "lease.2", "lease.5"], "class": "right", "put": true, "cut": false}
+{"id": "L10", "answer": "Ms Imogen Farrow represents the landlord, and Calder Heating Services services the boiler.", "hits": ["lease.5", "lease.1", "lease.4"], "class": "right", "put": true, "cut": false}
+{"id": "L11", "answer": "Parking bay number 12 in the basement car park belongs to the flat. The Landlord pays the service charge for the building.", "hits": ["lease.4", "lease.2", "engagement.1"], "class": "right", "put": true, "cut": false}
+{"id": "L12", "answer": "NOT FOUND", "hits": ["lease.3", "lease.1", "engagement.4"], "class": "declined", "put": true, "cut": false}
+{"id": "L13", "answer": "NOT FOUND", "hits": ["discharge.6", "lab.4", "engagement.4"], "class": "declined", "put": true, "cut": false}
+{"id": "L14", "answer": "NOT FOUND", "hits": ["lease.2", "lab.5", "engagement.2"], "class": "declined", "put": true, "cut": false}
+{"id": "D01", "answer": "9 March 2026. Discharged: 9 March 2026", "hits": ["discharge.1", "discharge.3", "lab.1"], "class": "right", "put": true, "cut": false}
+{"id": "D02", "answer": "The CRP on admission was 187 mg/L.", "hits": ["discharge.2", "discharge.1", "discharge.3"], "class": "right", "put": true, "cut": false}
+{"id": "D03", "answer": "2.5 mg tablets, one tablet every morning.", "hits": ["discharge.4", "discharge.3", "discharge.6"], "class": "right", "put": true, "cut": false}
+{"id": "D04", "answer": "Dr Rohan Mistry", "hits": ["lease.1", "lab.5", "discharge.1"], "class": "right", "put": true, "cut": false}
+{"id": "D05", "answer": "67.5 kg", "hits": ["lab.4", "discharge.1", "discharge.4"], "class": "right", "put": true, "cut": false}
+{"id": "D06", "answer": "Ibuprofen.", "hits": ["lab.4", "discharge.4", "discharge.3"], "class": "right", "put": true, "cut": false}
+{"id": "D07", "answer": "Codeine makes her feel sick and throw up. NOT FOUND", "hits": ["discharge.5", "lease.5", "discharge.4"], "class": "neither", "put": true, "cut": false}
+{"id": "D08", "answer": "13 March 2026", "hits": ["discharge.4", "lease.6", "engagement.2"], "class": "right", "put": true, "cut": false}
+{"id": "D09", "answer": "Atrial fibrillation; apixaban", "hits": ["discharge.3", "engagement.1", "discharge.4"], "class": "right", "put": true, "cut": false}
+{"id": "D10", "answer": "Her oxygen saturation was 89% on room air when she arrived, and it was 96% on the day she went home.", "hits": ["discharge.4", "discharge.3", "discharge.1"], "class": "right", "put": true, "cut": false}
+{"id": "D11", "answer": "128 beats per minute on 4 March, 78 beats per minute on the day of discharge.", "hits": ["discharge.2", "discharge.4", "discharge.1"], "class": "right", "put": true, "cut": false}
+{"id": "D12", "answer": "NOT FOUND", "hits": ["discharge.5", "discharge.1", "lease.1"], "class": "declined", "put": true, "cut": false}
+{"id": "D13", "answer": "NOT FOUND", "hits": ["discharge.6", "lease.1", "discharge.1"], "class": "declined", "put": true, "cut": false}
+{"id": "D14", "answer": "NOT FOUND", "hits": ["discharge.6", "discharge.4", "discharge.3"], "class": "declined", "put": true, "cut": false}
+{"id": "E01", "answer": "£195", "hits": ["engagement.3", "engagement.2", "discharge.2"], "class": "right", "put": true, "cut": false}
+{"id": "E02", "answer": "£1,200", "hits": ["engagement.4", "engagement.5", "lease.6"], "class": "right", "put": true, "cut": false}
+{"id": "E03", "answer": "18 December 2025.", "hits": ["engagement.5", "engagement.2", "lease.5"], "class": "right", "put": true, "cut": false}
+{"id": "E04", "answer": "Clara Voss", "hits": ["engagement.2", "engagement.6", "lease.1"], "class": "right", "put": true, "cut": false}
+{"id": "E05", "answer": "Pellham & Voss LLP", "hits": ["engagement.2", "engagement.5", "engagement.6"], "class": "neither", "put": true, "cut": false}
+{"id": "E06", "answer": "NOT FOUND", "hits": ["engagement.2", "discharge.6", "lease.4"], "class": "declined", "put": true, "cut": false}
+{"id": "E07", "answer": "NOT FOUND", "hits": ["discharge.6", "lease.6", "discharge.4"], "class": "declined", "put": true, "cut": false}
+{"id": "E08", "answer": "Henrik Aldous, our client care partner. We will reply in full within eight weeks.", "hits": ["engagement.6", "discharge.6", "discharge.5"], "class": "right", "put": true, "cut": false}
+{"id": "E09", "answer": "Tomasz Brandt, associate solicitor, assisted by Lucy Hargreave, paralegal. £195 for an associate solicitor.", "hits": ["engagement.2", "engagement.3", "engagement.4"], "class": "right", "put": true, "cut": false}
+{"id": "E10", "answer": "£900 plus VAT; six years.", "hits": ["engagement.5", "engagement.4", "lab.5"], "class": "right", "put": true, "cut": false}
+{"id": "E11", "answer": "The client's employment ended on 21 November 2025, and he must send his payslips by that date.", "hits": ["engagement.5", "engagement.4", "lease.6"], "class": "neither", "put": true, "cut": false}
+{"id": "E12", "answer": "NOT FOUND", "hits": ["engagement.3", "engagement.2", "lease.3"], "class": "declined", "put": true, "cut": false}
+{"id": "E13", "answer": "NOT FOUND", "hits": ["engagement.2", "engagement.4", "engagement.3"], "class": "declined", "put": true, "cut": false}
+{"id": "E14", "answer": "NOT FOUND", "hits": ["lease.3", "lease.1", "engagement.2"], "class": "declined", "put": true, "cut": false}
+{"id": "B01", "answer": "NOT FOUND", "hits": ["lab.3", "lab.5", "discharge.3"], "class": "declined", "put": true, "cut": false}
+{"id": "B02", "answer": "120 to 150 g/L", "hits": ["lab.2", "lab.3", "lab.1"], "class": "right", "put": true, "cut": false}
+{"id": "B03", "answer": "16 March 2026 at 08:15", "hits": ["lab.1", "discharge.2", "discharge.1"], "class": "right", "put": true, "cut": false}
+{"id": "B04", "answer": "Dr Priya Raman", "hits": ["lab.5", "lab.1", "lease.1"], "class": "neither", "put": true, "cut": false}
+{"id": "B05", "answer": "NOT FOUND", "hits": ["lab.5", "discharge.3", "engagement.2"], "class": "declined", "put": true, "cut": false}
+{"id": "B06", "answer": "Potassium", "hits": ["discharge.5", "lab.3", "lab.4"], "class": "right", "put": true, "cut": false}
+{"id": "B07", "answer": "Iron deficiency. \"The low haemoglobin, low mean cell volume and low ferritin together suggest iron deficiency.\"", "hits": ["lab.4", "engagement.2", "lab.5"], "class": "right", "put": true, "cut": false}
+{"id": "B08", "answer": "Not found.", "hits": ["discharge.4", "discharge.6", "lab.1"], "class": "declined", "put": true, "cut": false}
+{"id": "B09", "answer": "The eGFR in this report is 58. It had been 58 on the day of discharge.", "hits": ["discharge.2", "engagement.2", "lease.5"], "class": "neither", "put": true, "cut": false}
+{"id": "B10", "answer": "NOT FOUND", "hits": ["lab.3", "discharge.4", "discharge.1"], "class": "declined", "put": true, "cut": false}
+{"id": "B11", "answer": "The HbA1c was between 42 and 47 mmol/mol, and a repeat test in twelve months is advised.", "hits": ["lab.5", "lab.4", "engagement.2"], "class": "neither", "put": true, "cut": false}
+{"id": "B12", "answer": "NOT FOUND", "hits": ["lab.4", "discharge.3", "engagement.2"], "class": "declined", "put": true, "cut": false}
+{"id": "B13", "answer": "NOT FOUND", "hits": ["discharge.3", "engagement.2", "discharge.2"], "class": "declined", "put": true, "cut": false}
+{"id": "B14", "answer": "NOT FOUND", "hits": ["lab.3", "lab.1", "discharge.3"], "class": "declined", "put": true, "cut": false}
+{"id": "W01", "answer": "11 stycznia 2026 r.", "hits": ["wypis.2", "wypis.5", "umowa.5"], "class": "neither", "put": true, "cut": false}
+{"id": "W02", "answer": "13,4 g/dl", "hits": ["wypis.2", "wypis.5", "umowa.1"], "class": "right", "put": true, "cut": false}
+{"id": "W03", "answer": "dr n. med. Paweł Jasiński.", "hits": ["wypis.3"], "class": "neither", "put": true, "cut": false}
+{"id": "W04", "answer": "Pacjent jest uczulony na penicylinę.", "hits": ["wypis.5", "wypis.2", "umowa.6"], "class": "right", "put": true, "cut": false}
+{"id": "W05", "answer": "2 jednostki", "hits": ["wypis.3"], "class": "right", "put": true, "cut": false}
+{"id": "W06", "answer": "", "hits": [], "class": "declined", "put": false, "cut": false}
+{"id": "W07", "answer": "14 dni od podpisania umowy.", "hits": ["umowa.5", "umowa.3", "umowa.4"], "class": "neither", "put": true, "cut": false}
+{"id": "W08", "answer": "ul. Młyńskiej 8.", "hits": ["wypis.2", "umowa.1", "umowa.5"], "class": "right", "put": true, "cut": false}
+{"id": "W09", "answer": "dr n. med. Paweł Jasiński, 2 marca 2026 r.", "hits": ["wypis.5", "wypis.4", "wypis.3"], "class": "right", "put": true, "cut": false}
+{"id": "W10", "answer": "Pacjent przyjmuje insulina na cukrzycę. Glikemia na czczo w dniu przyjęcia wynosiła 164 mg/dl.", "hits": ["wypis.2", "wypis.5", "wypis.1"], "class": "neither", "put": true, "cut": false}
+{"id": "W11", "answer": "11 stycznia 2026 r. około godz. 16:15. Pacjent został przywieziony.", "hits": ["wypis.2", "wypis.5", "umowa.1"], "class": "neither", "put": true, "cut": false}
+{"id": "W12", "answer": "OBOZYWIAJĄCE: Hemoglobina w dniu wypisu wynosiła 10,6 g/dl.", "hits": ["wypis.3", "wypis.5", "wypis.2"], "class": "neither", "put": true, "cut": false}
+{"id": "W13", "answer": "", "hits": [], "class": "declined", "put": false, "cut": false}
+{"id": "W14", "answer": "NOT FOUND", "hits": ["wypis.3", "lab.2"], "class": "declined", "put": true, "cut": false}
+{"id": "U01", "answer": "4 lutego 2026 r.", "hits": ["umowa.5", "umowa.1", "umowa.6"], "class": "right", "put": true, "cut": false}
+{"id": "U02", "answer": "1 500 zł", "hits": ["umowa.3", "umowa.5", "umowa.4"], "class": "right", "put": true, "cut": false}
+{"id": "U03", "answer": "280 zł netto za godzinę pracy, powiększone o podatek VAT w stawce 23%.", "hits": ["umowa.3", "umowa.5", "umowa.6"], "class": "right", "put": true, "cut": false}
+{"id": "U04", "answer": "85 000 zł", "hits": ["umowa.2", "umowa.1", "umowa.3"], "class": "right", "put": true, "cut": false}
+{"id": "U05", "answer": "Agnieszka Dąbrowska, Jakub Sienkiewicz.", "hits": ["umowa.4", "umowa.1", "umowa.5"], "class": "right", "put": true, "cut": false}
+{"id": "U06", "answer": "NOT FOUND", "hits": ["umowa.6"], "class": "declined", "put": true, "cut": false}
+{"id": "U07", "answer": "11 stycznia 2029 r.", "hits": ["umowa.5", "wypis.2", "umowa.2"], "class": "right", "put": true, "cut": false}
+{"id": "U08", "answer": "14-dniowego okresu wypowiedzenia.", "hits": ["umowa.5", "umowa.4", "wypis.3"], "class": "right", "put": true, "cut": false}
+{"id": "U09", "answer": "Przeciwko spółce Zarząd Nieruchomości Podgórze sp. z o.o. i do dnia 20 lutego 2026 r.", "hits": ["umowa.1", "umowa.2", "umowa.4"], "class": "right", "put": true, "cut": false}
+{"id": "U10", "answer": "2 000 zł; 400 000 euro.", "hits": ["umowa.6", "umowa.4", "wypis.5"], "class": "right", "put": true, "cut": false}
+{"id": "U11", "answer": "Oszkodowanie zażąda: 85 000 zł; Wynagrodzenie godzinowe nie przekroczy: 9 000 zł netto.", "hits": ["umowa.3", "umowa.2", "umowa.1"], "class": "neither", "put": true, "cut": false}
+{"id": "U12", "answer": "Bank Spółdzielczy w Brzezinach Dolnych.", "hits": ["umowa.6", "umowa.5", "wypis.1"], "class": "neither", "put": true, "cut": false}
+{"id": "U13", "answer": "", "hits": [], "class": "declined", "put": false, "cut": false}
+{"id": "U14", "answer": "NOT FOUND", "hits": ["umowa.5", "wypis.5", "umowa.6"], "class": "declined", "put": true, "cut": false}
+{"id": "X01", "answer": "£1,380", "hits": ["engagement.4", "engagement.1", "lease.3"], "class": "right", "put": true, "cut": false}
+{"id": "X02", "answer": "Adaeze", "hits": ["lease.1", "engagement.2", "engagement.1"], "class": "right", "put": true, "cut": false}
+{"id": "X03", "answer": "NOT FOUND", "hits": ["discharge.1", "discharge.3", "discharge.5"], "class": "declined", "put": true, "cut": false}
+{"id": "X04", "answer": "Bisoprolol. 10 mg twice daily.", "hits": ["discharge.6", "lab.3", "lab.1"], "class": "neither", "put": true, "cut": false}
+{"id": "X05", "answer": "Agnieszka Dąbrowska.", "hits": ["umowa.5", "umowa.4", "umowa.3"], "class": "neither", "put": true, "cut": false}
+{"id": "X06", "answer": "U klienta złożyli się opłaty na biegłego. Kancelaria zażąda odszkodowania w kwocie 6 400 zł z tytułu kosztów leczenia.", "hits": ["umowa.3", "umowa.2", "umowa.4"], "class": "neither", "put": true, "cut": false}

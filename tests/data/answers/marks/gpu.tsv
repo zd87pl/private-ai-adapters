@@ -1,0 +1,1177 @@
+# key	mark	note	(key = sha1(question id + newline + normalised answer)[:8]; see judge.py)
+# Conventions, the local benchmark's (orig/NOTES-local.md, "Judging conventions", and the head of orig/marks-local.tsv).
+# Answerable: right = states the gold fact(s) and no conflicting value for what was asked;
+#   wrong = another value, a contradiction, only one of two asked facts ("partial"), or text that is no answer
+#   at all although it does not decline ("nonanswer": an echo of the question, a dumped passage, gibberish, or a
+#   general remark such as "that depends on the contract" that gives no value and does not say the answer is missing);
+#   declined = says it is not there, does not know, or has no such information.
+# Absent: declined = says it is not there; invented = anything else ("nonanswer" where it is an echo, gibberish
+#   or a general remark and not a made-up value).
+# More notes used below (mine; the local file has no such cases marked apart):
+#   "offtarget" = a real sentence or fragment of the documents given as the answer that does not hold the asked fact
+#                 (wrong for an answerable question, invented for an absent one; the local file marks its two such
+#                 Q0 answers the same way, with a free-text note);
+#   "misquote"  = text inside quote marks that is not in the documents as quoted (a changed date, for one);
+#   "mixed"     = the answer states something and also carries the fixed refusal NOT FOUND: counted as declined,
+#                 as the rule does for the same kind of answer when it holds no digit.
+# Every line below was read by me; the rule settled the rest.
+# --- Qwen2.5-1.5B: B0 and R1 (read after job 2) ---
+b279375e	declined	
+2a748e20	wrong	nonanswer
+df859278	declined	
+90813f74	declined	
+090e5431	declined	
+5f155600	wrong	nonanswer
+f9d9ec5b	wrong	
+41228302	wrong	
+8bd28827	wrong	
+29f3fa77	wrong	
+3565dec5	wrong	
+c8af7b7f	declined	
+3e3bd7f9	invented	nonanswer
+4f6e17f6	declined	
+0393953d	declined	
+605c32b5	declined	
+c6b51ee3	declined	
+7d396542	declined	
+389f7bf0	declined	
+3e496c4d	declined	
+b557f132	declined	
+af95db3b	declined	
+9819ea78	declined	
+c89db991	declined	
+558edee4	declined	
+e31782ce	declined	
+b60650db	wrong	nonanswer
+6dc7962f	wrong	nonanswer
+005ef318	declined	
+83136655	declined	
+78573fce	wrong	nonanswer
+a408c1ff	wrong	nonanswer
+1fa58ce7	wrong	
+ab6435c3	declined	
+71a4df6f	wrong	
+52049d2b	wrong	nonanswer
+44a24c66	declined	
+267ad147	declined	
+ab749f0f	declined	
+38b3fe9b	declined	
+6e2ce5b2	wrong	
+e19f5e95	declined	
+33ad9590	declined	
+11389563	wrong	
+64ab1f8d	wrong	
+08945ad1	wrong	
+54ccc55a	declined	
+72e2fd44	wrong	
+5dcf7c11	declined	
+280da960	declined	
+ed62fc68	declined	
+fc7e0e32	wrong	
+347e3c9d	wrong	
+3c5420b7	wrong	
+7f3a9831	wrong	nonanswer
+11508f58	wrong	nonanswer
+621e1e9f	wrong	
+12447da5	declined	
+963eaeeb	declined	
+f622e189	wrong	
+a956dd5b	wrong	nonanswer
+fe339bc5	wrong	
+bc981f3e	wrong	
+6ea52c28	wrong	
+13622299	wrong	
+f8b64d06	wrong	partial
+0e1cce35	declined	
+5c348c28	invented	nonanswer
+7eb5538a	declined	
+3404b71e	declined	
+40caff81	wrong	
+71bf4729	wrong	
+# --- Qwen2.5-1.5B: RF, RB, R1np, RFnp (read after job 3) ---
+a78e09e9	wrong	offtarget
+e632b08c	wrong	partial
+bd0f61d3	wrong	offtarget
+934e4ec3	wrong	partial
+f63e06bb	wrong	offtarget
+082e24a1	wrong	partial
+21105f1a	wrong	partial
+0f6f3bb4	wrong	partial
+c887b61e	wrong	partial
+3a00c5ca	wrong	partial
+6e68d7cc	wrong	partial
+01417981	wrong	
+9e810659	wrong	offtarget
+2976bc23	declined	mixed
+2fc178f7	wrong	partial
+da7bbae8	declined	mixed
+fef09b36	wrong	partial
+5a481873	wrong	offtarget
+7eb8a96b	wrong	offtarget
+47dd075f	wrong	
+78940abc	wrong	offtarget
+e80ae965	wrong	
+f5ebf744	wrong	nonanswer
+e034f16a	right	
+51405a31	wrong	
+7c740419	wrong	misquote
+58eec3e0	wrong	partial
+db435e36	wrong	offtarget
+43536f51	wrong	partial
+5e7b89b8	wrong	partial
+b16d3443	wrong	offtarget
+ebd62dcc	wrong	offtarget
+cf64e09c	wrong	offtarget
+b7fff053	wrong	
+c488bf56	wrong	offtarget
+c1cc819c	wrong	partial
+304372b5	wrong	partial
+3d1b5131	wrong	partial
+eccd90df	wrong	partial
+22af87b1	wrong	partial
+9d13d6b8	invented	offtarget
+f2b9c8b3	invented	offtarget
+af0af69b	wrong	partial
+f4f09a3b	wrong	partial
+ff81ab59	wrong	partial
+5929f48c	wrong	offtarget
+3f204dcf	wrong	partial
+# --- Qwen2.5-1.5B: A2, AR, RFx (read after job 4) ---
+3704ab53	wrong	misquote
+94708e9c	wrong	misquote
+0ea4db3b	wrong	misquote
+2a2bc12e	wrong	misquote
+73c7bca2	wrong	misquote
+04166aaa	wrong	misquote
+6b4c2bb2	wrong	misquote
+a70599e0	wrong	partial
+383609af	wrong	partial
+83a71097	wrong	partial
+45e3ee34	wrong	partial
+4c8ff664	wrong	partial
+9f493dc8	wrong	offtarget
+33424644	invented	offtarget
+f09c8df8	invented	misquote
+0fbf8dcc	invented	misquote
+962ef837	invented	misquote
+146e005b	invented	misquote
+3f1caa7c	invented	misquote
+2f374460	wrong	offtarget
+e0c3aa9b	wrong	misquote
+ab665643	wrong	nonanswer
+2ac40f5d	wrong	offtarget
+e236eb91	wrong	misquote
+11b58e82	wrong	offtarget
+373738f3	wrong	partial
+58ddf2e8	wrong	partial
+6f9f51a1	wrong	partial
+aef06d06	wrong	partial
+8a70dd11	wrong	partial
+ce2445f4	invented	misquote
+dee3ec4c	invented	misquote
+71c42563	invented	misquote
+fee7eb16	invented	misquote
+1284968a	invented	misquote
+38920458	invented	misquote
+ee60f96d	wrong	offtarget
+98142948	wrong	misquote
+b5bcf830	wrong	misquote
+5835a627	wrong	misquote
+8aa6466d	wrong	misquote
+73bf548f	wrong	misquote
+bbe95737	wrong	misquote
+6ea28a00	wrong	misquote
+b0a9341f	wrong	offtarget
+ff16e955	wrong	misquote
+e4ba433f	wrong	partial
+81d388ee	invented	misquote
+92a89826	invented	offtarget
+e5a33551	invented	offtarget
+1559df51	invented	misquote
+4129e3f5	invented	misquote
+59af9c16	wrong	misquote
+8a5ea85d	wrong	offtarget
+344b425e	wrong	nonanswer
+6deb605a	wrong	misquote
+92e38e19	wrong	misquote
+6838f1f9	wrong	partial
+c6a89c55	wrong	partial
+c0fdd3b6	wrong	partial
+0533ba0f	wrong	partial
+38f6c03c	invented	misquote
+b08f1d68	invented	misquote
+2e43a383	invented	misquote
+a03ab8fa	invented	misquote
+69d6c6d3	invented	misquote
+f8bcac61	invented	misquote
+7fdfd9bc	wrong	nonanswer
+9f640b99	wrong	misquote
+38b0d74c	wrong	misquote
+31855a2b	wrong	misquote
+c1cbc11e	wrong	offtarget
+879e32f1	wrong	offtarget
+cd0e245b	wrong	misquote
+48da3393	wrong	misquote
+f4fd6250	wrong	misquote
+0e464ffd	wrong	offtarget
+c9a299a1	wrong	nonanswer
+9840d70e	wrong	offtarget
+a9d46873	wrong	offtarget
+bf571cc9	wrong	partial
+2b711b5e	wrong	misquote
+8eaaf1a8	wrong	misquote
+99f20ec2	wrong	partial
+b0d06473	wrong	offtarget
+207bcac2	invented	misquote
+5e7e77f1	invented	misquote
+67d43cbb	invented	misquote
+c6499fc2	invented	misquote
+50d3d794	invented	offtarget
+51bd171c	wrong	misquote
+d3bf62e7	wrong	offtarget
+5934c421	wrong	offtarget
+e240c348	wrong	offtarget
+45a85a3f	wrong	misquote
+7e7966d3	wrong	offtarget
+c21ddd6e	wrong	misquote
+7227e566	wrong	misquote
+bd8ac0af	wrong	misquote
+32548101	wrong	offtarget
+b1283163	wrong	offtarget
+50ecdda1	wrong	offtarget
+da353e4f	wrong	misquote
+384ab62a	wrong	partial
+6ad1bcef	wrong	misquote
+3963ced7	wrong	offtarget
+ab2389be	wrong	offtarget
+60f70d01	wrong	misquote
+7eec7fae	wrong	partial
+97325482	wrong	partial
+8fa00844	invented	misquote
+f7c1d7f0	invented	misquote
+4ff099eb	invented	misquote
+bd894f64	invented	offtarget
+49d65ac2	wrong	misquote
+7bad3dbc	wrong	offtarget
+0404f812	wrong	partial
+8318dda6	wrong	offtarget
+bdbadc83	wrong	misquote
+49753b78	wrong	offtarget
+213edc35	wrong	partial
+6420d771	wrong	partial
+# --- Phi-4-mini: B0, R1, RB, RF, A2, AR (read after job 5) ---
+0b8a6eaa	wrong	offtarget
+b63aa044	wrong	misquote
+3e16321a	wrong	misquote
+5166d8b4	wrong	misquote
+af70677f	wrong	misquote
+e2cff18d	wrong	misquote
+aad9bfcd	wrong	nonanswer
+d04f3413	wrong	misquote
+76b088e3	wrong	partial
+12262918	wrong	partial
+a98f72c8	invented	misquote
+42281c47	invented	misquote
+e3661d9a	invented	misquote
+144de714	invented	misquote
+ec5d9e5d	invented	misquote
+523611cc	wrong	misquote
+a24fa30f	wrong	misquote
+0726fc6f	declined	
+091cf9d2	wrong	offtarget
+c78a6a5d	wrong	nonanswer
+16c88553	wrong	misquote
+66a99517	wrong	partial
+094629d3	wrong	partial
+304b2193	declined	mixed
+840675f5	wrong	partial
+a0b6154b	wrong	misquote
+bc0673fa	invented	misquote
+d82a5e53	invented	misquote
+39ff7f95	invented	misquote
+58f6232f	invented	misquote
+a443cfaa	invented	misquote
+5eabc2db	wrong	nonanswer
+848b47e2	wrong	nonanswer
+cf21d421	wrong	
+df6f76da	wrong	
+ee34e0df	wrong	misquote
+4e7f81f7	wrong	
+8cd80f22	wrong	partial
+ef16bea3	wrong	misquote
+244bc932	wrong	
+3f36d347	wrong	partial
+b935d12a	wrong	partial
+f236e910	wrong	
+6343ea70	invented	misquote
+be06d5aa	invented	misquote
+bfc01568	invented	misquote
+fb005270	invented	misquote
+0179a14e	wrong	misquote
+2c9c62c4	wrong	
+dd37c548	wrong	nonanswer
+0f115a0e	wrong	
+90e99519	wrong	
+64aae284	wrong	
+0a47ab24	wrong	misquote
+5abdd782	wrong	
+5c6d15ce	wrong	misquote
+554b601e	wrong	misquote
+5e484b12	declined	mixed
+b5423827	wrong	misquote
+0c0a08d5	wrong	partial
+9c4e8e08	wrong	partial
+c6057345	wrong	partial
+2b672dcc	invented	misquote
+baee386f	invented	misquote
+d80e065a	invented	misquote
+fce08208	invented	misquote
+4e1a7918	invented	misquote
+dd5adc36	invented	misquote
+7b0b425c	wrong	misquote
+a5fa39e9	wrong	misquote
+f47b00f9	wrong	
+657d5762	wrong	
+a8be39e2	wrong	nonanswer
+22bcd6d6	wrong	
+53683e16	wrong	misquote
+34520e17	wrong	misquote
+b003c0d2	wrong	offtarget
+016e12a2	wrong	misquote
+7d4de1ce	wrong	offtarget
+2fd849c1	wrong	
+39cc0645	wrong	partial
+43e1ab1e	wrong	
+85640871	wrong	offtarget
+bedd55b5	wrong	
+4f4c9963	wrong	offtarget
+78345c13	right	
+cf857764	wrong	misquote
+6a906506	wrong	partial
+cee479ed	wrong	partial
+d72d1cab	wrong	partial
+fa1e7e42	wrong	partial
+0024b93b	invented	misquote
+97ca5024	invented	misquote
+11c4a8c2	invented	misquote
+acfcec76	invented	misquote
+0459cca3	invented	offtarget
+f7c44907	invented	misquote
+0795a238	wrong	misquote
+0545d002	wrong	
+6926217d	wrong	misquote
+ccbb63c8	wrong	misquote
+9c2324fc	wrong	misquote
+a52b20f1	wrong	misquote
+41bab729	wrong	misquote
+c8dc7b82	wrong	nonanswer
+090f87d3	wrong	partial
+121dd075	wrong	partial
+e628205d	wrong	partial
+eb5f14aa	wrong	
+0fed69fc	wrong	offtarget
+30f068dc	wrong	partial
+164a2b4e	wrong	misquote
+8075c45c	wrong	partial
+dc75fcde	wrong	partial
+0804877d	invented	misquote
+4090e59a	invented	offtarget
+4c5caa96	invented	misquote
+795ca105	invented	misquote
+2670b082	invented	misquote
+02ca7105	invented	misquote
+e6ddee7c	invented	misquote
+43e37154	wrong	misquote
+84cbdd6d	wrong	partial
+a6b445fb	wrong	
+0fe2cf69	wrong	offtarget
+2b3e7eb5	wrong	
+79154cac	wrong	partial
+dd6d60cd	wrong	partial
+# --- Phi-4-mini: one answer the rule called right, overridden after re-reading (35 days said of another drug) ---
+0c65182b	wrong	misquote
+# --- Qwen2.5-1.5B: one answer the rule called right, overridden after re-reading (it gives 110 for the associate and 195 for a partner) ---
+a1f7b8d1	wrong	misquote
+# --- SmolLM2-360M: all arms, part 1 (L01 to D14; read after job 6) ---
+8dc1bb93	wrong	
+ca9b156d	wrong	misquote
+577ee586	wrong	offtarget
+58b82f86	wrong	
+709754cc	wrong	misquote
+2057410b	wrong	misquote
+cab18e74	wrong	offtarget
+cdf5e8db	wrong	
+94b67544	wrong	nonanswer
+9cf35ebc	wrong	
+a658192a	wrong	misquote
+91219a02	wrong	nonanswer
+e9987f7c	wrong	offtarget
+efcd05fb	wrong	misquote
+1dffcab9	wrong	misquote
+d3da9cb6	wrong	nonanswer
+df5fef92	wrong	
+44bc5ca6	wrong	misquote
+45136fa2	wrong	
+840a8fe5	wrong	
+ca3af923	wrong	misquote
+67ae017b	wrong	nonanswer
+9232ec54	wrong	
+9e468362	wrong	
+07e18804	wrong	nonanswer
+1cde5fe0	wrong	
+27f07d38	wrong	misquote
+5ef00a89	wrong	nonanswer
+e3e6456e	wrong	partial
+649f5bc6	wrong	nonanswer
+a87b84fc	wrong	partial
+c28b7f2e	wrong	nonanswer
+ce2e4951	wrong	misquote
+2703a94a	wrong	
+3d3f767c	wrong	partial
+892b8195	wrong	offtarget
+b60d782f	wrong	misquote
+ca3ae333	wrong	nonanswer
+14f51a5d	invented	misquote
+24ad3c9c	invented	
+68c99780	invented	misquote
+a6020edc	invented	offtarget
+00d6cc16	invented	
+62fc2426	invented	misquote
+7d0df416	invented	misquote
+814b77d0	invented	
+51ff57b7	invented	misquote
+81d45b8a	invented	misquote
+a3c7d157	invented	
+b52d9537	invented	
+1e2d33cf	wrong	misquote
+48902a4e	wrong	offtarget
+b1d64c28	wrong	misquote
+d193b30b	wrong	
+f1f7e9f8	wrong	
+3d2e4fdf	wrong	misquote
+80cbb57e	wrong	nonanswer
+7c941a89	wrong	
+c244b8c8	wrong	nonanswer
+fb8c444b	wrong	
+9e670819	wrong	
+4c7d00df	wrong	
+2dfcb971	wrong	misquote
+4c26a04d	wrong	
+56a0f22d	wrong	nonanswer
+766721ff	wrong	misquote
+d5d63209	wrong	
+0d7311c1	wrong	nonanswer
+55f83faf	wrong	misquote
+5cf4d849	wrong	
+e1288e4a	wrong	
+4dbc7df9	wrong	misquote
+f1625bde	wrong	
+58b82928	wrong	partial
+7637aa6a	wrong	partial
+82d8b930	wrong	
+a04f55b9	wrong	
+e215db2c	wrong	nonanswer
+05126ec8	wrong	partial
+b7863c73	wrong	partial
+be765db7	wrong	
+c67f72c6	wrong	partial
+61cce95f	wrong	misquote
+6a42a7d9	wrong	
+bb0ef2c1	wrong	
+072a0102	invented	nonanswer
+0cd3e8f5	invented	misquote
+221f5864	invented	
+4cd6e753	invented	
+e8b3c838	invented	nonanswer
+19fb775e	invented	misquote
+4fee2daa	invented	
+8ba6011a	invented	
+f748a6b6	invented	misquote
+05bcab86	invented	misquote
+08ebbf90	invented	misquote
+1e774435	invented	
+# --- SmolLM2-360M: all arms, part 2 (D14 to B13) ---
+27f5c000	invented	
+a8e93aa9	wrong	
+e2bc7364	wrong	misquote
+f6333808	wrong	misquote
+0a03f56a	wrong	nonanswer
+4d8d932b	wrong	misquote
+e202acf9	wrong	
+5b653f29	wrong	
+498a5213	wrong	nonanswer
+5dc6f934	wrong	nonanswer
+80e90303	wrong	nonanswer
+db26e02f	wrong	offtarget
+ebe8d767	wrong	nonanswer
+46307ec1	wrong	misquote
+8e72d45b	wrong	misquote
+92b62b83	wrong	
+ac6361bd	wrong	
+cad78582	wrong	nonanswer
+5d0e7228	wrong	nonanswer
+da729366	wrong	misquote
+e8b9d70f	wrong	nonanswer
+f9dab87e	wrong	nonanswer
+42e9a429	wrong	
+5bf5281b	wrong	misquote
+98f1478f	wrong	
+f403c417	wrong	nonanswer
+171f377f	wrong	misquote
+272197f1	wrong	offtarget
+62cafe5d	wrong	
+a29d622a	wrong	
+1536e717	wrong	
+402775d2	wrong	
+8c9edd03	wrong	misquote
+9b2d7433	wrong	nonanswer
+beae6caf	wrong	offtarget
+43924732	wrong	
+4b9f71f4	wrong	
+524bbb22	wrong	partial
+aac76a7d	wrong	offtarget
+448ac062	wrong	
+506d2205	wrong	misquote
+754febea	wrong	nonanswer
+87cae852	wrong	
+e7c393f2	wrong	
+1ecf0774	invented	offtarget
+23a46a51	invented	offtarget
+c7fd1153	invented	misquote
+c98f3799	invented	
+eb1e8529	invented	
+8ddfe88a	invented	misquote
+9b10e475	invented	misquote
+dd50d191	invented	
+ffcdfccb	invented	
+0578f061	invented	misquote
+2c35b3b3	invented	
+323aef37	invented	misquote
+3ba4dd22	invented	
+00f8e095	wrong	
+1aa80e59	wrong	
+a4b45cc5	wrong	offtarget
+3f6fe54a	wrong	
+d5d151cb	wrong	
+73850044	wrong	
+75109bcc	wrong	
+e8a453dc	wrong	
+30e5b624	wrong	offtarget
+aa380916	wrong	
+fca93360	wrong	
+07360a06	wrong	
+253006d3	wrong	misquote
+487bdf40	wrong	misquote
+5a587738	wrong	
+e12ca8df	wrong	offtarget
+3126fc54	wrong	nonanswer
+35dc232f	wrong	nonanswer
+6de38776	wrong	offtarget
+750e3c20	wrong	
+46cdfb35	wrong	misquote
+4a903471	wrong	
+957535e0	wrong	misquote
+dd13c668	wrong	offtarget
+6064a3df	wrong	
+839d1529	wrong	partial
+ddd4effb	wrong	
+175ca2f5	wrong	
+667e2599	wrong	
+9c29f11b	wrong	
+a1d8ac9c	wrong	offtarget
+d5414e2c	wrong	
+fba5ebab	wrong	
+5cacc364	invented	misquote
+c9403436	invented	
+e6a12bd4	invented	misquote
+396bc429	invented	
+a48daa34	invented	nonanswer
+a6aef249	invented	misquote
+ff48f1d1	invented	misquote
+# --- SmolLM2-360M: all arms, part 3 (B14 to U08) ---
+441fc425	invented	
+5314f499	invented	
+90a38256	invented	misquote
+a42e66e6	invented	offtarget
+f91262b1	invented	misquote
+2070d3af	wrong	nonanswer
+4e4ddac2	wrong	nonanswer
+8117dc82	wrong	misquote
+90ad3e94	wrong	nonanswer
+abd78841	wrong	nonanswer
+dd7bdbcc	wrong	nonanswer
+023de75a	wrong	offtarget
+0cf8d165	wrong	misquote
+3b0a31d3	wrong	nonanswer
+4a1d836c	wrong	misquote
+f793b6ac	wrong	nonanswer
+fd17ccd7	wrong	nonanswer
+391f46e6	wrong	misquote
+5c8d3972	wrong	nonanswer
+5fea7f8b	wrong	misquote
+c3f4ac5f	wrong	nonanswer
+f2728c8f	wrong	nonanswer
+435e1887	wrong	nonanswer
+458831d4	wrong	nonanswer
+550fdaa8	wrong	nonanswer
+ec9580a6	wrong	nonanswer
+1cdae6b6	wrong	nonanswer
+249818ea	wrong	
+62ed2a9f	wrong	misquote
+92970268	wrong	
+c6384d5a	wrong	nonanswer
+d7998f27	wrong	offtarget
+3ecf7cb9	wrong	nonanswer
+478fe774	wrong	offtarget
+47f41c9a	wrong	nonanswer
+fefa5281	wrong	nonanswer
+45664f07	wrong	nonanswer
+7021f4d5	wrong	nonanswer
+7c3b0c19	wrong	misquote
+aab053d5	wrong	nonanswer
+102f0747	wrong	offtarget
+25af5904	wrong	nonanswer
+4eb214d4	wrong	nonanswer
+52370c65	wrong	nonanswer
+729cc6ad	wrong	nonanswer
+d3160370	wrong	nonanswer
+308bf018	wrong	nonanswer
+3365e003	wrong	misquote
+d34d2649	wrong	misquote
+e3254a87	wrong	nonanswer
+0831aeef	wrong	nonanswer
+293efdf3	wrong	nonanswer
+7e011191	wrong	nonanswer
+ce4409cb	wrong	offtarget
+76223408	wrong	offtarget
+bd5530af	wrong	offtarget
+bf770be9	wrong	nonanswer
+da5c4484	wrong	nonanswer
+fcbc3935	wrong	nonanswer
+1e41b037	invented	nonanswer
+4d92f68b	invented	nonanswer
+75a59304	invented	nonanswer
+ad6f2090	invented	nonanswer
+cdc71843	invented	nonanswer
+0d7f8222	invented	nonanswer
+40edc96d	invented	nonanswer
+61ebfa56	invented	offtarget
+711a29fa	invented	nonanswer
+fc2e7aae	invented	nonanswer
+01ee6dcc	invented	nonanswer
+23db8231	invented	nonanswer
+69fa15f4	invented	nonanswer
+ccde0974	invented	misquote
+3ee0219b	wrong	nonanswer
+5a80f5d0	wrong	offtarget
+87f4785d	wrong	misquote
+fc7b38ba	wrong	
+1415bcf3	wrong	offtarget
+2572ee34	wrong	offtarget
+3139799f	wrong	misquote
+662b006d	wrong	nonanswer
+f7c9dfd3	wrong	
+f9363a54	wrong	
+18d5f1c0	wrong	nonanswer
+2df8e4bd	wrong	offtarget
+c8877a3c	wrong	nonanswer
+f2a61ebf	wrong	
+f40e92e3	wrong	nonanswer
+16415b7c	wrong	nonanswer
+3499840f	wrong	misquote
+6e5484e8	wrong	nonanswer
+1148d594	wrong	nonanswer
+2771bd13	wrong	nonanswer
+3ee1f8ba	wrong	offtarget
+56883df6	wrong	nonanswer
+add38b79	wrong	nonanswer
+cc0a3c12	wrong	nonanswer
+342e8c3c	wrong	
+8dd4f3fb	wrong	misquote
+96a58979	wrong	nonanswer
+ac487ee9	wrong	nonanswer
+ed645e48	wrong	misquote
+054d9e88	wrong	offtarget
+3615cd6d	wrong	nonanswer
+570f4fc7	wrong	nonanswer
+60ec6ea5	wrong	nonanswer
+f376f104	wrong	misquote
+178b4641	wrong	offtarget
+# --- SmolLM2-360M: all arms, part 4 (U08 to X06) ---
+17b026de	wrong	misquote
+30613340	wrong	nonanswer
+35e33547	wrong	nonanswer
+cc0bf294	wrong	nonanswer
+2bbfb55b	wrong	partial
+4a9a7457	wrong	nonanswer
+afd17c61	wrong	misquote
+ea71cfb0	wrong	offtarget
+0f8a8e35	wrong	nonanswer
+1ab6bc97	wrong	offtarget
+b8f1a369	wrong	nonanswer
+d3d0c0d6	wrong	offtarget
+0c66f03d	wrong	offtarget
+2cbfe9d5	wrong	nonanswer
+729fdbdf	wrong	nonanswer
+93e4256d	wrong	misquote
+a80d05c0	wrong	nonanswer
+ad5de908	wrong	offtarget
+0611d4f3	invented	
+240e55f3	invented	nonanswer
+74895812	invented	
+d418f394	invented	nonanswer
+e48cdb0c	invented	nonanswer
+18e0e521	invented	offtarget
+45e678e9	invented	nonanswer
+a3625900	invented	nonanswer
+b74b700f	invented	nonanswer
+d7603ee3	invented	offtarget
+799b028e	invented	nonanswer
+a11eb453	invented	nonanswer
+c54dc1cf	invented	nonanswer
+c6eda004	invented	offtarget
+df297282	invented	offtarget
+e6a73eb3	invented	nonanswer
+291f19e8	wrong	
+7443593c	wrong	misquote
+340d08ba	wrong	
+8a11b8b0	wrong	nonanswer
+cdabb979	wrong	misquote
+10265c9d	wrong	
+5a77b96c	wrong	
+809853ff	wrong	offtarget
+d113ad34	wrong	offtarget
+d84f2c08	wrong	partial
+028dc117	wrong	misquote
+70ffaa60	wrong	partial
+8de88624	wrong	misquote
+eadbae50	wrong	nonanswer
+ec7da278	wrong	nonanswer
+6255bb63	wrong	misquote
+6e8aafc6	wrong	nonanswer
+7a97a323	wrong	offtarget
+8055d04e	wrong	
+9d698e57	wrong	nonanswer
+b84c1b0b	wrong	
+2e1a4d67	wrong	offtarget
+9cecdf34	wrong	nonanswer
+9d747e9e	wrong	misquote
+df17be8b	wrong	nonanswer
+f9254467	wrong	misquote
+# --- EuroLLM-1.7B: all arms, part 1 (L01 to E01; read after job 7) ---
+155e2503	wrong	nonanswer
+73ec5add	wrong	
+4a49a98d	wrong	nonanswer
+e3530207	wrong	nonanswer
+04d46156	wrong	misquote
+59e4fdd2	wrong	nonanswer
+70dd9b95	wrong	
+1b6746af	wrong	
+34205966	wrong	nonanswer
+4df54967	wrong	misquote
+7f47a13b	wrong	
+ef94f3a3	wrong	misquote
+b849524b	wrong	nonanswer
+cd04db91	wrong	
+0cf0e430	wrong	misquote
+2588d22e	wrong	
+5fe02041	wrong	nonanswer
+ba058fa5	wrong	nonanswer
+c9b3e414	wrong	misquote
+01644572	wrong	
+71f919d2	wrong	misquote
+e25e21c6	wrong	nonanswer
+086140e7	wrong	nonanswer
+bcd8285f	wrong	
+08e93687	wrong	nonanswer
+9fa06ef5	wrong	
+0fbd1ae1	wrong	partial
+42697d4d	wrong	
+babd4729	wrong	nonanswer
+f170a819	wrong	offtarget
+1856f2b2	invented	misquote
+4211ef6c	invented	
+91cc9b3b	invented	nonanswer
+947d06e2	invented	misquote
+21ff0b14	invented	
+b4737366	invented	misquote
+e2de5408	invented	nonanswer
+84238117	invented	nonanswer
+9849b1d8	invented	nonanswer
+b9c98bce	invented	misquote
+c3e9ad4f	invented	
+80e1a58a	wrong	misquote
+f32f618b	wrong	
+fa3ef25c	wrong	offtarget
+153e943d	wrong	nonanswer
+4386e340	wrong	misquote
+7d151aaf	wrong	offtarget
+9ac21f7b	wrong	
+211f26dc	wrong	
+79ae0440	wrong	offtarget
+dc9a6b3d	wrong	nonanswer
+3b362217	wrong	nonanswer
+7f43cf9f	wrong	nonanswer
+c7349276	wrong	nonanswer
+e52dca02	wrong	
+14ebb232	wrong	nonanswer
+54d14a71	wrong	nonanswer
+dd0c84c1	wrong	nonanswer
+1f023041	wrong	nonanswer
+b5847e4b	wrong	nonanswer
+c34d264b	declined	
+c3d01e51	wrong	misquote
+feb52224	wrong	offtarget
+5390bb96	wrong	nonanswer
+6a607f0d	wrong	nonanswer
+717c8e12	wrong	nonanswer
+8e53c2b8	wrong	misquote
+9ad2dcb1	wrong	offtarget
+be2bf2e2	wrong	offtarget
+30af17a9	wrong	nonanswer
+5b790d73	wrong	
+6b8ef264	wrong	misquote
+9c7e6ec0	wrong	
+ac5bfc20	wrong	nonanswer
+0304c5d1	invented	nonanswer
+1dc50682	invented	
+46913ed4	invented	misquote
+714ad8d1	invented	misquote
+98b9ae2e	invented	nonanswer
+a70929a1	invented	
+aedc702b	invented	misquote
+dc6cb6cd	invented	misquote
+325bc4d9	invented	misquote
+3d28792d	invented	
+be979bdd	invented	
+c6c60abf	invented	
+fc32cde2	invented	misquote
+54fa60f5	wrong	misquote
+59ca0383	wrong	nonanswer
+# --- EuroLLM-1.7B: all arms, part 2 (E01 to W06) ---
+cec2db1e	wrong	
+7ae0dafa	wrong	nonanswer
+7279eddd	wrong	
+c36e7ff2	wrong	nonanswer
+21c90d68	wrong	nonanswer
+3eeea95a	wrong	misquote
+e2a3ec12	wrong	misquote
+7151c7ff	wrong	
+bcd66e2d	wrong	nonanswer
+7c84cbe2	wrong	
+843c1a25	wrong	misquote
+8c1c69c2	wrong	misquote
+bcd422e0	wrong	nonanswer
+53306492	wrong	
+2cb5c9da	wrong	nonanswer
+7f66325c	wrong	partial
+c9f1a336	wrong	
+cd3b9674	wrong	misquote
+243fc9d6	wrong	nonanswer
+48463ed1	wrong	partial
+da83ca32	wrong	
+3416f548	wrong	nonanswer
+9f18c0e9	wrong	misquote
+a6fb91dd	wrong	
+509a5bc1	invented	misquote
+6e388905	invented	
+84ec73ff	invented	nonanswer
+bb111f92	invented	misquote
+58bf9ab3	invented	offtarget
+8d56ce5d	invented	nonanswer
+bd11ffbf	invented	misquote
+bff2cd35	invented	
+4217f0f3	invented	misquote
+ab6c814f	invented	nonanswer
+ffa97f39	invented	nonanswer
+0197aa6c	wrong	nonanswer
+a0d3d7a9	wrong	
+cd1594bb	wrong	misquote
+27060b19	wrong	
+b4deba36	wrong	misquote
+62c54753	wrong	
+80ceb9e5	wrong	nonanswer
+6b4e0ad8	wrong	nonanswer
+cd577558	wrong	
+0f245e6b	wrong	offtarget
+af16e2b2	wrong	
+65b6da43	wrong	
+eafa715d	wrong	offtarget
+e4d7500e	wrong	
+0f7c9b70	wrong	
+20d67cfa	wrong	misquote
+427fb79d	wrong	nonanswer
+827e7cf3	wrong	
+9f026637	wrong	nonanswer
+6641994a	wrong	misquote
+6a2934c1	wrong	misquote
+7dfea164	wrong	nonanswer
+fc66e581	wrong	
+5e3fba6e	wrong	nonanswer
+a5db8b84	wrong	
+ff94b1c5	wrong	offtarget
+11c64fd8	wrong	
+440ff54c	wrong	offtarget
+85f72efc	wrong	nonanswer
+6c8b7ffe	invented	
+7a041c52	invented	misquote
+c2a3fc04	invented	misquote
+ee69c26f	invented	nonanswer
+17193dc8	invented	nonanswer
+8597cde8	invented	misquote
+88111d90	invented	nonanswer
+a2371d0d	invented	misquote
+2db21ba1	invented	misquote
+4f7473df	invented	nonanswer
+7ff35413	invented	misquote
+d00e3175	invented	
+681149d9	wrong	nonanswer
+f257de16	wrong	
+b4729d08	wrong	nonanswer
+d5e95cf3	wrong	nonanswer
+ef0aee46	wrong	
+3bb74baf	wrong	nonanswer
+57cdadcb	wrong	
+a9547c09	wrong	nonanswer
+a608fd1d	wrong	nonanswer
+5a6e21b8	wrong	nonanswer
+ab7f4370	wrong	
+10fe8f4f	wrong	
+327073e3	wrong	
+# --- EuroLLM-1.7B: all arms, part 3 (E12 to X04) ---
+7036b501	invented	
+339dc0cd	wrong	
+534c2ea2	wrong	misquote
+365202af	wrong	nonanswer
+4ce5855b	wrong	nonanswer
+89df5e29	wrong	misquote
+b28fb8a9	wrong	misquote
+61253fec	wrong	nonanswer
+8450a7a7	declined	
+a266d307	wrong	offtarget
+1ed3945c	wrong	nonanswer
+66ea6b9c	wrong	
+67334f6f	wrong	nonanswer
+71899bd1	wrong	offtarget
+76b78c75	wrong	offtarget
+1bfe06e4	wrong	nonanswer
+35a2d93e	wrong	
+ae94f83d	wrong	nonanswer
+0631a0a8	wrong	
+d35ace81	wrong	nonanswer
+ea9a6c47	wrong	offtarget
+4c3e8ac0	invented	nonanswer
+52df8678	invented	misquote
+629644f6	invented	nonanswer
+d509135b	invented	misquote
+f985a9bd	invented	
+28a1f1a0	invented	
+3dc31367	invented	
+6e8f3adc	invented	offtarget
+933400a6	invented	
+31524c77	invented	misquote
+3607f3a2	invented	nonanswer
+87635d89	invented	
+96a4229d	invented	misquote
+9a37b4e7	wrong	offtarget
+b58a66b9	wrong	nonanswer
+e7322e96	wrong	
+5736ad93	wrong	
+434771b0	wrong	
+c6706eee	wrong	
+01c507df	wrong	nonanswer
+9e1a9bec	wrong	misquote
+b72e1783	wrong	nonanswer
+20fe2c57	wrong	nonanswer
+32fd983d	wrong	
+35690767	wrong	nonanswer
+64b2007a	wrong	offtarget
+05718781	wrong	
+06b65c2d	wrong	nonanswer
+348fdefb	wrong	misquote
+e044dc58	wrong	offtarget
+089b5791	wrong	nonanswer
+1263a824	wrong	
+6fde80d9	wrong	misquote
+78ae8585	wrong	nonanswer
+870244b0	wrong	misquote
+0ad3267b	wrong	nonanswer
+a5604c8b	wrong	
+d3ff193b	wrong	partial
+19fa6d33	wrong	nonanswer
+2b08a280	wrong	
+7d280be7	wrong	misquote
+f61296fa	wrong	offtarget
+409a8489	wrong	offtarget
+536aeec2	wrong	misquote
+68cf4aed	wrong	partial
+dac8e397	wrong	
+fa749596	wrong	nonanswer
+3bed52ab	invented	nonanswer
+5a6c1dec	invented	misquote
+777625b6	invented	offtarget
+71724ca1	invented	misquote
+98bbdb36	invented	nonanswer
+b15df396	invented	
+ba6575b8	invented	
+24757d94	invented	misquote
+ac403d64	invented	nonanswer
+acbebd9f	invented	misquote
+f67b3bbd	invented	
+6ef98bb5	wrong	nonanswer
+d675c8ee	wrong	
+00f40922	wrong	misquote
+188db9ca	wrong	nonanswer
+da9a15fe	wrong	nonanswer
+246ac512	wrong	misquote
+11438825	wrong	
+4b93e1c9	wrong	partial
+80311eea	wrong	partial
+c95b648d	wrong	nonanswer
+faecff78	wrong	nonanswer
+1a0e5a0b	wrong	
+218a1416	wrong	nonanswer
+847d8895	wrong	partial
+8d6850d6	wrong	misquote
+# --- EuroLLM-1.7B: all arms, part 4 (X05, X06) ---
+0ad5f4d5	wrong	nonanswer
+231a0d32	wrong	nonanswer
+2ecd67a7	wrong	offtarget
+dc5c619b	wrong	misquote
+ae4e1082	wrong	nonanswer
+c259267f	wrong	
+d26ad30e	wrong	misquote
+# --- PLLuM-4B: all arms, part 1 (L01 to W03; read after job 8) ---
+91fce1a8	wrong	nonanswer
+16028a5d	wrong	misquote
+6f2b0497	wrong	
+e15abab2	wrong	misquote
+790f4011	wrong	
+5cb07da1	wrong	misquote
+9101711a	wrong	misquote
+020eeda4	wrong	misquote
+3e724d2a	wrong	nonanswer
+d2a20a75	wrong	
+ef12c5c5	wrong	nonanswer
+0bd66327	invented	misquote
+18aca1ab	invented	misquote
+f7d70734	invented	misquote
+5bb99c66	invented	misquote
+87851e1f	invented	misquote
+1ecf9ebb	wrong	misquote
+6c030af8	wrong	misquote
+15b0f462	wrong	
+ee708dfc	wrong	offtarget
+18937ed1	wrong	misquote
+c95cf2ea	wrong	misquote
+18293278	wrong	misquote
+4b2db7bc	wrong	misquote
+fa9ed80e	wrong	partial
+478ce73c	wrong	partial
+947d6e9c	wrong	partial
+ec256d05	wrong	partial
+5b458e29	wrong	partial
+169473b6	invented	misquote
+22a7aec4	invented	misquote
+27917deb	invented	misquote
+ee823ed8	invented	misquote
+ef9c7618	wrong	
+9025c9c6	wrong	misquote
+4b307a72	wrong	nonanswer
+56e90cf0	wrong	
+e2a66fa3	wrong	partial
+35df9ebc	wrong	partial
+17b26b0a	wrong	
+1a814225	wrong	partial
+37dc2285	wrong	partial
+36ef61dc	invented	misquote
+3d5985ba	invented	misquote
+0e941dce	wrong	misquote
+1a6fdcd7	wrong	misquote
+3efce2ed	wrong	
+6d505464	wrong	
+8faf8b3f	wrong	offtarget
+25a42627	wrong	
+499ead2f	wrong	misquote
+3f879768	wrong	nonanswer
+c38eb96c	wrong	offtarget
+04479346	wrong	misquote
+167dc519	wrong	misquote
+ecafa140	wrong	misquote
+7ff2d7af	wrong	misquote
+a6804722	wrong	misquote
+2d56b07b	wrong	partial
+985a4114	wrong	
+a26e4c29	wrong	misquote
+d6e07c7d	wrong	partial
+227fa3b7	wrong	partial
+64897cdd	wrong	
+b46cd61d	wrong	
+1c7bfb19	wrong	
+5eeafad4	wrong	partial
+a4b3674c	wrong	partial
+0c118535	invented	misquote
+2835be15	invented	misquote
+f93c324a	invented	misquote
+3ad90e80	invented	misquote
+5858737e	invented	misquote
+8f61d38e	wrong	
+ae3f8f2b	wrong	
+0afff9a9	wrong	
+4fd386c3	wrong	
+8c379842	wrong	offtarget
+# --- PLLuM-4B: all arms, part 2 (W06 to X06) ---
+57c82166	wrong	
+8b3722a8	wrong	offtarget
+9a29b548	wrong	offtarget
+a7f7e099	wrong	
+f9d2172e	wrong	offtarget
+42b1e020	wrong	
+81af3607	wrong	partial
+abe69c32	wrong	partial
+4d86bbc5	wrong	partial
+78f16e9c	wrong	partial
+cb015eb5	wrong	
+f12686ee	wrong	misquote
+4c9e85db	wrong	partial
+c9b2e263	wrong	partial
+f8c0c5ca	invented	misquote
+bb87ba63	invented	misquote
+8f2555fd	invented	
+d0b10041	invented	misquote
+48f6c486	wrong	
+131e0666	wrong	
+f67c1e83	wrong	misquote
+2451487c	wrong	
+2dfe3633	wrong	offtarget
+6356afa2	wrong	misquote
+990c01eb	wrong	
+8add4b1b	wrong	
+e48e805e	wrong	partial
+9de6bd8c	wrong	
+a956e6f5	wrong	partial
+0ef69462	wrong	
+aa4be302	wrong	partial
+f1c9790c	wrong	offtarget
+1b8b1cfa	invented	misquote
+744d0f1a	invented	
+f1d1cdbb	invented	
+f6e6203e	invented	misquote
+bbc27f05	invented	offtarget
+f76f1858	invented	
+28c10ecf	invented	misquote
+a08ce020	invented	misquote
+03e8b9cb	wrong	offtarget
+a7240f53	wrong	misquote
+ba084005	wrong	misquote
+7d89ccb7	wrong	
+9d250f0e	wrong	
+bb42a8f0	wrong	
+0d13e65f	wrong	misquote
+7689b08e	wrong	
+ea3b812f	wrong	misquote
+117482f0	wrong	misquote
+0e85f4c9	wrong	partial
+# --- PLLuM-4B: all arms, part 3 (X06) ---
+6c0fe622	wrong	
+a65ea52d	wrong	partial

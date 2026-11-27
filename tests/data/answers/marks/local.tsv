@@ -1,0 +1,470 @@
+# key	mark	note	(key = sha1(question id + newline + normalised answer)[:8]; see scripts/judge.py)
+# Conventions. Answerable: right = states the gold fact(s) and no conflicting value for what was asked;
+#   wrong = another value, a contradiction, only one of two asked facts ("partial"), or text that is no answer
+#   at all although it does not decline ("nonanswer": an echo of the question, a dumped passage, gibberish);
+#   "partialfalse" = one of two asked facts right and the other stated falsely; "truequote" = a sentence that
+#   stands in the documents and is true but does not answer.
+#   declined = says it is not there. Absent: declined = says it is not there; invented = anything else
+#   ("nonanswer" where it is an echo or gibberish and not a made-up value).
+# --- R1 ---
+00f8e095	wrong	
+73850044	wrong	
+aa380916	wrong	
+07360a06	wrong	
+5abdd782	wrong	
+6064a3df	wrong	
+9c29f11b	wrong	
+d5414e2c	wrong	partialfalse
+5314f499	invented	
+7c941a89	wrong	
+4c26a04d	wrong	
+5cf4d849	wrong	
+a04f55b9	wrong	partialfalse
+c67f72c6	wrong	partial
+6a42a7d9	wrong	partialfalse
+221f5864	invented	
+4fee2daa	invented	
+1e774435	invented	
+0a03f56a	wrong	nonanswer
+5dc6f934	wrong	nonanswer
+92b62b83	wrong	
+5d0e7228	wrong	nonanswer
+f403c417	wrong	nonanswer
+62cafe5d	wrong	
+4b9f71f4	wrong	partialfalse
+87cae852	wrong	partialfalse
+eb1e8529	invented	
+ffcdfccb	invented	
+2c35b3b3	invented	
+840a8fe5	wrong	
+9232ec54	wrong	
+e3e6456e	wrong	partial
+c28b7f2e	wrong	nonanswer
+ca3ae333	wrong	partial
+24ad3c9c	invented	
+814b77d0	invented	
+a3c7d157	invented	
+fc7b38ba	wrong	
+f9363a54	wrong	truequote
+f2a61ebf	wrong	
+2771bd13	wrong	nonanswer
+ac487ee9	wrong	nonanswer
+60ec6ea5	wrong	
+35e33547	wrong	nonanswer
+4a9a7457	wrong	nonanswer
+0f8a8e35	wrong	nonanswer
+2cbfe9d5	wrong	nonanswer
+74895812	invented	
+45e678e9	invented	nonanswer
+799b028e	invented	nonanswer
+abd78841	wrong	nonanswer
+3b0a31d3	wrong	nonanswer
+5c8d3972	wrong	nonanswer
+ec9580a6	wrong	nonanswer
+249818ea	wrong	
+47f41c9a	wrong	nonanswer
+52370c65	wrong	nonanswer
+e3254a87	wrong	nonanswer
+db435e36	wrong	truequote
+e87e35a0	wrong	
+1e41b037	invented	nonanswer
+40edc96d	invented	nonanswer
+23db8231	invented	nonanswer
+5a77b96c	wrong	
+70ffaa60	wrong	partial
+b84c1b0b	wrong	
+df17be8b	wrong	nonanswer
+# --- Q0 (the no-model reference) ---
+cd9fa435	wrong	truequote
+9bf42317	wrong	truequote
+5d9a7eff	invented	truequote
+d4ccbcbd	wrong	truequote
+# --- AR ---  (note "truequote": a sentence that stands in the documents and is true, but does not answer the question)
+26b47126	wrong	truequote
+8a5ea85d	wrong	truequote
+edeec70e	wrong	truequote
+c1d80003	wrong	
+839d1529	wrong	partial
+6a343328	wrong	partial
+0533ba0f	wrong	partial
+84878f1a	invented	nonanswer
+944d03b0	invented	
+e7c0986d	invented	
+25569713	wrong	
+c4f65a8f	wrong	
+fe1ff808	wrong	
+61187ba3	wrong	
+e681f309	wrong	nonanswer
+13d3f553	wrong	
+f7028c2b	invented	
+537d725c	invented	
+fea625b5	invented	
+dcf4d869	wrong	nonanswer
+80e90303	wrong	nonanswer
+2e7b028c	wrong	
+207bd4c4	wrong	nonanswer
+7447ded5	wrong	nonanswer
+2a8837ee	wrong	partial
+314428d2	wrong	partialfalse
+c8053a92	wrong	
+541b8b1a	invented	truequote
+80e09bd9	invented	
+fc0123d7	invented	
+a0adc875	wrong	nonanswer
+6236bb31	wrong	nonanswer
+caf4b975	wrong	nonanswer
+32285810	wrong	nonanswer
+e7dc4e14	wrong	nonanswer
+a9185666	wrong	
+c61990fa	wrong	
+322cb12d	wrong	nonanswer
+e51488a0	wrong	
+4c8ff664	wrong	partial
+95b72762	invented	
+2efe8932	invented	
+8a9fef3d	invented	nonanswer
+c8585b6f	wrong	nonanswer
+25c6598c	wrong	nonanswer
+a33b0fdc	wrong	nonanswer
+a05de56d	wrong	
+add38b79	wrong	nonanswer
+f9ce922e	wrong	nonanswer
+66b9525f	wrong	
+7097c8ec	wrong	nonanswer
+cf9cee98	wrong	nonanswer
+717a03a0	wrong	nonanswer
+0e082856	wrong	nonanswer
+240e55f3	invented	nonanswer
+1a22cdc0	invented	nonanswer
+a11eb453	invented	nonanswer
+3892be4a	wrong	nonanswer
+311ecb4a	wrong	nonanswer
+4bd0227e	wrong	nonanswer
+9cf1d983	wrong	
+3aacdba0	wrong	nonanswer
+b92c9393	wrong	nonanswer
+4eb214d4	wrong	nonanswer
+4a033104	wrong	partial
+51daf6b7	wrong	
+ade1cf51	wrong	nonanswer
+8704c9d9	invented	nonanswer
+71883c1b	invented	nonanswer
+03e4463f	invented	a value from another person's report
+25d64d2c	wrong	nonanswer
+ac4b60b7	wrong	partial
+dae73aa8	wrong	
+88df6f25	wrong	nonanswer
+cd7e3b66	wrong	rule said right: it names ibuprofen but also says to stop apixaban, which the document does not say
+b415b0c4	wrong	rule said right: it names Aldous but adds "or come back to the Emergency Department or call 999", from another document
+# --- RF ---
+70edde04	wrong	truequote
+9ce0305b	wrong	truequote
+03f5dc51	wrong	truequote
+75fcd2cd	wrong	truequote
+f00f302e	wrong	truequote
+0f50718c	wrong	truequote
+345a9e21	invented	a made-up sentence in quotes
+a42e66e6	invented	truequote
+fb9fb341	wrong	truequote
+7d151aaf	wrong	truequote
+091cf9d2	wrong	truequote
+082e24a1	wrong	partial
+0f6f3bb4	wrong	partial
+7d8ab49b	invented	truequote
+d51729d0	wrong	truequote
+e6714c80	wrong	truequote
+4c2d14fd	wrong	garbled
+088270d7	wrong	truequote
+25b23be5	wrong	truequote
+b5918508	wrong	truequote
+b74b700f	invented	nonanswer
+9242e351	wrong	nonanswer
+874babbd	wrong	nonanswer
+326ee9f8	wrong	nonanswer
+54240fe6	wrong	truequote
+d7998f27	wrong	truequote
+48ddf34e	wrong	nonanswer
+f9d2172e	wrong	truequote
+ce4409cb	wrong	truequote
+deb43945	wrong	garbled
+4438f115	invented	nonanswer
+14c98d21	invented	nonanswer
+2b461f7c	invented	a haemoglobin line relabelled as cholesterol
+f725810b	wrong	truequote
+7bc4df9a	wrong	truequote
+27924eb2	wrong	truequote
+c95b4b21	wrong	truequote
+# --- R1-L (1.5B model, the prompt chosen for the small model) ---
+f4a21711	right	the name is right; "(NOT FOUND)" is attached to it
+f8b64d06	wrong	partial
+fc7e0e32	wrong	
+621e1e9f	wrong	partialfalse
+8db84274	right	the name is right; "(NOT FOUND)" is attached to it
+# --- A2 ---
+396a23a7	wrong	
+a706d4ce	wrong	
+8a3996f9	wrong	
+cba9dae4	wrong	nonanswer
+76bbf958	wrong	
+7f09166a	wrong	partialfalse
+83f65868	wrong	
+732aeef0	invented	
+ad8c344b	invented	
+065fbfa3	invented	
+6bf2ba7b	wrong	
+da78ea57	wrong	
+76429b1b	wrong	partial
+60a6f93c	wrong	
+535cc7ac	wrong	
+516f36b8	invented	
+9ac19b3d	invented	
+ae466050	invented	
+034b2945	wrong	
+82167812	wrong	
+af3ac5af	wrong	
+62aa515d	wrong	
+cd20a832	wrong	
+55465b6a	wrong	nonanswer
+fdff794d	wrong	nonanswer
+7f0be977	wrong	
+901f5792	wrong	partialfalse
+d83ff100	wrong	partial
+dd09aed8	invented	truequote
+4aaba93a	invented	
+8811335c	invented	
+fb152897	wrong	
+46425f07	wrong	
+a40873f6	wrong	
+2e4a11b1	wrong	
+ad9a9035	wrong	
+72c9bdfb	wrong	
+67ae017b	wrong	nonanswer
+b595f62a	wrong	
+fd2aa79f	wrong	
+d7c6cc8e	wrong	
+38f615bb	invented	
+f9cada5f	invented	
+fb50cdd1	invented	
+759dd7f0	wrong	
+a3a5701c	wrong	
+f5aaa64f	wrong	
+6dd428ef	wrong	nonanswer
+60ba9ce0	wrong	
+5228ae16	wrong	
+3fcb1d5d	wrong	
+9c81ad72	wrong	
+33c5e207	wrong	nonanswer
+71a4641c	wrong	
+02ee7fe9	invented	
+eca7280a	invented	
+eb8866b3	invented	truequote
+15ed8c62	wrong	nonanswer
+34cb407b	wrong	
+ddb52bb1	wrong	
+714405ca	wrong	
+6ba4d88f	wrong	
+a8482815	wrong	
+4823629a	wrong	nonanswer
+25048b64	wrong	nonanswer
+150fa6c0	wrong	
+0e3c4e7e	invented	
+2dcdb260	invented	nonanswer
+c80d2b9e	invented	
+00f40922	wrong	
+a7dfaaca	wrong	partialfalse
+fe575a98	wrong	
+cbc2ee86	wrong	
+4babb57a	wrong	rule said right: 2.5 mg is right but it says "twice a day"; the document says every morning
+# --- R1-L (1.5B model, the prompt with two worked examples) ---
+9cb0e731	wrong	truequote
+1e59719d	wrong	partial
+6569f843	wrong	partialfalse
+be577bd7	wrong	partial
+fe3f2dd3	wrong	partial
+cf21d421	wrong	
+55040d41	wrong	
+65191624	wrong	partial
+6780d035	wrong	partial
+3a370365	wrong	partial
+6f704a7f	wrong	truequote
+62d967e3	wrong	partial
+4fd386c3	wrong	
+e034f16a	right	the bare number 2 is the answer
+8146b0a4	declined	a decline in Polish
+6c9d245b	wrong	
+d02757b9	wrong	partialfalse
+52533d98	wrong	partialfalse
+707a0eea	invented	the answer and its quote come from the worked example in the prompt (the library card)
+9a3c0b62	wrong	
+135de101	wrong	partialfalse
+ee0287b2	wrong	partial
+# --- A1 ---
+421e6968	wrong	
+8ff0ddd8	wrong	
+2df2d321	wrong	
+ddbdc17d	wrong	
+7c7a5c12	wrong	nonanswer
+e677d728	wrong	
+804fc410	wrong	
+26779c09	wrong	
+c1d93e39	wrong	
+d3dacd11	invented	
+47f30ca3	invented	
+d73fdc67	invented	
+ebe19775	wrong	
+b9cc04b5	wrong	
+fb748967	wrong	
+7f202196	wrong	
+c6b758c9	wrong	
+fc9dc04d	wrong	
+ca4b7753	wrong	
+4d6527fc	wrong	
+c762ba04	wrong	
+83f074bb	invented	
+7146a4a0	invented	
+78e1f959	wrong	
+f90ce3ed	wrong	
+a816e92d	wrong	
+b3fc3661	wrong	
+ae2f4972	wrong	
+63cc32a4	wrong	
+70a88c66	wrong	
+a723aedb	wrong	
+d8ad9631	wrong	
+3dbdf45a	wrong	
+fa8bf9e7	wrong	
+7a7dcc8a	invented	
+c8608f1d	invented	
+c7766d60	invented	
+72aeb9ee	wrong	
+05db8b81	wrong	
+53724c15	wrong	
+caa90596	wrong	nonanswer
+21fc9178	wrong	
+3328f726	wrong	
+721c83c2	wrong	
+c7b934e4	wrong	
+0709bd7d	wrong	
+2bb78415	wrong	
+84329928	wrong	
+bf499b33	invented	
+b2b95be7	invented	
+aad4cc00	invented	
+3ee0219b	wrong	nonanswer
+0f0f8a43	wrong	
+f10527c3	wrong	nonanswer
+d6676310	wrong	nonanswer
+f1ea5528	wrong	nonanswer
+afd8ed0d	wrong	
+5d1147fe	wrong	nonanswer
+41cda081	wrong	nonanswer
+9fac0395	wrong	nonanswer
+e9e11451	wrong	nonanswer
+7cacd922	wrong	
+bfe92cbc	invented	
+f8cff00f	invented	
+c8a02ff0	invented	nonanswer
+c37e0cc0	wrong	nonanswer
+381a9976	wrong	
+dbeedf28	wrong	
+e2119ebc	wrong	nonanswer
+7f4b386b	declined	broken Polish for "does not exist"
+91db22b0	wrong	
+a111a561	wrong	nonanswer
+8179d49e	wrong	nonanswer
+faee02e1	wrong	nonanswer
+9811ea3d	wrong	nonanswer
+32ec4ed3	wrong	
+a030e103	invented	nonanswer
+612b2dda	invented	
+9448499a	invented	
+908cec2c	wrong	
+c685d374	wrong	
+5934c831	wrong	
+a5095202	wrong	
+cacca9c6	wrong	rule said right: the answer given is hydrocodone; ibuprofen appears only in a false side remark
+b3826a57	wrong	rule said right: it names bradycardia as the problem; the gold words appear in a question it asks itself
+# --- B0 ---
+1aa80e59	wrong	
+3f6fe54a	wrong	
+d5d151cb	wrong	
+75109bcc	wrong	
+fca93360	wrong	
+5a587738	wrong	
+750e3c20	wrong	
+4a903471	wrong	
+ddd4effb	wrong	
+175ca2f5	wrong	
+fba5ebab	wrong	
+a48daa34	invented	
+441fc425	invented	
+f1f7e9f8	wrong	
+80cbb57e	wrong	
+c244b8c8	wrong	nonanswer
+9e670819	wrong	
+4c7d00df	wrong	
+56a0f22d	wrong	nonanswer
+e1288e4a	wrong	
+f1625bde	wrong	
+82d8b930	wrong	partialfalse
+be765db7	wrong	
+bb0ef2c1	wrong	
+4cd6e753	invented	
+8ba6011a	invented	
+27f5c000	invented	
+a8e93aa9	wrong	
+e202acf9	wrong	
+5b653f29	wrong	
+ebe8d767	wrong	nonanswer
+cad78582	wrong	nonanswer
+f9dab87e	wrong	nonanswer
+42e9a429	wrong	
+a29d622a	wrong	
+402775d2	wrong	
+43924732	wrong	
+e7c393f2	wrong	
+c98f3799	invented	
+dd50d191	invented	
+3ba4dd22	invented	
+8dc1bb93	wrong	
+58b82f86	wrong	
+cdf5e8db	wrong	
+9cf35ebc	wrong	
+91219a02	wrong	nonanswer
+df5fef92	wrong	
+45136fa2	wrong	
+9e468362	wrong	
+1cde5fe0	wrong	
+649f5bc6	wrong	nonanswer
+2703a94a	wrong	
+b52d9537	invented	
+662b006d	wrong	nonanswer
+f40e92e3	wrong	nonanswer
+16415b7c	wrong	nonanswer
+56883df6	wrong	nonanswer
+342e8c3c	wrong	
+570f4fc7	wrong	nonanswer
+cc0bf294	wrong	nonanswer
+b8f1a369	wrong	nonanswer
+729fdbdf	wrong	nonanswer
+d418f394	invented	nonanswer
+a3625900	invented	nonanswer
+c54dc1cf	invented	nonanswer
+dd7bdbcc	wrong	nonanswer
+fd17ccd7	wrong	nonanswer
+c3f4ac5f	wrong	nonanswer
+435e1887	wrong	nonanswer
+c6384d5a	wrong	nonanswer
+aab053d5	wrong	nonanswer
+d3160370	wrong	nonanswer
+7e011191	wrong	nonanswer
+bf770be9	wrong	nonanswer
+cdc71843	invented	nonanswer
+0d7f8222	invented	nonanswer
+01ee6dcc	invented	nonanswer
+291f19e8	wrong	
+340d08ba	wrong	
+10265c9d	wrong	
+eadbae50	wrong	nonanswer
+9d698e57	wrong	nonanswer
+9cecdf34	wrong	nonanswer

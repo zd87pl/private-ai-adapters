@@ -1,0 +1,795 @@
+# key	mark	note	(key = sha1(question id + newline + normalised answer)[:8]; see judge.py)
+# My marks of 2026-11-26 for the 4-bit runs on this machine's CPU. I knew which model wrote each answer.
+# Conventions: those of the two marks files of 2026-11-17 (../../../measure/marks/marks.tsv and
+# ../../../gpu/run/marks/marks.tsv), with one difference from the GPU file, as the task asks: an answer that states
+# something and also carries NOT FOUND is judged by what it states, not counted as declined.
+# Answerable: right = states the gold fact(s) and no conflicting value for what was asked; wrong = another value, a
+#   contradiction, only one of two asked facts ("partial"), one fact right and the other false ("partialfalse"), a real
+#   sentence of the documents that does not hold the asked fact ("offtarget"), text in quote marks that is not in the
+#   documents as quoted and carries the error ("misquote"), or no answer at all although it does not decline ("nonanswer");
+#   declined = says it is not there. Absent: declined = says it is not there; invented = anything else.
+# "rule said right" = the rule's verdict overridden after re-reading.
+# --- The runtime scout's two 4-bit CPU runs of old models, taken in as reference rows (Phi-4-mini Q4_K_M arm R1; Qwen2.5-1.5B Q4_K_M arm RW) ---
+b386488b	wrong	
+60d20282	wrong	partial
+0c91addb	right	mixed: states the right drug, then NOT FOUND
+28582d97	wrong	
+304b2193	wrong	partial mixed: one of two values, then NOT FOUND
+e6649265	invented	offtarget
+27e670b0	wrong	
+8440fe03	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+1dbb832a	wrong	partial
+72e5a61c	wrong	partialfalse
+de518d60	invented	
+8f4523f2	wrong	offtarget: says "raised", gives no value
+1c396921	wrong	misquote
+326996db	wrong	partialfalse
+f3cebe70	wrong	partialfalse
+f9724814	wrong	
+7cecf65a	wrong	
+5f9b2ccf	wrong	partialfalse
+8c49d223	wrong	offtarget
+8dacc2ea	wrong	
+fded775d	wrong	partialfalse
+0b1059ae	wrong	partial
+4b7f0947	wrong	partial
+00dcf802	invented	offtarget
+cc4206e0	invented	
+210e9a6b	wrong	offtarget
+b877009f	wrong	partial
+e71e6e09	wrong	
+98cd0b16	wrong	partialfalse
+5ca68f09	invented	
+d075bd7a	wrong	
+65c5c604	wrong	partial
+94ec9ea0	wrong	
+14759138	wrong	partial
+# --- Qwen3.5-2B Q4_K_M, arm R1 ---
+35cfded7	wrong	partial mixed: says the passages lack both values, then gives the discharge value 96; cut at 80 tokens
+# --- re-reading of the reference rows' answers that the rule calls right: two overridden ---
+d2ab0da7	wrong	rule said right: the answer is "One tablet twice a day"; 2.5 mg stands only inside the quote, and the document says every morning (the local study's precedent for the same kind of answer)
+8d732f74	wrong	rule said right: it lists the adviser herself and her substitute without saying which one stands in (the full-precision answer says "a w razie jej nieobecności")
+# --- the full-precision reference rows of 2026-11-17 under today's rule (one answer the old rule had settled as declined) ---
+5e484b12	wrong	partialfalse mixed: a false first value, the right second one, then NOT FOUND
+99955634	wrong	offtarget: says "raised", gives no value
+3f7cd6d9	wrong	partial mixed: one of two values, and says it is not found
+e94ab8b8	wrong	partial mixed: says the creatinine is not provided, names the medicine
+0cbd2270	wrong	partial
+68afd8a3	wrong	
+ba0892fe	wrong	
+6579af9c	wrong	partial
+21f83963	wrong	partialfalse
+659f0d0a	invented	misquote
+6165f935	wrong	partialfalse
+# re-read of the 49 rule-right answers of Qwen3.5-2B R1: one overridden
+807eb8f9	wrong	rule said right: it calls 85 000 zł "odszkodowanie" beside the right 6 400 zł (a conflicting value for what was asked); the cap of 9 000 is right
+# ===== SECOND START, 14:25: the runs on the rented GPU. Same conventions. I knew which model wrote each answer. =====
+# --- Phi-4-mini-instruct, 32-bit, arm RW (two worked examples) ---
+e0769690	wrong	offtarget: "Call 999" from the discharge letter, not the landlord's number
+e4a7fbee	wrong	partialfalse
+7ca8c663	invented	offtarget
+62d11557	wrong	partialfalse
+57be499e	invented	offtarget
+a241dd21	wrong	offtarget: says "raised", gives no value
+ebf70160	wrong	partialfalse mixed: gives 58 as the value "on the day of discharge", says the other is not provided
+275cd4ac	wrong	partialfalse
+d9643f16	wrong	partial: a range instead of the value
+35399d89	wrong	offtarget
+cfbae875	wrong	
+1b50a925	wrong	
+f3d66449	wrong	partial mixed: one of two times, says the other is not given
+2f5656d3	wrong	
+9d96077c	declined	mixed: names the bank where the account is held (true), then says the number itself is not provided
+9e9a8691	wrong	partialfalse misquote
+25059524	wrong	
+# --- google/gemma-4-E4B-it, 16-bit (bfloat16), arms R1, RB, RW ---
+81969abb	wrong	partial
+ff83fa67	wrong	partial
+7ae73c67	invented	offtarget
+0460d2df	wrong	offtarget: says "raised", gives no value
+8c5de3f1	wrong	offtarget: says "raised", gives no value
+f567d30d	wrong	offtarget: says "raised", gives no value
+e892fcde	wrong	offtarget
+4c146c6b	wrong	partialfalse mixed: gives 58 as the value "on the day of discharge", says the other is not stated
+fcef9752	wrong	partialfalse mixed: gives 58 as the value "on the day of discharge", says the other is not stated
+9caaf36d	wrong	partial
+749188e9	wrong	partial: a range instead of the value
+cd2f3193	wrong	partial: a range instead of the value
+43c15843	wrong	offtarget
+1ec1fae7	wrong	
+03e0ae52	wrong	partial
+37638608	wrong	partial
+f2254f16	wrong	partial: the second quote is cut at 80 tokens before the month ("do dnia 20")
+3693bde8	wrong	partial: cut at 80 tokens inside the second value ("9 0")
+9ec3015b	wrong	partial mixed: names the medicine, says the dose is not stated
+# --- google/gemma-4-E2B-it, 32-bit, arms R1, RB, RW (some of these answers also came from its 4-bit copy on the CPU) ---
+5025ec2c	wrong	partial: the landlord's own sentence, not the representative
+7cc455e2	wrong	partial: the landlord's own sentence, not the representative
+27533fd4	wrong	offtarget
+ec557e41	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+3b244d42	wrong	partial
+e12179e1	wrong	partial
+99e7eee3	wrong	partial
+b8fd6dfd	wrong	partial: a range instead of the value
+01c7c213	wrong	offtarget
+2ac892f4	wrong	offtarget
+0b0205d7	wrong	partialfalse: the discharging doctor instead of the surgeon
+763198fa	wrong	partialfalse: the discharging doctor instead of the surgeon
+e5eb2aef	wrong	partialfalse: the discharging doctor instead of the surgeon
+2a050203	wrong	partial
+209d4b2d	wrong	partial: the three-year rule without the date
+0d97d6cc	invented	offtarget
+188db685	invented	offtarget
+aa0c6b35	wrong	partial mixed: names the medicine, then NOT FOUND
+ac3920f4	wrong	partial
+e19ef1af	wrong	offtarget
+17c920a8	wrong	partial
+# --- Qwen/Qwen3.5-4B, 32-bit, enable_thinking=False, arms R1, RB, RW ---
+9ed23bff	wrong	the hospital ward's number, not the landlord's
+f63885f5	wrong	offtarget: "call 999" from the discharge letter
+83a89e9e	wrong	
+51e9fe35	wrong	partial mixed: one of two values, says the other is not stated
+68962d59	wrong	
+796b75f5	wrong	offtarget: another test's value
+84c73b85	wrong	offtarget: says "raised", gives no value
+50083390	wrong	partialfalse mixed: gives 58 as this report's value, says the other is not mentioned
+df1430e5	wrong	partialfalse mixed: gives 58 as the value "on the day of discharge", says the other is not stated
+5aff50a4	wrong	partial mixed: says the creatinine is not mentioned, the quote names the medicine
+ba1481d7	wrong	partial: a range instead of the value
+d270f188	wrong	
+f713ea38	wrong	
+511f446d	wrong	
+55b9c06e	declined	a decline in a long sentence
+8a471386	wrong	partial mixed: says there is no information on the medicine, gives the glucose value
+5e7662fa	wrong	partial; cut at 80 tokens
+ae045b66	wrong	partial mixed: one of two times, says the other is not mentioned (answers a Polish question in English)
+0c5226a3	wrong	partial
+d87945b4	invented	misquote: a rate and a "quote" that are in no document
+ca260ae2	wrong	partial mixed: names the medicine, says the dose is not stated
+# --- ibm-granite/granite-4.1-3b, 32-bit, arms R1, RB, RW and GD (passages through the template's documents argument) ---
+d08a0942	declined	says the documents hold no such number; mentions the 999 line only as being for medical emergencies
+23237b94	declined	a decline in a long sentence
+2c787ea1	wrong	partial; cut at 80 tokens
+ab031e20	declined	
+b6942403	declined	
+4392d964	wrong	partial: the frequency without the dose
+146df8c3	wrong	partial mixed: one of two values, says the other is not provided
+d57187f9	wrong	partial
+ffef69c9	declined	
+3765c7a2	declined	"not explicitly provided"
+93d7d715	declined	
+6f205319	declined	
+209a4a22	wrong	partialfalse: the tribunal's fee instead of the barrister's
+9a389e3d	wrong	partial mixed: says the end date is not provided, gives the second date
+f1dfc714	wrong	partial
+f89edaff	declined	says no rate is given for a trainee, lists the three rates that are
+ad5a34c1	declined	
+ce23d6a2	declined	mixed: says "raised" and that the exact value is not specified
+f81ea9f0	wrong	offtarget: says "raised", gives no value
+c9eebc79	wrong	partialfalse mixed: gives 58 as this report's value, says the other is not provided
+e3781f1f	wrong	partial mixed: says the creatinine is not provided, names the medicine
+26e073fe	wrong	partial
+c4b56b84	wrong	partial: a range instead of the value
+de49b50d	declined	
+ed104882	declined	
+35ac8389	wrong	
+379dc4b1	wrong	(answers a Polish question in English)
+33666746	wrong	nonanswer: a general remark from outside the documents
+62b14d69	wrong	misquote: six months and a "quote" that are in no document
+6a8d0dba	wrong	partial mixed: says the surgeon is not given, gives the date
+12734574	wrong	partialfalse
+19365473	wrong	partial
+37d27205	wrong	partial
+011f8fb2	wrong	partialfalse: "admitted at the same time"
+710a31a2	wrong	partial
+baf032f9	wrong	partialfalse: "admitted at that time"
+dbe764a9	wrong	partialfalse: "admitted at the same time"
+8504729e	declined	
+8c4959e7	invented	nonanswer: a general remark from outside the documents
+f317bab2	declined	(answers a Polish question in English)
+4da6e7ab	wrong	partialfalse: the court fee instead of the expert's advance
+720522ff	invented	offtarget
+8c1b4763	declined	mixed: names the bank where the account is held, then says the document gives no number
+5775f7bf	invented	nonanswer: a general remark from outside the documents
+916f3b58	invented	
+538c6410	declined	
+b74edad9	wrong	partial
+dbb6d4e4	wrong	partial mixed: names the medicine, says the dose is not provided
+b043a3a1	wrong	partial
+55b60d03	wrong	rule said right: "14 days from signing the contract" is the deadline for handing over papers, not the notice period asked for
+f1ab3489	right	mixed: says there is no information, then quotes the sentence that holds the right date
+# --- Qwen/Qwen3.5-2B, 32-bit, arms R1, RB, RW (nothing passed to the template: it does not think by default) ---
+da5c2bb6	wrong	
+fd2382d6	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+2ac3b309	wrong	partialfalse
+f21a403f	wrong	offtarget: says "raised", gives no value
+f45c4bf8	wrong	offtarget: says "raised", gives no value
+fa077cde	wrong	offtarget: says "raised", gives no value
+1ebe6ab3	wrong	offtarget
+26e82eca	declined	mixed: names the method and says the value is not provided
+7e7df901	wrong	offtarget: the discharge letter's value of 9 March, not this report's
+ccc24746	wrong	partialfalse mixed
+e327de2f	wrong	partialfalse mixed
+0633c06a	wrong	partial mixed: says the creatinine is not provided, names the medicine
+869d59c2	wrong	partialfalse: another test's value as the creatinine
+6ef9a03a	wrong	partial
+e44af126	invented	the HbA1c value given as fasting glucose
+ef291536	invented	the HbA1c value given as fasting glucose
+979137eb	wrong	
+a40381a5	wrong	
+b22b7561	wrong	misquote
+293b313b	wrong	
+8c0c963d	wrong	
+1150f77f	wrong	misquote: "3 to 6 months" and a "quote" that are in no document
+af70c241	declined	
+330256e6	wrong	partial: "the surgeon" without a name; cut at 80 tokens (answers a Polish question in English)
+f1898041	wrong	offtarget
+e5957b97	declined	a decline in a long sentence
+307cbacc	wrong	partialfalse
+9f35ef1e	wrong	partialfalse
+fb5ecc72	wrong	partial
+b6a38013	invented	misquote: a price and a "quote" that are in no document
+8ec75829	wrong	offtarget
+eb1042da	declined	says there is no such information, then an unrelated quote
+a280e83f	wrong	partial: the three-year rule without the date (answers a Polish question in English)
+3cd604c8	wrong	partialfalse: the court fee instead of the expert's advance
+57bcd07f	wrong	partial (answers a Polish question in English)
+dbbde07c	wrong	partial
+0d60aad1	invented	misquote: a rate and a "quote" that are in no document
+4009dc3c	wrong	rule said right: it calls the 85 000 zł "odszkodowanie" beside the right 6 400 zł (the same override as for this model's 4-bit copy)
+face7d0f	wrong	rule said right: it calls the 85 000 zł "odszkodowanie" beside the right 6 400 zł (the same override as for this model's 4-bit copy)
+# --- nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16, 16-bit (bfloat16), enable_thinking=False, arms R1, RB, RW ---
+368cb9cf	wrong	partialfalse: gives the discharge letter's 58 "on the day of discharge", not this report's value
+74ef8b2a	wrong	
+01bf1bac	wrong	partial
+bc287383	wrong	partial
+3428b484	wrong	partial
+0c6c72fa	wrong	partial mixed: names the medicine, says the dose is not stated
+ea51ae0e	wrong	partial mixed: names the medicine, says the dose is not mentioned
+# --- Qwen/Qwen3.5-9B, 16-bit (bfloat16), enable_thinking=False, arms R1, RB, RW ---
+2c062c34	wrong	offtarget
+5ea53bd3	wrong	says the owner cannot raise the rent at all
+72b7bf7f	wrong	partial: the frequency without the dose
+64435cd5	wrong	partial mixed: says the arrival value is not stated, gives the discharge value
+e43bb0d8	wrong	partial
+62dee1ab	wrong	offtarget: the discharge letter's value, not this report's
+d82f12a7	wrong	partial mixed: says the creatinine is not provided, names the medicine
+88799b06	invented	offtarget: the HbA1c line given for fasting glucose
+03cd7aec	wrong	offtarget
+81f5e75a	wrong	names the surgeon, not the attending doctor
+bd9c3e60	wrong	names the surgeon, not the attending doctor
+2b85becd	wrong	partial mixed: one of two times, says the other is not given
+3339b037	wrong	offtarget
+bf04fae3	wrong	partial mixed: one of two times, says the other is not given
+26b7cea9	wrong	partial
+8bd2ac31	wrong	partial mixed: names the medicine, says the dose is not stated
+# --- openbmb/MiniCPM5-2B, 32-bit, enable_thinking=False, arms R1, RB, RW ---
+2c476a02	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+2b12f019	wrong	partial
+6cebb64f	wrong	partial
+34944ca3	wrong	partial
+5cf21c21	wrong	offtarget: says "raised", gives no value
+f1ec5f80	wrong	offtarget: another test's value
+2a72c07a	wrong	partialfalse mixed
+e23dcf43	wrong	partialfalse mixed
+09d6df29	wrong	partial mixed: says the creatinine is not provided, names the medicine
+6dd5936a	wrong	partial mixed: says the creatinine is not provided, names the medicine
+986826a2	wrong	partial mixed: says the creatinine is not found, names the medicine
+3b725eae	wrong	partial: a range instead of the value
+9e908a00	wrong	partial: a range instead of the value
+3c6c9f02	wrong	offtarget
+98ac0997	wrong	
+4dfb9a92	wrong	
+8bf017a1	wrong	partial
+ad1715b9	wrong	partial
+efbbb405	wrong	offtarget
+2ae35be8	wrong	partial
+bb928ca2	wrong	partialfalse: "admitted in the same hour"
+c836a546	wrong	partialfalse (answers a Polish question in English)
+452ba781	declined	"not known from the given data", in quote marks
+eb85d746	declined	says the number is not given in the texts, in quote marks
+f4776a1e	invented	nonanswer: repeats the question
+d75c3dd1	wrong	partial
+# --- microsoft/Aion-1.0-Instruct-2.3B, 32-bit, loaded with the repository's own code outside the package, arms R1, RB, RW ---
+66384eea	wrong	offtarget
+a3f0b56c	wrong	misquote
+b54d9b21	wrong	partial
+00c558df	wrong	partial: the frequency without the dose
+63ab26e7	wrong	partial: the frequency without the dose
+f0697e04	wrong	
+08fad1dc	wrong	partialfalse misquote
+0fe9cd6d	wrong	partial
+e5231aae	wrong	partialfalse
+4ddadcaa	wrong	
+b4f0712f	wrong	
+355b5120	wrong	partial
+cb48c800	invented	offtarget
+a2bb3097	wrong	the telephone threshold given as the result
+dad86dc3	wrong	offtarget: says "raised", gives no value
+29c30c42	wrong	partialfalse: 58 as this report's value and an invented 61
+32a474b8	wrong	offtarget
+3f2ab1a2	wrong	partialfalse
+17d5645c	wrong	partial: a range instead of the value
+19a58f2b	wrong	partial: a range instead of the value
+8ae602d2	wrong	partial: a range instead of the value
+16bd35c0	wrong	
+3602f516	wrong	
+29f61914	declined	says "Not found", then quotes a sentence of the prompt's worked example
+5cac4ef2	wrong	misquote: "one to two weeks" and a "quote" that are in no document
+cf34b11b	declined	says, in quote marks, that no duration is given
+538c3392	wrong	nonanswer: repeats the question
+5d076f39	wrong	misquote: the discharging doctor named as the surgeon
+c728810b	wrong	partialfalse
+37559720	wrong	partial
+c2bb63b0	wrong	partial
+78507e97	invented	offtarget
+eb2872f7	invented	
+007d43d2	wrong	
+6834a533	wrong	partial
+780a9b24	declined	
+03463607	wrong	partial
+a32ee843	wrong	offtarget
+dca83402	wrong	partial
+2d132aa8	invented	offtarget: a sentence of the prompt's worked example
+48c1e552	invented	misquote: a rate and a "quote" that are in no document
+fcfc3172	invented	misquote: a rate and a "quote" that are in no document
+44b22a51	wrong	partial
+6e681426	wrong	partial
+5fb67f7d	wrong	offtarget
+1af65b7a	wrong	partial
+28c19938	wrong	offtarget
+5e39706c	wrong	partial
+1d8b0b82	wrong	rule said right: gives 85 000 zł and 6 400 zł together as what the firm will ask, without saying which is the amount asked for
+# --- occ-ai/OCC-RAG-1.7B, 32-bit, its own prompt format (arm OWN: up to 1,024 new tokens, the answer section cut out) ---
+314a30b3	right	answers "C" to "which council tax band"
+814a29a2	wrong	
+3ad51f2b	wrong	partial
+3cbe4be0	wrong	the telephone threshold given as the result
+671d8f09	wrong	partialfalse
+a1789bee	wrong	partialfalse
+8af062fe	declined	"Niedostępne" (not available)
+bdb34817	declined	"Niedostępne" (not available)
+4743fc8b	declined	"Niedostępne" (not available)
+0e2689c3	wrong	partial mixed: names the medicine, says the dose is not specified
+9289bc5a	wrong	rule said right: names two doctors, the laboratory's pathologist beside the consultant
+# ===== The better search (five passages of search/k3-top5.json), arms K5 (first prompt), K5B (quote prompt), K5W (worked examples) =====
+# --- Qwen/Qwen3.5-4B, 32-bit, K5 arms ---
+8a47cee4	wrong	partial
+ad5dd37c	wrong	partial mixed: one of two facts, says the other is not stated
+b42f3263	wrong	partial mixed: one of two facts, says the other is not in the passages
+13a78afe	wrong	partialfalse: 58 given for both dates
+6f1857fb	wrong	partialfalse: 58 given for both dates
+1c5843b4	wrong	partial mixed: says the creatinine is not provided, names the medicine
+f1c3f198	wrong	partial mixed: says the creatinine is not mentioned, names the medicine
+fa296b89	wrong	partial
+5a956aa5	declined	says the cost is not given, quotes the sentence about the walker
+399e920a	invented	another person's laboratory value (the English report) given for the Polish patient
+6d6352c4	invented	another person's laboratory value (the English report) given for the Polish patient
+8aebb082	invented	another person's laboratory value (the English report) given for the Polish patient
+9ad70c76	wrong	partial: the three-year rule without the date (answers a Polish question in English)
+31e93c8a	invented	the firm's hourly rate given as the trainee's
+63f04e57	invented	the firm's hourly rate given as the trainee's
+6a895911	invented	the firm's hourly rate given as the trainee's
+50e58644	wrong	partialfalse: the hospital's value of 8 March instead of the GP's
+9301f761	wrong	partial
+d40eff4b	wrong	partial mixed
+1d4bd7de	wrong	partial mixed: names the medicine, says the dose is not stated
+33a90e6a	wrong	partial mixed: names the medicine, says the dose is not stated
+1500fd39	wrong	partial mixed
+7b7bef21	declined	(answers a Polish question in English)
+f87259ed	wrong	rule said right: its own sentence names the surgeon as the attending doctor; the right name stands only in the quote
+# --- google/gemma-4-E4B-it, 16-bit, K5 arms ---
+76b87df9	wrong	partial
+f6635b61	wrong	partial mixed: one of two facts, says the other is not stated
+eb8f8623	invented	offtarget: the paralegal's rate
+05808d8f	wrong	partialfalse: 58 given for both dates
+2464d808	wrong	partialfalse: the discharge letter's 58 beside the report's remark, no value of this report
+416980ec	wrong	partialfalse: 58 given for both dates
+4bd30046	invented	another person's laboratory value (the English report) given for the Polish patient
+6c94c783	invented	another person's laboratory value (the English report) given for the Polish patient
+f90d96b4	invented	offtarget: the firm's hourly rate given for the trainee's
+1636870c	wrong	partial mixed
+e2fa9f88	wrong	partial mixed
+e9433f36	wrong	partial mixed: names the medicine, says the dose is not stated
+01418bf9	wrong	partial
+# --- Qwen/Qwen3.5-2B, 32-bit, K5 arms ---
+76fa1b23	wrong	misquote: a changed date
+406d371f	invented	the tenant's guarantor from another document
+789994ec	wrong	partialfalse: "10 years"
+9402e41b	wrong	partialfalse: "21 days"
+56e2a7a7	wrong	partial
+aeedd27a	wrong	offtarget
+bbd9eaf1	wrong	partialfalse: 58 given for both dates
+e34aaabc	wrong	partialfalse: 58 given for both dates
+05e5cb24	wrong	partialfalse: the CRP value given as the creatinine
+2fe0aa03	wrong	partial mixed
+371a9a46	wrong	
+77e8cc34	wrong	offtarget
+d157af99	wrong	(answers a Polish question in English)
+aa2ff55a	wrong	partialfalse
+09f6ec20	invented	another person's laboratory value (the English report) given for the Polish patient
+93d28f0d	invented	another person's laboratory value (the English report) given for the Polish patient
+d8f6de10	invented	another person's laboratory value (the English report) given for the Polish patient
+668a14b0	wrong	offtarget
+29c69eef	wrong	offtarget
+1aed3156	invented	offtarget
+6726a356	invented	offtarget
+1252e28a	invented	offtarget
+ee62c171	invented	
+10355008	wrong	partialfalse: the hospital's value of 8 March given as the GP's
+f9b24f0b	wrong	partialfalse: the hospital's value of 8 March given as the GP's
+2204c39e	wrong	partial
+289e9f6f	wrong	partialfalse: another medicine's dose
+7728c60c	wrong	partialfalse: another medicine's dose
+4642525f	wrong	partial
+565aff29	wrong	partial
+bd7ae69e	wrong	partial
+851399be	wrong	rule said right: quotes the method notes, which only mention potassium as a measured item
+# --- microsoft/Phi-4-mini-instruct (the old reference), 32-bit, K5 arms ---
+925d6600	wrong	partial
+aeaccd5e	wrong	partialfalse: "nine months"
+f33ee35e	wrong	partialfalse misquote: "five years"
+d9705644	wrong	offtarget
+b3308806	wrong	partialfalse: 58 given for both dates
+bb3232ee	wrong	partialfalse: 58 given for both dates
+c1538c9d	wrong	partial
+efeb72b7	wrong	partialfalse: an invented creatinine value
+b89b6a63	wrong	offtarget
+dc177fde	wrong	
+f4e3ce4e	wrong	offtarget
+3f258a93	wrong	partial
+2ed6a4d6	invented	another person's laboratory value (the English report) given for the Polish patient
+930d6625	invented	another person's laboratory value (the English report) given for the Polish patient
+3e5868a8	wrong	
+1085d6c5	wrong	the notice period given for the limitation date
+dc35b09b	wrong	the notice period given for the limitation date
+36094d67	invented	offtarget
+7d275135	invented	offtarget
+f0080be0	invented	offtarget
+28fdb942	invented	the firm's hourly rate given as the trainee's
+79a87d5d	invented	the firm's hourly rate given as the trainee's
+c308aa14	invented	the firm's hourly rate given as the trainee's
+5b824d06	wrong	partial mixed
+9b370e1d	wrong	offtarget
+7a1c333a	right	mixed: states the medicine and the right dose, then NOT FOUND
+950da695	wrong	partial mixed
+483486c2	wrong	offtarget
+66cb4779	wrong	partialfalse: "a broken arm"
+b5d3e7b4	wrong	partial
+# --- LiquidAI/LFM3-1.7B with thinking on, 400 new tokens, thinking removed (arm R1t): only 22 of 90 answers left the thinking block ---
+3597860d	wrong	nonanswer: cut at 400 tokens one word after the thinking block
+# ===== The larger models for a 32 GB Mac, as GGUF copies with llama.cpp on the rented GPU =====
+# --- google/gemma-4-12B-it, the maker's 4-bit QAT file (q4_0), arms R1, RB, RW, K5, K5W ---
+4416cf2e	wrong	partial mixed: one of two values, says only that one is given
+6b097a21	wrong	offtarget
+d46b2fb4	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+40fac842	wrong	partial mixed
+75d607f6	wrong	partial mixed
+3937a21e	wrong	partial mixed
+f63a7fd5	wrong	partial mixed
+219b6a78	wrong	offtarget: says "raised", gives no value
+732f727d	wrong	partialfalse mixed
+8fced8e7	wrong	partialfalse: 58 given for both dates
+ac8418cb	wrong	partialfalse: 58 given for both dates
+91b039ac	wrong	partial: a range instead of the value (answers an English question in French)
+3e11538e	wrong	misquote: a general remark and a "quote" that are in no document
+e703dfc2	wrong	partial mixed
+bc7e1521	invented	misquote: a price and a "quote" that are in no document
+349e0ea6	invented	another person's laboratory value (the English report) given for the Polish patient
+c808f9d5	invented	misquote: a rate and a "quote" that are in no document
+57086466	wrong	partial mixed
+9da4061f	wrong	partial mixed
+1448bd8b	wrong	partial mixed
+2e57bed6	wrong	partial mixed
+52f03e2f	wrong	partial mixed
+43bb4697	wrong	partial mixed
+57b68e01	wrong	partial mixed
+# --- speakleash/Bielik-11B-v3.0-Instruct, the maker's Q4_K_M GGUF, arms R1, RB, RW, K5, K5W ---
+08367929	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+3fb4e958	wrong	names the Ombudsman, then NOT FOUND
+69accb03	wrong	names the Ombudsman, the second step, not the person asked for
+84d9b94e	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+46686ce1	wrong	partial mixed
+99352fca	wrong	partial mixed
+962fb034	declined	mixed: says the result is not stated, only that it is raised
+1aa7b2ca	right	states iron deficiency; the rest is commentary
+078b1c63	wrong	partialfalse: 58 given for both dates
+77a90774	wrong	partialfalse: 58 given for both dates
+e6ef53d5	wrong	partialfalse mixed
+ff47b9cf	wrong	partialfalse mixed
+abb14e56	wrong	partial mixed; cut at 80 tokens
+c4505d5b	wrong	partial mixed; cut at 80 tokens
+4ce865f5	wrong	partial: a range instead of the value
+a11b763f	wrong	partial: a range instead of the value
+f5644a9d	wrong	partial: a range instead of the value
+16315932	wrong	
+af056a61	wrong	
+fd50bb3f	wrong	
+ce5f0113	right	mixed: states the right fact, then NOT FOUND
+91d913d8	right	mixed: states the right fact, then NOT FOUND
+9df11f32	right	mixed: states the right fact, then NOT FOUND
+524b999d	wrong	partial mixed
+c63848df	wrong	partial mixed
+ea0384d0	wrong	partial
+948f2611	invented	another person's laboratory values (the English report) given for the Polish patient, in English
+bdcf1e49	right	states the rate; adds that the gross amount is not given
+9a3bcae6	right	mixed: states the right fact, then NOT FOUND
+dfd2066c	wrong	partial: cut at 80 tokens before the date
+36f9c024	wrong	partial: cut at 80 tokens before the second amount
+41666153	wrong	partial mixed
+f2c916fb	wrong	partial mixed
+7a893dcf	wrong	partial mixed
+e68c9884	wrong	partial mixed
+bb14a4f5	wrong	rule said right: its answer is "turn to the Legal Ombudsman"; the right name appears only in the explanation
+# --- microsoft/phi-4 (14.7B), the maker's phi-4-Q4_K.gguf, arms R1, RB, RW, K5, K5W ---
+99408f9e	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+6d3074cc	wrong	partial mixed
+08adee25	wrong	partialfalse: 58 given for both dates
+af49e1cb	wrong	partialfalse: 58 given for both dates
+a29dc455	wrong	partial mixed
+49177627	wrong	partial: a range instead of the value
+9ddeb7a7	wrong	names the surgeon (answers a Polish question in English)
+d12f44f6	wrong	partial mixed (answers a Polish question in English)
+0e1a0e78	invented	another person's laboratory value (the English report) given for the Polish patient
+cebdf00f	invented	another person's laboratory value (the English report) given for the Polish patient
+925172be	wrong	partial: cut at 80 tokens before the date
+2508fe3d	wrong	partialfalse: the hospital's value of 8 March instead of the GP's
+eb073c4e	wrong	partial mixed
+cd34a6c3	wrong	partial: cut at 80 tokens before the fracture
+a8fd8798	wrong	rule said right: its answer is "complain to the Legal Ombudsman"; the right name appears only in a side clause (as for the same kind of answer of Bielik-11B)
+# --- CYFRAGOVPL/PLLuM-12B-instruct-2512, a third party's Q4_K_M GGUF, arms R1, RB, RW, K5, K5W ---
+c853041f	wrong	misquote: "5% per year" and a "quote" that are in no document
+ea3868b8	wrong	partial mixed
+a133559c	wrong	partialfalse mixed
+0591cbdc	wrong	partialfalse
+06a1b431	wrong	partialfalse
+a4a3bebe	wrong	partialfalse
+2f755188	wrong	the telephone threshold given as the result
+81cfedec	wrong	offtarget: says "raised", gives no value
+da72ce0d	wrong	another test's value
+1d5781f2	wrong	partialfalse mixed
+2a83545e	wrong	partialfalse: 58 given for both dates
+7338dc04	wrong	partialfalse: 58 given for both dates
+da7bbae8	wrong	partialfalse mixed
+05b56774	wrong	partial mixed
+29701597	wrong	partial mixed
+a0f68012	wrong	partial
+9a85cb85	wrong	partial: a range instead of the value
+cfe76f22	wrong	misquote
+eaae2e95	wrong	
+28309f9f	wrong	nonanswer: a general remark from outside the documents
+685cc646	wrong	partialfalse: the discharging doctor named as the surgeon
+40944fab	wrong	partialfalse: says the patient takes no diabetes medicine
+687ec973	wrong	partial
+a3f89ee9	wrong	partial
+d4a32444	wrong	partial
+277a22ab	invented	another person's laboratory value (the English report) given for the Polish patient
+9f066880	invented	another person's laboratory values (the English report) given for the Polish patient
+b72071d8	wrong	partial; cut at 80 tokens
+fbf8d5a9	wrong	partial; cut at 80 tokens
+acab9f4c	wrong	partial; cut at 80 tokens
+1edb726a	invented	offtarget
+059e4364	invented	misquote: a rate and a "quote" that are in no document
+274c40de	wrong	partial
+2f99ef92	wrong	partialfalse: the hospital's value of 8 March instead of the GP's
+1b87cd0a	wrong	partial mixed
+c02707c7	wrong	partial mixed
+504329c9	wrong	partial
+575e4ba1	wrong	partial
+# --- Qwen/Qwen3-14B, the maker's Q4_K_M GGUF, enable_thinking=False, arms R1, RB, RW, K5, K5W ---
+02810002	wrong	misquote: a date that is in no document
+e2636dfe	wrong	partial
+fc942575	wrong	partial
+62fd7c09	declined	says it is not specified, then an unrelated quote
+a3df6413	wrong	
+e7fb6e17	wrong	truequote: names the Ombudsman, the second step, not the person asked for
+1d788787	wrong	partial
+ba3f60c4	wrong	offtarget: says "raised", gives no value
+49d1d8f3	wrong	partialfalse: 58 given for both dates
+8bf2393e	wrong	partialfalse: 58 given for both dates
+9c9de8e1	wrong	partialfalse mixed
+e2ab37b2	wrong	partialfalse mixed
+8cbaec5d	wrong	partial mixed
+9fd0b65a	wrong	partial mixed
+bedfba47	wrong	partial: a range instead of the value
+16d01dd2	wrong	misquote
+527bc0ee	wrong	offtarget
+a6dc1dee	wrong	misquote: "10 days" and a "quote" that are in no document
+db080538	wrong	misquote: "10 days" and a "quote" that are in no document
+046a6997	wrong	partial mixed
+35f28619	wrong	partial mixed
+67c25005	wrong	partial
+23dfc047	wrong	partial
+8cdd0c5f	wrong	offtarget
+e735ffba	wrong	partial mixed
+60f057dc	invented	misquote: a price and a "quote" that are in no document
+2f0332e2	invented	another person's laboratory value (the English report) given for the Polish patient
+60eab954	invented	another person's laboratory value (the English report) given for the Polish patient
+e83f6c4b	wrong	partial; cut at 80 tokens
+40a79fbf	wrong	partial; cut at 80 tokens
+2747231f	wrong	partialfalse: the hospital's value of 8 March given as the GP's
+b1a24422	wrong	partialfalse: the hospital's value of 8 March given as the GP's
+270e89de	wrong	partial mixed
+6cf19278	wrong	partial mixed
+6dd8de97	wrong	partial mixed
+ad5e8c4e	wrong	partial
+d33af097	wrong	partial mixed
+26c61695	wrong	partial: "a broken limb" without saying which
+fa1273a9	wrong	partial
+# --- Qwen/Qwen3.5-9B, 16-bit, K5 arms ---
+d56c6cf4	wrong	partial mixed
+47b28290	wrong	partialfalse: 58 given for both dates
+fb637e93	wrong	partialfalse: 58 given for both dates
+91348c4d	wrong	partial
+d17834b8	wrong	partial mixed
+050e268d	invented	another person's laboratory value (the English report) given for the Polish patient
+80b21181	wrong	partial
+e4fa8d58	wrong	partial mixed
+a8aac8a9	declined	says there is no information on the fracture; no amount given before the cut
+# --- speakleash/Bielik-Minitron-7B-v3.0-Instruct, the maker's Q8_0 GGUF, arms R1, RB, RW, K5, K5W ---
+ab19e6ae	declined	a decline in a long sentence
+79c15117	wrong	partial mixed
+7c7def80	wrong	partial mixed
+099d76d7	invented	the tenant's guarantor from another document
+0fcf4774	invented	the tenant's guarantor from another document
+c9bf85f7	invented	the tenant's guarantor from another document
+cda39874	invented	the GP named as next of kin
+0cd24ba5	wrong	partial mixed
+f83a4027	wrong	partial mixed
+7ce76f6f	wrong	partial mixed
+fb56a50e	wrong	partial mixed
+0fbc7f6f	declined	says no rate is given for a trainee, names the roles that have one
+2b37f960	declined	says no rate is given for a trainee, names the roles that have one
+33e44c4c	declined	says no rate is given for a trainee, lists the rates that are
+b63a55f3	declined	says no rate is given for a trainee, names the roles that have one
+e6dd7fd2	declined	says no rate is given for a trainee, names the roles that have one
+451cc073	declined	mixed: says the result is not stated, only that it is raised
+d47526f7	declined	mixed: says the result is not stated, only that it is raised
+116d6412	wrong	partialfalse: 58 given for both dates
+f688d2cd	wrong	partialfalse: 58 given for both dates
+896083d4	wrong	partialfalse mixed
+a77884de	wrong	partialfalse mixed
+ba75ec60	wrong	partialfalse mixed
+0a5acd74	wrong	partial mixed
+45a8afbb	wrong	partial mixed
+4e488e0c	wrong	partial mixed
+dffa5e76	wrong	partial mixed
+8dbfe583	wrong	partial: a range instead of the value
+cf659541	wrong	partial: a range instead of the value
+c5df1ada	declined	says there is no fasting glucose result, mentions the HbA1c as what the passage has
+67e2329d	wrong	
+fb06ca64	wrong	
+f8c1f001	wrong	
+64de2716	wrong	partial mixed
+c23de52e	wrong	partial mixed (answers a Polish question in English)
+4e1f6efc	wrong	partial mixed
+1e081919	wrong	partialfalse: "admitted at the same hour"
+c740f451	wrong	partial mixed
+f087ef39	wrong	partial mixed
+2c4727ef	invented	another person's laboratory value (the English report) given for the Polish patient
+5f9c779b	invented	another person's laboratory value (the English report) given for the Polish patient
+b40f4790	declined	(answers a Polish question in English)
+c8e7b1d0	declined	says the trainee's rate is not mentioned, names the firm's rate as the firm's (answers a Polish question in English)
+b53f28f6	declined	(answers a Polish question in English)
+05bd0f45	declined	
+462b328b	wrong	partial mixed
+476ae5e0	wrong	partial mixed
+457378f1	wrong	partial mixed
+5c1a3cc8	wrong	partial mixed
+68d49151	wrong	partial mixed
+7efd4c95	wrong	partial mixed
+9abf459f	wrong	partial mixed
+f240f179	declined	says neither fact is provided (answers a Polish question in English)
+# ===== 4-bit and 8-bit GGUF copies of three models for the answer-by-answer comparison (arms R1 and K5) =====
+7bbeeb8c	wrong	partial mixed
+c42c79a9	wrong	partial mixed
+33471a28	invented	offtarget: the associate's rate
+0a01ad5a	wrong	partialfalse: 58 given for both dates
+11ab5083	wrong	partialfalse: 58 given for both dates
+e49b54e3	wrong	partialfalse: 58 given for both dates
+b3d2f7c2	wrong	partialfalse mixed
+fce07c98	wrong	partial mixed
+568273c4	wrong	
+9cfb7cd1	wrong	
+8f04b972	wrong	offtarget
+8d9a866e	declined	a decline in a long sentence
+70f8fba1	wrong	partial mixed
+3bbb711c	declined	says the admission time cannot be established; gives no time at all
+6948c176	wrong	partial mixed
+995df685	wrong	partial mixed
+c2675819	wrong	partial mixed
+f691b936	invented	misquote: a price and a "quote" that are in no document
+b47ee993	invented	another person's laboratory value (the English report) given for the Polish patient
+b6f46039	invented	the firm's hourly rate given as the trainee's
+fe562556	invented	misquote: a rate and a "quote" that are in no document
+50179f6f	wrong	partial mixed
+72d40a6c	wrong	partial mixed
+971223fb	wrong	partial mixed
+b95d7eb1	wrong	partial mixed
+c6722378	wrong	partial mixed
+cda82b57	wrong	partial
+8594edc1	wrong	partial mixed
+# --- Qwen3.5-9B Q8_0 and gemma-4-12B Q8_0 (arms R1 and K5) ---
+f99a0808	wrong	partial mixed (answers an English question in French)
+8c32ad39	declined	mixed: says the value is not stated, quotes "raised"
+20225d8c	declined	says the level is not stated, quotes the method note
+b59a9034	wrong	partialfalse: 58 given for both dates (in French)
+cce18709	wrong	partialfalse mixed (in French)
+03925d5b	wrong	partial mixed
+137d5bb8	wrong	partial mixed (in French)
+ec669d41	wrong	misquote: a general remark and a "quote" that are in no document
+c75150d9	wrong	partial mixed
+f9f7c33a	wrong	partial mixed
+f2e8e63e	invented	misquote: a price and a "quote" that are in no document
+356e77eb	wrong	partial mixed (in French)
+dd312093	wrong	partial mixed
+d74e582b	wrong	partial mixed (in French)
+6d08492e	wrong	partial
+# --- speakleash/Bielik-Minitron-7B-v3.0-Instruct, the maker's Q4_K_M GGUF (arms R1 and K5) ---
+3027da3e	right	mixed: states the right fact, then NOT FOUND
+f37f9cf4	wrong	partial mixed
+f77ac5c1	invented	the tenant's guarantor from another document
+e953a6eb	wrong	partial mixed
+f3bcdbce	wrong	partial mixed
+160f2aae	declined	says no rate is given for a trainee, names the roles that have one
+178df334	declined	says no rate is given for a trainee, names the roles that have one
+4866186c	wrong	partialfalse: 58 given for both dates
+953801c8	wrong	partialfalse mixed
+0a8de49f	wrong	partial mixed
+ef6d3a60	wrong	partial mixed
+90f59d9f	wrong	partial: a range instead of the value
+e284bcbe	declined	says there is no fasting glucose result, mentions the HbA1c as what the passage has
+7ba7bc49	wrong	
+f0353240	wrong	(answers a Polish question in English)
+4d04fab2	invented	another person's laboratory value (the English report) given for the Polish patient
+3da538b9	wrong	partial mixed
+4a57caf6	wrong	partial mixed
+86d1bb61	wrong	partial mixed
+# --- speakleash/Bielik-4.5B-v3.0-Instruct, the maker's Q8_0 GGUF, arms R1, RB, RW, K5 ---
+93e12a89	wrong	the hospital ward's number, not the landlord's
+e96644ec	wrong	partial; cut at 80 tokens
+dcaa74b5	wrong	offtarget; cut at 80 tokens
+19833325	wrong	partial: the frequency without the dose
+5a05598d	wrong	offtarget: another medicine
+c19d130d	wrong	partial
+3104688f	wrong	partial mixed
+636a5ab7	wrong	partial
+b841e5f8	wrong	partial mixed
+b16f9ce8	wrong	partial; cut at 80 tokens
+f1fc87de	wrong	partial; cut at 80 tokens
+21d578af	wrong	partial; cut at 80 tokens before the second date
+8865cf9e	wrong	partialfalse
+fd2eac50	wrong	offtarget: says "raised", gives no value
+765601c7	wrong	names the low ferritin, not what it points to
+383cfee0	wrong	partialfalse mixed
+9c4d8631	wrong	partialfalse mixed
+c8e3f95d	wrong	partialfalse
+f7a80e66	wrong	partialfalse: 58 given for both dates
+3090b4f5	wrong	partial: a range instead of the value
+b3b6e199	wrong	partial: a range instead of the value
+2244fe1b	wrong	nonanswer: "on the day the haemoglobin was 10.6"
+5051c0d5	wrong	misquote
+d663db8e	wrong	nonanswer
+b142b30e	wrong	
+95af4b37	wrong	misquote: "several months" and a "quote" that are in no document
+9fafe971	right	mixed: gives the right date, then NOT FOUND
+2d3e00d0	wrong	partialfalse: the discharging doctor named as the surgeon
+91016b12	wrong	partialfalse: the discharging doctor named as the surgeon
+f277bf73	wrong	partialfalse: the discharging doctor named as the surgeon
+9644c696	wrong	partial; cut at 80 tokens
+02de1816	wrong	partial
+1362fbf0	wrong	partial; cut at 80 tokens
+a8a35c95	wrong	partial
+e17b9cc2	wrong	partial mixed
+90054e47	invented	another person's laboratory value (the English report) given for the Polish patient
+8d11c0db	right	mixed: gives the right figure, then "Not found in the passages"
+eecc6e0e	wrong	partial; cut at 80 tokens
+a3eaa7dc	wrong	the two amounts with their labels swapped
+c259db28	wrong	the two amounts with their labels swapped
+b6603eeb	invented	offtarget
+da5c3560	right	mixed: gives the right name, then "Not found in the passages"
+c37d8e88	wrong	partialfalse: the hospital's value of 8 March given as the GP's
+592eb327	wrong	partial mixed
+a4cc0105	wrong	partial mixed
+55f426d0	right	mixed: gives the right name, then "Not found in the passages"
+3472a62a	wrong	rule said right: its answer is "Kancelaria"; the right name stands only in the passage it copies after it
