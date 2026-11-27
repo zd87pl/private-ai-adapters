@@ -485,6 +485,8 @@ def run(
             return EXIT_NOT_READY
         if word == "unmarked" and row is not None:
             print(check.UNMARKED_ROW.format(name=row.name), file=sys.stderr)
+        if check.named_unheld(machine.memory_bytes, reader, row):
+            print(check.NOT_HELD, file=sys.stderr)
 
     if verify:
         if row is None:

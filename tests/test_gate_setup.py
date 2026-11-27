@@ -636,7 +636,8 @@ def test_asked_anything_but_yes_nothing_is_downloaded(scene: Scene, reply: str) 
 
 
 def test_asked_yes_the_file_is_fetched_from_the_rows_address_and_tested(scene: Scene) -> None:
-    scene.machine = a_machine(scene.packages, mac=True, gib=32)
+    # A Mac with 16 GB: there the list's first row is the default (from 32 GB up the second is).
+    scene.machine = a_machine(scene.packages, mac=True, gib=16)
     console, fetcher = Console("y"), Fetcher()
     assert setup(scene, console, fetcher=fetcher) == 0
     row = scene.row
@@ -1010,6 +1011,13 @@ def test_on_a_computer_that_did_not_say_its_memory_a_row_can_still_be_named(
     )
     assert not any("0 GB of memory" in line for line in console.said)
     assert len(fetcher.calls) == 1
+    # One warning line, on the error stream: nothing was held against a budget.
+    assert capsys.readouterr().err == check.NOT_HELD + "\n"
+    # With --verify too, and never where the computer gave a figure or no model was named.
+    assert setup(scene, console, reader=ROW_ID, verify=True) == 0
+    assert capsys.readouterr().err == check.NOT_HELD + "\n"
+    scene.machine = a_machine(scene.packages, gib=16)
+    assert setup(scene, console, reader=ROW_ID, verify=True) == 0
     assert capsys.readouterr().err == ""
 
 

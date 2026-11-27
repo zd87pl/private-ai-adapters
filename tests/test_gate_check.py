@@ -43,9 +43,9 @@ ROOT = Path(__file__).resolve().parent.parent
 ANSWERS = ROOT / "tests" / "data" / "answers"
 SHIPPED: dict[str, Any] = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
 ROW_ID: str = SHIPPED["rows"][0]["id"]
-REFERENCE_ANSWERS = ANSWERS / f"{ROW_ID}.jsonl"
-"""The answer texts of the run the package's reference for the row was made from. The package
-ships their hashes only. When another run becomes the reference, its file is named here."""
+REFERENCE_ANSWERS = ANSWERS / f"{ROW_ID}.product.jsonl"
+"""The answer texts of the run the package's reference for the row was made from: the run on the
+product's own passages through the app's own path. The package ships their hashes only."""
 STORED: dict[str, str] = {
     entry["id"]: entry["answer"]
     for entry in map(json.loads, REFERENCE_ANSWERS.read_text(encoding="utf-8").splitlines())
@@ -534,6 +534,11 @@ def test_the_row_is_the_lists_choice_or_the_one_named() -> None:
     assert check.pick(waiting, 0, ROW_ID) == (waiting.rows[0], "unmarked")
     assert check.pick(listed, 0, "no-such-row") == (None, "unknown")
     assert check.pick(made_up_list(status="refused"), 0, ROW_ID) == (None, "unknown")
+    # The warning of the two commands is for exactly that case: named, taken, no figure.
+    assert check.named_unheld(0, row.id, row)
+    assert not check.named_unheld(0, None, None)
+    assert not check.named_unheld(0, "no-such-row", None)
+    assert not check.named_unheld(16 * GIB, row.id, row)
 
 
 def test_the_shipped_row_can_be_named_while_it_waits_for_its_marked_run() -> None:
@@ -2203,7 +2208,12 @@ def test_the_command_on_a_computer_that_did_not_say_its_memory(
     lines = out.splitlines()
     assert "4. Memory. This computer did not say how much memory it has." in lines
     assert lines[-1].startswith("PASSED on this computer")
-    assert err == ""
+    # One warning line: the named model was loaded with nothing held against a budget.
+    assert err == check.NOT_HELD + "\n"
+    assert err == (
+        "Warning: this computer did not say how much memory it has, so the model you named "
+        "was not held against a memory budget.\n"
+    )
     held = check.load_saved()
     assert held is not None
     assert held["check"]["machine"]["memory_bytes"] == 0

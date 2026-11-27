@@ -70,6 +70,7 @@ __all__ = [
     "EXIT_PASSED",
     "FORMAT",
     "MARK_WORDS",
+    "NOT_HELD",
     "NO_MEMORY",
     "PARTS",
     "TABLES",
@@ -95,6 +96,7 @@ __all__ = [
     "engine_report",
     "load_saved",
     "main",
+    "named_unheld",
     "paragraphs",
     "pick",
     "record",
@@ -844,6 +846,18 @@ def _engine_line(result: Result) -> Line | None:
 
 NO_MEMORY = "This computer did not say how much memory it has."
 """Said by both commands where the system gives no figure; a model can still be named there."""
+
+NOT_HELD = (
+    "Warning: this computer did not say how much memory it has, so the model you named "
+    "was not held against a memory budget."
+)
+"""One line of both commands, on the error stream, where ``--reader`` names a model on such a
+computer: the model is loaded although nothing said beforehand that it fits."""
+
+
+def named_unheld(memory_bytes: int, reader: str | None, row: Row | None) -> bool:
+    """Whether a row was taken by its id on a computer that did not say its memory."""
+    return reader is not None and row is not None and memory_bytes <= 0
 
 
 def _row_line(result: Result) -> Line | None:
@@ -1744,6 +1758,8 @@ def main(*, full: bool = False, reader: str | None = None) -> int:
         return EXIT_NOT_READY
     if word == "unmarked" and row is not None:
         print(UNMARKED_ROW.format(name=row.name), file=sys.stderr)
+    if named_unheld(machine.memory_bytes, reader, row):
+        print(NOT_HELD, file=sys.stderr)
     result = run(row, full=full, listed=listed, machine=machine, progress=_counter(sys.stderr))
     for paragraph in paragraphs(result):
         print(paragraph)
