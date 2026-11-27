@@ -63,7 +63,7 @@ Storage and transport are **not** trusted. That is the point of the format.
 | **A malicious or backdoored base model** | Run with the adapter applied; behave differently on a trigger; in principle leak adapter content through its outputs | **Not protected.** WDVA switches `trust_remote_code` off when it loads a base model, so Python code shipped in a model repository is not executed, and transformers' question whether to run it is never asked: a model that needs such code is refused. WDVA does not vet weights or tokenizer files in any other way. | Use base models you have reason to trust, download them once, and run offline. |
 | **A person allowed to query the adapted model** | Ask questions, including ones designed to make the model recite its training text | **Not protected.** Extracting training data through outputs is what a memorising adapter makes possible. A vault protects the adapter at rest; it places no limit on what the model says. | Give query access only to people who may read the training documents. |
 | **A key holder who authors a hostile vault** | Hand you a vault that authenticates under a key you share | **Partly neutralised**, see the next section. | Do not load vaults from people you would not accept a model file from. |
-| **A network observer** | Watch your traffic | WDVA itself opens no network connections. Loading a base model by its Hub id does, through transformers, unless you pass `--offline` / `local_files_only=True` or set `HF_HUB_OFFLINE=1`; that reveals which base model you fetch. | Download the base model once, then stay offline. |
+| **A network observer** | Watch your traffic | WDVA opens a connection in one place: the command `wdva gate setup`, which downloads the model file you agree to. Besides that, transformers does when it resolves a base model by its Hub id, unless you pass `--offline` / `local_files_only=True` or set `HF_HUB_OFFLINE=1`; that reveals which base model you fetch. | Download the base model once, then stay offline. |
 
 ## Loading a vault you did not make
 
@@ -446,7 +446,8 @@ were not made again.
 
 | Asset | Where it is | What protects it |
 | --- | --- | --- |
-| **Document text in the vault** | Sealed in the store directory. In the memory of Locktender while the vault is unlocked. On the owner's question in the box "Ask your documents", one passage of it in the page. | The lock. For that passage: session, and the passphrase typed within ten minutes. |
+| **Document text in the vault** | Sealed in the store directory. In the memory of Locktender while the vault is unlocked. On the owner's question in the box "Ask your documents", up to three passages of it and a model's answer from them in the page; while the answer is written, those passages and the question also in the memory of the process that runs the model, which holds no key. | The lock. For those passages and the answer: session, and the passphrase typed within ten minutes. |
+| **The model file and the engine** that answer the owner's question | The model file in a folder of its own outside every store directory, in plain: it is a public file. The engine in the environment Locktender is installed in. | Not secrecy; there is none to keep. That they are the measured ones: their SHA-256 on the list that ships with the package, compared before the engine's code runs and before the model is loaded, at every start of that process. File modes on the folder. |
 | **The store key and the passphrase** | The key: sealed with the passphrase in `keyslot.wdva`, and in Locktender's memory while the vault is unlocked. The passphrase: typed into Locktender's page, sent to Locktender on the loopback address, never stored. | scrypt, and the key being in memory only. |
 | **The settings**: which apps exist, what each may read, the limits, the words to replace | In the record, sealed. Changed through Locktender's page. | Pairing code, session, owner mode. |
 | **Two or three words about the page**: on which page it opens, whether the first steps are done, and the language once one was chosen | In `run/interface.json` in the store directory, in plain text. | File modes only. They are not sealed, and changing them never asks for the passphrase. They decide which page opens first and whether Home still shows the cards "Start here", and nothing about what may leave. The language is protected by less than the other two: the page's port tells it to whoever asks, before pairing. |
@@ -497,7 +498,11 @@ were not made again.
   again.
 - **The trial's permission.** The box "Ask your documents" needs the
   passphrase typed within ten minutes too, and keeps its own time: typing the
-  passphrase for the box does not open owner mode.
+  passphrase for the box does not open owner mode. A question to the model
+  on this computer is asked under the same permission and the same clock.
+- **A process of its own for the model.** The model that answers the owner's
+  question runs in a second process that is given no key, loads no code of
+  this package and is handed only the passages of one question.
 - **Turns and places.** Requests that carry a passphrase are checked one at a
   time, whichever connection they come on, and a wrong one is answered a second
   after its turn began at the earliest. The page's server serves at most 64
@@ -543,7 +548,7 @@ file and of the routes.
 The checks named above stand in front of these routes as in front of every
 other. A web page on another site (position 1) can call none of them. A local
 program without the session (position 2) is answered 401: in a run for this
-page all 32 routes behind the session answered so. What is left is whoever
+page all 32 routes that were behind the session then answered so. What is left is whoever
 holds the session, and a program that runs under the owner's account.
 
 **The page that opens is not a boundary.** The two sets of pages are served by
@@ -777,7 +782,7 @@ own program on this vault. That is nothing the same person could not do by
 registering an app, and a program of the owner's account could always write
 that file itself. A web page on another site and a program without the
 session reach none of the three routes: in a run for this page all 32 routes
-answered 401 without the session. What is new:
+there were then answered 401 without the session. What is new:
 
 1. A fault in the writer could damage a file that is not Locktender's.
    Against it: the file is read before, only the bytes or lines of the entry
@@ -856,7 +861,7 @@ passage of the vault for the owner's own words, with no app involved, no
 entry in the record and no limit counted. Its route is `POST /api/try`. It is
 there so that the owner can see what a question would bring before any app
 is connected. Like every route it needs the session: in a run for this page
-all 32 routes answered 401 without it. It also needs the passphrase typed
+all 32 routes there were then answered 401 without it. It also needs the passphrase typed
 within ten minutes, a permission apart from owner mode, and answers 20
 questions a minute at most. Inside those ten minutes, whoever holds the
 session can read up to 200 passages this way, and nothing shows it afterwards
@@ -906,6 +911,34 @@ is typed far more often than before, and into a page that can be imitated
 once Locktender has stopped ("A tab left open" under
 [Known limits](#known-limits)).
 
+**The model's answer.** Where the owner has run `wdva gate setup`, the box
+gives the passages it finds, three at most, to a small language model on the
+same computer and shows what the model wrote. The routes are `POST /api/ask`,
+`/api/ask/result` and `/api/ask/stop`. They stand under the trial's rules:
+the session, the passphrase typed within ten minutes, and 20 questions a
+minute, counted together with trial questions and shown in the same two
+numbers under the box. Nothing of a question, a passage or an answer is sent,
+recorded or written to a file by Locktender. With them the page's server has
+35 routes; the app's tests call every one without the session and expect 401.
+Three things are new.
+
+The page now gets up to three passages for a question, of any documents,
+where the trial gave one: inside the ten minutes whoever holds the session
+can read up to 60 passages a minute, each lot with a model's summary of it.
+The permission is asked when the question is taken and not again when the
+answer is fetched, so an answer asked for in the last seconds of the ten
+minutes reaches the page up to two minutes after them. And text of the vault
+is now in a second process: the passages and the question, with the words to
+replace already replaced, go through a pipe to the process that runs the
+model. That process is started by the path of one file, imports nothing of
+this package or of the cipher library, and is given no key and no path into
+the store. It stays for ten minutes after the last question and is ended
+when the vault locks. Positions 10 to 13 say what can go wrong around it.
+
+This is written from the code and its tests. A walk-through drove the page
+with a stand-in in the model's place. No hostile review has attacked these
+routes or that process, and none of it has run on a Mac.
+
 **The command the page shows.** Every answer about the state now carries the
 command line that starts Locktender again, with the full paths of the Python
 that runs it and of the vault's folder. The page shows it to be copied into a
@@ -954,7 +987,8 @@ command the page shows.
 
 ### Positions
 
-Nine places an adversary can stand in, from far away to at the keyboard.
+Thirteen places an adversary can stand in, from far away to at the keyboard.
+The last four came with the model that answers the owner's own question.
 
 | | Position | In short |
 | --- | --- | --- |
@@ -967,6 +1001,10 @@ Nine places an adversary can stand in, from far away to at the keyboard.
 | 7 | The provider of a hosted AI app | Receives everything released to that app. |
 | 8 | Somebody with a copy of the store directory | Has sealed files, their sizes and times, and unlimited tries at the passphrase. |
 | 9 | Somebody at the unlocked computer with a shell | Not protected. |
+| 10 | The maker of the engine, and whoever can change the file it is fetched as | The file is taken by its SHA-256, and its files that run are hashed before they run. What the measured file itself does is trusted. On a Mac nothing but its own code keeps it from the network. |
+| 11 | The maker of the model file | The file is taken by its SHA-256 and cannot run code by being loaded, as far as the engine is sound. What the model was trained to say cannot be checked. It gets passages, never the key. |
+| 12 | Whoever wrote a line in a document that the owner's own model reads | Can make the model write a wrong answer on the owner's screen. Cannot release, send or record anything through it. |
+| 13 | Somebody who reads what the model's process left behind | The process writes no file where its limit works. The system's swap and its crash reports are not under Locktender's control, and on a Mac they were not looked at. |
 
 #### 1. A web page on another site, open in the owner's browser
 
@@ -1285,8 +1323,11 @@ passphrases sent at the same moment were answered after 1, 2, 3 and 4 seconds.
 
 No answer of the page's server holds text that was not released or shown for
 approval, with one exception made on purpose: the passage that the trial
-question finds, for which the passphrase must have been typed within ten
-minutes ("The trial" above). In 956 responses over ten states of a vault, a
+question finds, and the passages and the model's answer of the owner's own
+question, for which the passphrase must have been typed within ten
+minutes ("The trial" and "The model's answer" above). An answer asked for in
+the last seconds of those ten minutes can reach the page up to two minutes
+after them. In 956 responses over ten states of a vault, a
 review found, of 42 markers planted in documents, only the five that had been
 released or were shown for approval, and nowhere the passphrase, the words to
 replace or the pairing code. That review was made before Home and before
@@ -1294,9 +1335,10 @@ the trial. Of the routes added since, those that deal with a settings file
 read something that must not be passed on: in two runs for this page a marker
 written into settings files was in none of the 55 answers of the three routes
 that look, write and remove, and in none of 3,631 answers of the look alone.
-The trial question is the one that passes text on: its answer holds the
-passage with the words to replace already replaced, and no other answer
-repeats it.
+Of the routes that review knew, the trial question is the one that passes
+text on: its answer holds the passage with the words to replace already
+replaced, and no other answer repeats it. The result of a question to the
+model passes text on in the same way, once, and was in no such review.
 
 The trial question is refused once ten minutes have passed since the
 passphrase was typed, like a change that lets more leave, but by its own
@@ -1317,7 +1359,8 @@ And they hold the command an entry holds or would hold, which names the
 Python and the place of the vault. These two are answered to whoever holds
 the session, for all three programs, also on a vault with no app: the look
 before answered one word, and only for a registered app. The trial question
-is answered with one passage of the vault.
+is answered with one passage of the vault, and a question to the model with
+up to three and the model's answer.
 
 **Does not hold.** Without the passphrase that person can read every text that
 was ever released, on the page Activity and, for the newest three, on Home,
@@ -1332,8 +1375,15 @@ owner mode has run out they cannot press "Connect", cannot have "Disconnect"
 change a settings file, and, once the trial's ten minutes are over, cannot
 use "Ask your documents". During the ten minutes of owner
 mode they can do everything. During the ten minutes of the trial's permission
-they can read passages that were never released, 20 a minute, and no entry
-says so ("The trial"). There is no lock-out after wrong passphrases.
+they can read passages that were never released, and no entry says so: 20 a
+minute through the trial, and where answers are set up up to 60 a minute,
+three with each of 20 questions, with a model's answer to each ("The trial",
+"The model's answer"). That the box asks for the passphrase again after ten
+minutes is the one thing that stands between this person and the documents
+by way of questions. It is kept for the model's answers as it was for the
+trial; whether it should be looser for an owner who asks all afternoon is a
+decision left to the owner of the project, and until it is made the rule
+stays. There is no lock-out after wrong passphrases.
 
 **Left over.** Owner mode is a pause for thought, not a wall. Lock the vault
 when you leave the computer.
@@ -1408,6 +1458,117 @@ everything.
 terminal, the lock in the page, or the time at which the vault locks itself.
 Locktender does not notice a locked screen or a sleeping computer. What the
 vault cannot do, the computer has to: a screen lock and full-disk encryption.
+
+#### 10. The maker of the engine, and whoever can change the file it is fetched as
+
+Mechanisms: a hash before the install and before every start; a process
+without the key.
+
+The engine is `llama-cpp-python` with the native libraries of llama.cpp, one
+ready file per platform from its maker's release page on github.com. `wdva
+gate setup` starts an installer for it after a question.
+
+**Holds.** The list that ships with the package names the file by its address
+and SHA-256, and both installers that the command uses were seen to refuse the
+file with one digit of the hash changed. Because an installer may take a file
+from a store of its own, Locktender does not rely on that: at every start the
+process that runs the model hashes the binding's two Python files and every
+native library against the list before any of them runs, and loads only
+listed libraries. With one byte of an installed library changed, the two
+commands and that process all refused in a test. The other packages the
+engine's file names are not installed. A version on which a flaw becomes
+known is taken off the list, and the app then answers no question with it.
+The process is given no key and opens no file of the store.
+
+**Does not hold.** The measured file is trusted as it is. Nobody in this
+project has read the engine's code, and its maker, or whoever controls that
+release page on the day of a new version, decides what a later listed version
+does. The engine parses the model file and the prompt in native code, in a
+process of the owner's account that holds passages of the vault: a flaw there
+that runs code runs it as the owner (position 9), and a new list reaches an
+owner only as an update of this package. On Linux the process is started
+unable to write to a file. **On a Mac nothing but the process's own code keeps
+it from the network**, and it is started with the limit on written files only
+after a check on that Mac saw the model load with it; a tool of macOS that
+would confine it is not used yet. A program of the owner's account can change
+the installed files between the hash and the load.
+
+**Left over.** Running `wdva gate setup` is a decision to trust that file.
+
+#### 11. The maker of the model file
+
+Mechanisms: a hash at every load; the prompt built by the app; a process
+without the key.
+
+The model is one file from huggingface.co. For a computer with 16 GB it is a
+4-bit copy that a third party made of Microsoft's model; for 32 GB it is the
+4-bit file that Google published itself.
+
+**Holds.** Only a file whose size and SHA-256 are the list's is loaded; the
+process hashes it through the descriptor it loads from. The format holds
+weights and a vocabulary, no code. The app builds the prompt itself, as
+pieces: text of a document or of the question never becomes one of the
+model's markers, and a passage that holds such a marker text is shown as one
+that did. What the model writes is shown as text, on the owner's page only,
+with the words to replace replaced; it starts nothing.
+
+**Does not hold.** A hash says that the file is the one the project measured.
+It does not say what the model will write: a model can be trained to answer
+wrongly on a trigger, and no test shows that it was not. The project's test
+is 90 questions about six invented documents. The third party's copy was
+checked against nothing but its own answers. A flaw in the engine's reading
+of the file is position 10.
+
+**Left over.** A model's answer is a draft by a stranger's program. The source
+sentence and the passages are the owner's own text; the answer is not.
+
+#### 12. Whoever wrote a line in a document that the owner's own model reads
+
+Mechanisms: none that stop it; the answer leaves nowhere.
+
+Position 5 again, with a new reader: the owner's own model.
+
+**Holds.** The model's process can release nothing, call no tool, reach no
+app and write no entry. Whatever a planted line makes the model write
+appears on the owner's page as text and goes no further through Locktender.
+The checks behind the lines under an answer still run: a number or quoted
+words that are in no passage are marked, and the passages read are a press
+away, the planted line among them.
+
+**Does not hold.** A sentence written as an instruction, in a contract
+somebody sent or a letter that was scanned, can make the model state what
+its author wants: another sum, another date, "the documents hold no such
+clause". Nothing notices that. The mark for a number does not fire when the
+planted line itself holds the number. In this version the box looks in all
+documents, so a line in one document can colour an answer about another;
+the card says when the passages come from several documents.
+
+**Left over.** An answer is only as honest as the passages it was written
+from. For a decision, read the document.
+
+#### 13. Somebody who reads what the model's process left behind
+
+Mechanisms: a limit of zero bytes on written files, where it works; nothing
+kept by the app.
+
+**Holds.** Locktender writes nothing of a question, a passage or an answer
+to any file, and keeps them in memory only until the result is fetched,
+stopped or two minutes old. On Linux the model's process runs with a limit
+of zero bytes on the files it may write, and under a trace it opened no file
+for writing but the null device. `check.json` holds no text.
+
+**Does not hold.** The passages are in the memory of that process for up to
+ten minutes after the last question, and memory can be written to the
+system's swap. If the process crashes, the system may keep a report of it,
+and what such a report holds was not looked at. Whether the engine's use of
+the graphics processor on a Mac leaves files in a cache is not known: the
+check looks at the folders for temporary files, caches and crash reports
+before and after and writes down what appeared, and no Mac has run it yet.
+On a Mac the limit on written files is off until a check has seen the model
+load with it.
+
+**Left over.** Full-disk encryption covers swap and reports at rest. The
+result file of the first check on a Mac will say what appeared there.
 
 ### Known limits
 
@@ -1638,6 +1799,14 @@ Tested:
   Home with its box, its tiles and their sheets, the pages beside Home, and
   the six pages under Settings. For this page they were run in Chromium on
   Linux.
+- The answers of a model on Home: by Locktender's own tests, without a model
+  or with a tiny one, and by a fourth walk-through
+  (`tests/browser/journey_answers.js`) in Chromium on Linux, in which a
+  stand-in answers in the model's place. Each of the two listed model files
+  answered 90 questions about invented documents through the app's own path
+  on one Linux machine; AI models marked the answers, not people. Under a
+  system-call trace on Linux the process that runs the model made no socket
+  call and opened no file for writing but the null device.
 - The program an AI app starts: called with the command line of the MCP
   Inspector, and added, listed and read back with Claude Code's
   `claude mcp add`, `claude mcp list` and `claude mcp get`, against the
@@ -1691,6 +1860,11 @@ Not tested:
   system other than ext4 and tmpfs, with a loss of power in the middle, and
   through the routes as an account that is not root.
 - The Polish texts, read by a person who writes Polish for a living.
+- Anything about the model's answers on a Mac: the engine's file for a Mac
+  was never loaded by the project, and what positions 10 and 13 say of a Mac
+  is what the code is written to do, not what was seen.
+- The routes of the owner's own question and the process that runs the
+  model, under a hostile review.
 - The write against a settings file that an AI app made, and everything it
   rests on that comes from the makers' pages: whether Claude Desktop, the
   ChatGPT desktop app, Codex and Grok Build read the entry, keep an entry

@@ -2002,7 +2002,7 @@ of tables and a table below another server, mode 0600; for Grok Build TOML of 21
   another entry. The record verified, with nine entries.
 
 **With a clock the run could move**, the same service behind the same server in the run's own
-process: all 32 routes answered 401 without the session. Against the locked store four did
+process: all 32 routes there were then answered 401 without the session. Against the locked store four did
 their work, one answered 404 and one 409 `conflict` (the two exceptions named with
 [the routes](#the-owners-page)), and 26 answered 409 `locked`, the three routes of this part
 among them; the home was as before. Ten

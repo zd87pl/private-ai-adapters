@@ -42,7 +42,7 @@ Pick the extras you need:
 | Train adapters and run them | `wdva[ml]` | torch, transformers, peft, safetensors |
 | Train on PDF files | `wdva[ml,pdf]` | pypdf, 7.0.1 or newer |
 | Use the LangChain chat model | `wdva[langchain]` | the `ml` extra plus langchain-core |
-| Run Locktender, the app between your documents and AI apps ([GATE.md](GATE.md)) | `wdva[gate]` | the `mcp` and `pdf` extras: everything the app can use |
+| Run Locktender, the app between your documents and AI apps ([GATE.md](GATE.md)) | `wdva[gate]` | the `mcp` and `pdf` extras, and typing-extensions. No language model and no engine for one: `wdva gate setup` installs those for the answers on Home, after asking |
 | Only the program that AI apps start to reach Locktender (`wdva gate mcp`) | `wdva[mcp]` | the MCP SDK (mcp, pydantic), on Python 3.11 and newer |
 | Everything above | `wdva[all]` | `ml`, `pdf`, `langchain` and `mcp` |
 | Work on wdva itself | `pip install -e ".[dev]"` in a checkout | everything, plus pytest, ruff, mypy, build and twine |
@@ -535,8 +535,11 @@ In `chat`, `/reset` clears the conversation and `/exit` (or Ctrl-D) quits.
 
 ### Offline use
 
-wdva itself opens no network connections. The only thing that does is
-transformers, when it resolves a base model by its Hub name. To rule that out:
+`wdva` opens a connection in one place: the command `wdva gate setup`, which
+downloads the model file you agree to. Besides that, transformers does when it
+resolves a base model by its Hub name. That command belongs to Locktender
+([GATE.md](GATE.md#answers-from-a-model-on-your-mac)); nothing in training or
+inference with a vault runs it. To rule out what transformers does:
 
 ```python
 offline = WDVA("HuggingFaceTB/SmolLM2-360M-Instruct", local_files_only=True)
@@ -973,8 +976,9 @@ still have the documents, train again.
 
 ### Does wdva send my data anywhere?
 
-No. wdva has no network code and no telemetry. Training and inference run in
-your process. The libraries it builds on have their own behaviour: transformers
+No. `wdva` has no telemetry. Its only network code is the download of
+`wdva gate setup`, which sends nothing about you or your documents. Training
+and inference run in your process. The libraries it builds on have their own behaviour: transformers
 contacts the Hugging Face Hub to resolve a base model unless you work
 [offline](#offline-use), and LangChain sends prompts and answers to whatever
 tracer you enable.
