@@ -397,6 +397,8 @@ async function answerFor(ctx, box, question) {
       pending.seconds = got.seconds;
       ctx.render();
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      // Home was left or the vault locked meanwhile: the app was told, and is not asked again.
+      if (ctx.ui.home.ask !== box) return;
     }
     if (ctx.ui.home.ask !== box || (pending && box.pending !== pending)) return;
   } catch (error) {
