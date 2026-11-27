@@ -491,8 +491,8 @@ What these numbers are, and what they are not:
   scanned, or about several people. The search behind the box finds whole words only; a question
   in other words than the document's finds the wrong passage or none, and the model then
   declines or answers from the wrong passage.
-- **About one answer in four was wrong for the smaller model** (16 of 72), and it invented an
-  answer to 2 of the 18 questions that had none. A line under an answer says what a simple check
+- **The smaller model answered 16 of 72 wrongly**, and it invented an answer to 2 of the 18
+  questions that had none. A line under an answer says what a simple check
   found; an answer without such a line can still be wrong. Read the source sentence, and the
   passages.
 - **A declined answer is no proof.** "The model found no answer in the passages it read" says

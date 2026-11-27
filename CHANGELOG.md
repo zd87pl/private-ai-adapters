@@ -63,12 +63,88 @@ changes only when the bytes on disk do.
   words, as an approval card would show it, with the words it was found by
   and who could get it under the vault's settings. Nothing is sent, nothing
   is counted against a limit and nothing is recorded. The box finds whole
-  words exactly as they stand and writes no answer. It needs the passphrase
+  words exactly as they stand and, without the model of the next entry,
+  writes no answer. It needs the passphrase
   typed within the last ten minutes and keeps its own time for that: typing
   the passphrase for the box does not allow a change that lets more leave.
   It answers 20 questions a minute. Home says how many were asked since the
   vault was unlocked, and since the app was started where that is more;
   locking does not clear the second count.
+- **Answers on Home from a small model on your own computer.** Once answers
+  are set up (the next two entries), "Ask" in the box gives the passages it
+  finds, three at most, to a language model that runs on the same computer,
+  and Home shows a card: the sentence of your document that shares most with
+  the answer, with its document and passage, then the model's answer, then
+  "A small model on this computer wrote this from the passages below, and it
+  can be wrong." and "Nothing was sent and nothing was recorded." The source
+  sentence is picked by the app, not quoted by the model, and proves nothing.
+  A line under the answer says what simple checks found: a number or quoted
+  words that are in no passage, no matching sentence, an answer that was cut,
+  a question that asks two things, passages from several documents. Buttons
+  show the passages the model read and the passage an app would get. The
+  model runs in a process of its own that is given no key; words listed for
+  replacement are replaced before it sees a passage or the question. Neither
+  the question, the passages nor the answer is sent, recorded or counted,
+  so the box keeps the trial's rule: the passphrase typed within the last ten
+  minutes, with the minutes left shown under the box, and 20 questions a
+  minute. One question is answered at a time and is given up after two
+  minutes. Until answers are set up, and in the demo, a line above the box
+  says what is missing and the box shows the passage an app would get, as
+  before. The page Settings has a card "Answers". No adapter is loaded in
+  this version: the model knows nothing of your documents but the passages
+  of one question. The model can be wrong. On the project's 90 test
+  questions about six invented documents, through the app's own path on a
+  Linux machine: Phi-4-mini-instruct 46 of 72 right, 16 wrong, 10 declined,
+  and 2 of 18 questions without an answer answered with an invention;
+  gemma-4-E4B-it 48, 4 and 20, and none invented; Polish 13 and 15 of 24.
+  The answers were read and marked by AI models working for the project, with
+  a blind second reading of a sample of 68 that agreed on all 68; no person
+  marked them and no lawyer or doctor took part. **None of this has been
+  run on a Mac by the project**: not the engine's file for a Mac, not the
+  graphics processor, not the memory, not the speed. It is not yet run on a
+  32 GB Mac. The walk-through of the page in a browser used a stand-in in
+  the model's place.
+- **`wdva gate setup`**: sets up answers, in two steps that each say what
+  they will fetch and from where, and ask first. The first installs the
+  engine that runs the model, `llama-cpp-python` 0.3.38, about 29 MB from its
+  maker's release page on github.com, by running uv or pip with the file's
+  SHA-256, into the environment the app is installed in and without the other
+  packages that file names. The second downloads one model file from
+  huggingface.co, chosen by the computer's memory from a list of measured
+  models that ships with the package: Phi-4-mini-instruct as a third party's
+  4-bit file (2.5 GB) for a computer with 16 GB, gemma-4-E4B-it as its
+  maker's 4-bit file (5.2 GB) for 32 GB or more, none below 16 GB. A broken
+  download continues; the file is accepted only with the listed size and
+  SHA-256; then the model is asked one test question. `--from FILE` takes a
+  file you fetched yourself, `--verify` only hashes the file that is there,
+  `--no-model` stops after the engine, `--yes` answers both questions, and
+  `--reader ID` names another model of the list. The model file lies in a
+  folder of its own beside the default vault, `locktender-models`, outside
+  every vault's folder and not sealed: it is a public file. The app's own
+  metadata names no engine, so the install line of the app is unchanged, and
+  an update of the app with `uv tool upgrade` removes the engine until the
+  command is run again. **This ends a promise**: until now Locktender
+  "contained no code that connects to the internet". The package now holds
+  one module that downloads (`wdva/fetch.py`), used by this one command,
+  after a question, for the one file the command names; the command also
+  starts an installer that fetches the engine, after a question of its own.
+  The app itself, `wdva gate app`, still opens no connection, starts neither
+  of them and shows no install line or address: the page names the command
+  and nothing more. A test holds that no other module of the package imports
+  a network client.
+- **`wdva gate check`**: asks the model 30 fixed questions about invented
+  documents that ship with the package (`--full`: all 90) and compares the
+  answers with the project's own run of the same file. It opens no vault and
+  sends nothing. It prints the engine and whether the graphics processor is
+  used, the model file, the seconds an answer took, the memory the model's
+  process took against what a computer of that size is allowed (6 GB of 16,
+  12 GB of 32), and how many answers fall in the same class as measured, and
+  ends with `PASSED` or one `FAILED` line (exit codes 0, 1 and, where
+  something is missing, 2). It writes the same facts, without any text of a
+  question or an answer, to `check.json` beside the model file; the page then
+  says that this computer was checked. On the project's Linux machine it
+  passed for the smaller model, on the processor only. It exists because the
+  project has no Mac: on a Mac it is the first run there is.
 - **"Connect" writes Locktender's entry into an AI app's settings file.**
   Three tiles on Home stand for a program whose settings file the app can
   write: "Claude" for Claude Desktop, "ChatGPT" for the ChatGPT desktop app
@@ -202,6 +278,19 @@ changes only when the bytes on disk do.
 
 ### Changed
 
+- **The package `wdva` now holds network code**, in one module, for one
+  command of Locktender. **This ends a promise**: until now the guide said
+  "wdva has no network code" and "wdva itself opens no network connections".
+  `wdva gate setup` downloads the model file you agree to, after asking, and
+  sends nothing about you or your documents; the site learns your network
+  address and which file you fetch. No other command opens a connection:
+  `keygen`, `seal`, `unseal`, `inspect`, `rekey`, `destroy-key`, `train`,
+  `query` and `chat` are as they were, and transformers still contacts the
+  Hub when it resolves a base model by its name unless you work offline.
+  There is still no telemetry.
+- **The extra `gate` also requires typing-extensions**, which the process
+  that runs the model for Locktender's answers needs. It installs no
+  language model and no engine for one.
 - **The `pdf` extra needs pypdf 7.0.1 or newer**; the floor was 4.0. The
   extras `gate` and `all` include `pdf`, so the same holds for them. Older
   releases of pypdf are named in security advisories about crafted PDF files
