@@ -202,6 +202,7 @@ async function unlock(ctx) {
     form.passphrase = "";
     form.busy = false;
     form.waited = 0;
+    form.answer = false;
     // Unlocked here, a vault that opens on Home does so, whatever the address named.
     if (state.interface && state.interface.view === "basic") ctx.navigate("home");
     ctx.applyState(state);
@@ -260,6 +261,8 @@ export function lockedScreen(ctx) {
           )
         : null,
       waited > 0 ? el("p", { class: "note", id: "locked-waiting", key: "waited" }, t("locked.status.waited", { n: waited })) : null,
+      // A page that saw the vault lock while the model was writing an answer for it says what became of that.
+      form.answer ? el("p", { class: "note", id: "locked-answer", key: "answer" }, t("locked.status.answer")) : null,
       demoPassphraseNote(state.demo_passphrase, () => {
         form.passphrase = state.demo_passphrase;
         form.failed = null;

@@ -58,6 +58,9 @@ API_CALLS = {
     ("POST", "/api/apps/<>/limits"),
     ("GET", "/api/apps/<>/connect"),
     ("POST", "/api/try"),
+    ("POST", "/api/ask"),
+    ("POST", "/api/ask/result"),
+    ("POST", "/api/ask/stop"),
     ("POST", "/api/connect/<>/look"),
     ("POST", "/api/connect/<>"),
     ("POST", "/api/connect/<>/remove"),
@@ -132,6 +135,13 @@ FORBIDDEN_CLAIMS = [
     r"cannot be bypassed|can't be bypassed",
     r"\bverified identity\b",
     r"\bsecurely\b|\bfully secure\b|\bcompletely secure\b",
+    # Of a model that answers from passages: it was not taught the documents, its answers are
+    # checked by a simple rule and by nobody, and an app that gets answers got passages before.
+    r"knows your documents",
+    r"high fidelity",
+    r"verified answer",
+    r"accurate",
+    r"never passages",
 ]
 
 
@@ -1390,8 +1400,17 @@ def test_home_changes_only_what_it_can_express() -> None:
     # What each of them asks the app to do, in full.
     assert asked == {
         # A document is added; the app is told that the first steps are done; the owner's own
-        # question is asked; in a demo the played app is told to ask once more.
-        "home.js": {"addDocument", "setInterface", "tryQuestion", "demoAgain"},
+        # question is asked, of the search or of the model on this computer, whose answer is
+        # fetched or stopped; in a demo the played app is told to ask once more.
+        "home.js": {
+            "addDocument",
+            "setInterface",
+            "tryQuestion",
+            "askQuestion",
+            "askResult",
+            "askStop",
+            "demoAgain",
+        },
         # A look, a write, a removal; the text to paste; and for the way by hand and the
         # fourth tile the three requests that add an app with "ask me each time".
         "connect.js": {
@@ -2382,7 +2401,9 @@ def test_a_trial_sends_nothing_when_it_is_answered() -> None:
     assert branches[1].startswith("if (box.pressed) {")
     assert 't(box.pressed === "yes" ? "ask.result.yes" : "ask.result.no")' in branches[1]
     assert "card.button." in branches[2]
-    # The question is sent from the handler of "Ask" and from nowhere else, and only there.
+    # The question is sent from the handler of "Ask" and, since the box can show a model's
+    # answer, from the button "See what an app would get" under that answer, which asks for the
+    # trial of the same question. From nowhere else.
     for name, code in sources.items():
         if name not in ("api.js", "home.js"):
             assert "tryQuestion" not in code, name
@@ -2391,6 +2412,7 @@ def test_a_trial_sends_nothing_when_it_is_answered() -> None:
     assert "const answer = await api.tryQuestion(question);" in ask
     assert re.findall(r"^.*(?<![\w.])ask\(ctx\).*$", home, re.M) == [
         "async function ask(ctx) {",
+        "          ask(ctx);",
         "          ask(ctx);",
     ]
     box = function_body(home, "function asker(ctx) {")
@@ -2404,6 +2426,218 @@ def test_a_trial_sends_nothing_when_it_is_answered() -> None:
     assert 'if (from === "home") leaveHome(ctx);' in sources["main.js"]
     for storage in ("sessionStorage", "localStorage", "indexedDB"):
         assert storage not in home
+
+
+# -- the box answers: a model on this computer ---------------------------------------
+
+
+def test_a_question_to_the_model_is_asked_only_where_the_app_says_answers_are_ready() -> None:
+    sources = {name: without_comments(source) for name, source in scripts().items()}
+    home = sources["home.js"]
+    # The three calls stand in Home's script and in the one module that sends requests.
+    for call in ("askQuestion", "askResult", "askStop"):
+        assert f"api.{call}(" in home, call
+        for name, code in sources.items():
+            if name not in ("api.js", "home.js"):
+                assert call not in code, f"{name} names {call}"
+    # A question goes to the model from one place, which "Ask" reaches only behind the app's
+    # own word that answers are ready, and never after "See what an app would get".
+    assert home.count("api.askQuestion(") == 1
+    asking = function_body(home, "async function answerFor(ctx, box, question) {")
+    assert "const asked = await api.askQuestion(question);" in asking
+    assert home.count("answerFor(") == 2  # its definition, and "Ask"
+    ask = function_body(home, "async function ask(ctx) {")
+    behind = ask[ask.index("if (!asApp) {") :]
+    ready = 'if (ctx.state.answers && ctx.state.answers.state === "ready") {'
+    assert behind.index(ready) < behind.index("await answerFor(ctx, box, question);")
+    assert ask.index("await answerFor(ctx, box, question);") < ask.index("api.tryQuestion(")
+    # With no word of the app about answers, or any other word, a press does what it always did.
+    assert home.count('=== "ready"') == 2  # where it is asked, and where the box is drawn
+    # The answer is fetched every half second until the app says it is done, and taken once.
+    assert "const got = await api.askResult(pending.id);" in asking
+    assert 'if (got.state === "done") {' in asking
+    assert "await new Promise((resolve) => setTimeout(resolve, POLL_MS));" in asking
+    assert "const POLL_MS = 500;" in home
+    # What comes back for a question that was stopped, or for a page that was left, is dropped.
+    assert asking.count("if (ctx.ui.home.ask !== box || box.pending !== pending) return;") == 1
+    assert asking.index("const got = await api.askResult(pending.id);") < asking.index(
+        "if (ctx.ui.home.ask !== box || box.pending !== pending) return;"
+    )
+    # Nothing of an answer is kept outside this page's memory.
+    for storage in ("sessionStorage", "localStorage", "indexedDB", "document.cookie"):
+        assert storage not in home, storage
+    fresh = function_body(home, "export function freshHome() {")
+    assert "pending: null, reply: null," in fresh
+    assert "open: false, asApp: false, said: null }," in fresh
+
+
+def test_stop_and_leaving_home_end_a_question_that_is_under_way() -> None:
+    home = without_comments(scripts()["home.js"])
+    # "Stop" stands beside what the model is doing, with the seconds it has been writing.
+    working = function_body(home, "function working(ctx) {")
+    assert 't("answer.status.loading")' in working
+    assert 't("answer.status.writing", { n: pending.seconds })' in working
+    assert (
+        'button(t("answer.button.stop"), '
+        '{ id: "ask-stop", small: true, onclick: () => stopAnswer(ctx) }),'
+    ) in working
+    stop = function_body(home, "async function stopAnswer(ctx) {")
+    # The page drops the question before it tells the app, so that no late answer is shown.
+    assert stop.index("box.pending = null;") < stop.index("await api.askStop(pending.id);")
+    assert 'else box.said = "answer.result.byyou";' in stop
+    # The seconds are the app's: the page counts nothing itself.
+    asking = function_body(home, "async function answerFor(ctx, box, question) {")
+    assert "pending.seconds = got.seconds;" in asking
+    assert "Date" not in asking
+    # Leaving Home stops it: the model would write for nobody.
+    leave = function_body(home, "export function leaveHome(ctx) {")
+    stopped = "if (pending && pending.id) api.askStop(pending.id).catch(() => {});"
+    assert leave.index(stopped) < leave.index("ctx.ui.home.ask = freshHome().ask;")
+    # A page that saw the vault lock meanwhile says on the locked screen what became of it.
+    main = without_comments(scripts()["main.js"])
+    seen = function_body(main, "function applyState(next, force = false) {")
+    locking = seen[seen.index("if (wasOpen && !isOpen) {") :]
+    assert locking.index("const asking = Boolean(ctx.ui.home.ask.pending);") < locking.index(
+        "forget();"
+    )
+    assert locking.index("forget();") < locking.index("ctx.ui.unlock.answer = asking;")
+    gateway = without_comments(scripts()["gateway.js"])
+    screen = function_body(gateway, "export function lockedScreen(ctx) {")
+    assert (
+        'form.answer ? el("p", { class: "note", id: "locked-answer", key: "answer" }, '
+        't("locked.status.answer")) : null,'
+    ) in screen
+    assert "form.answer = false;" in function_body(gateway, "async function unlock(ctx) {")
+
+
+def test_the_answer_card_shows_the_documents_words_first_and_claims_nothing() -> None:
+    home = without_comments(scripts()["home.js"])
+    card = function_body(home, "function answerCard(ctx) {")
+    # It is no approval card: a class of its own, no filled button, nothing that waits, and
+    # no call of the app. Its three buttons open the passages, ask for the trial, empty the box.
+    assert (
+        '{ class: "card answer", id: "answer", key: "answer", "aria-label": t("answer.chip") }'
+        in card
+    )
+    assert "approval" not in class_names(home)
+    for word in ("api.", "await", "async", "fetch", "kind:", '"primary"', "release", "check"):
+        assert word not in card.replace("checked", "").replace("reply.checked_here", ""), word
+    assert re.findall(r'id: "(answer-[\w-]+)",\s*small: true,', card) == [
+        "answer-passages-button",
+        "answer-app",
+        "answer-again",
+    ]
+    # The mark at its head is the plain chip of the trial card, never a tick or a green mark.
+    assert 'chip(t("answer.chip"), "accent")' in card
+    assert "icon(" not in card
+    css = without_comments(read(STATIC / "home.css"))
+    rules = re.findall(r"(?m)^\s*(\.answers?(?:-[\w-]+)?[^{\n]*) \{\n([^}]*)\}", css)
+    assert len(rules) > 12
+    for selector, rule in rules:
+        assert "green" not in rule, selector
+        # Nothing of an answer or of a passage is cut or scrolled out of sight.
+        assert "max-height" not in rule, selector
+        assert re.search(r"\boverflow(?:-[xy])?\s*:", rule) is None, selector
+    # The document's own sentence stands first and the model's words second.
+    source = card.index('t("answer.label.source", ')
+    model = card.index('t("answer.label.model")')
+    assert source < card.index('t("answer.say.3.source")') < model
+    quote = 'el("blockquote", { class: "answer-quote" }, el("q", null, source.sentence)),'
+    assert source < card.index(quote) < model
+    # The model's words are a text node in an element that claims no language. So is a passage.
+    text = 'el("p", { class: "answer-text", id: "answer-text", lang: "" }, reply.answer),'
+    assert model < card.index(text)
+    passage = 'el("pre", { class: "code code-wrap", tabindex: 0 }, el("code", null, passage.body)),'
+    assert passage in card
+    # That a model wrote this and can be wrong, and that nothing was sent or recorded, stand
+    # on every answer. Where the model declined there are no words of it, so the first is not
+    # said; the second is said whatever came back.
+    first = (
+        'declined ? null : el("p", { class: "answer-say", id: "answer-say-1", key: "say-1" }, '
+        't("answer.say.1")),'
+    )
+    second = (
+        'el("p", { class: "answer-say", id: "answer-say-2", key: "say-2" }, t("answer.say.2")),'
+    )
+    assert card.index(text) < card.index(first) < card.index(second)
+    assert f"\n    {second}" in card, "the second sentence hangs on a condition"
+    assert 't("answer.result.declined")' in card
+    assert card.count("answer.say.") == 3
+    # What a check found is one line per mark, each a key that is written out.
+    marks = re.search(r"const MARK = \{(.*?)\n\};", home, re.S)
+    assert marks is not None
+    assert dict(re.findall(r'(\w+): "([^"]+)"', marks.group(1))) == {
+        "number": "answer.result.number",
+        "nosource": "answer.result.nosource",
+        "quote": "answer.result.quote",
+        "cut": "answer.result.cut",
+        "both": "answer.result.both",
+        "two": "answer.result.two",
+        "several": "answer.result.several",
+        "marker": "answer.result.marker",
+    }
+    # The passages are drawn after a press, or with an answer that no sentence of them matches.
+    assert re.search(r'\n    box\.open\n      \? el\(\n          "ol",', card)
+    assert "box.open = !box.open;" in card
+    asking = function_body(home, "async function answerFor(ctx, box, question) {")
+    assert 'box.open = (got.marks || []).some((mark) => mark.mark === "nosource");' in asking
+    # The foot names the model, and says whether this computer was checked.
+    assert 't("answer.status.unchecked")' in card
+    assert 't("answer.status.checked", {' in card
+
+
+def test_what_keeps_the_model_from_answering_is_read_from_the_state_alone() -> None:
+    sources = {name: without_comments(source) for name, source in scripts().items()}
+    pages = sources["pages.js"]
+    # The plain pages call no function of the app: the card of Settings is the state's block.
+    assert re.findall(r"\bapi\.(\w+)\(", pages) == []
+    assert 'from "./api.js"' not in pages
+    state = function_body(pages, "export function answersState(ctx, id) {")
+    card = function_body(pages, "function answersCard(ctx) {")
+    for body in (state, card):
+        assert "const block = ctx.state.answers;" in body
+        assert "if (!block) return null;" in body
+        assert "ctx.data" not in body
+    words = re.search(r"const NO_ANSWERS = \{(.*?)\n\};", pages, re.S)
+    assert words is not None
+    assert dict(re.findall(r'(\w+): "([^"]+)"', words.group(1))) == {
+        "no_engine": "answers.result.none",
+        "engine_not_measured": "answers.result.engine",
+        "engine_withdrawn": "answers.result.withdrawn",
+        "no_file": "answers.status.nofile",
+        "wrong_file": "answers.status.wrongfile",
+        "unsafe_folder": "answers.result.unsafe",
+        "no_fit": "answers.status.nofit",
+        "demo": "answers.status.demo",
+    }
+    assert 'else if (ready && block.gpu === false) key = "answers.status.nogpu";' in state
+    # Home draws it above the box that asks, Settings on its card.
+    box = function_body(sources["home.js"], "function asker(ctx) {")
+    assert box.index('answersState(ctx, "answers"),') < box.index('"form",')
+    assert 'answersState(ctx, "settings-answers"),' in card
+    assert "answersCard(ctx)," in function_body(pages, "export function settingsPage(ctx) {")
+    # A command is shown as the app names it, under one label, and no script holds one: no
+    # install line, no address, no name of a program.
+    line = function_body(pages, "function terminalLine(ctx, id, command) {")
+    assert 'copyLine(ctx, id, command, t("answers.label.terminal"))' in line
+    assert "terminalLine(ctx, `${id}-copy`, block.command)" in state
+    assert 'terminalLine(ctx, "settings-answers-check-copy", block.check_command)' in card
+    for name in ("home.js", "pages.js", "gateway.js", "main.js", "api.js"):
+        for text in quoted_texts(scripts()[name]):
+            for word in ("wdva gate", "pip install", "uv tool", "uv pip", "huggingface", "github"):
+                assert word not in text.lower(), f"{name} holds {text!r}"
+    # No number of the model's test stands in a script: the counts are the state's.
+    counts = function_body(pages, "function testCounts(state) {")
+    assert "reader.counts.right" in counts
+    assert "span(reader.counts.wrong)" in counts
+    assert "span(reader.counts.invented)" in counts
+    how = function_body(pages, "function howAnswers(ctx, part) {")
+    assert "const counts = testCounts(ctx.state);" in how
+    assert 'const OF_THE_TEST = ["how.answers.2", "how.answers.3"];' in pages
+    # Nothing on these pages says that an adapter is in use: none is loaded.
+    for name, code in sources.items():
+        if name not in ("text-en.js", "text-pl.js"):
+            assert re.search(r"adapter", code, re.I) is None, name
 
 
 def test_the_trial_card_shows_the_whole_passage() -> None:

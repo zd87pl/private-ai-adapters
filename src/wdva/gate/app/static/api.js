@@ -174,6 +174,11 @@ export const api = {
   dismiss: (app, ref) => call("POST", "/api/approvals/dismiss", { body: { app, ref } }),
   // The owner's own question: the one passage an app would get for it. Nothing is recorded.
   tryQuestion: (question) => call("POST", "/api/try", { body: { question } }),
+  // The owner's own question to the model on this computer: it is asked, its answer is fetched
+  // once when it is written, or it is stopped. Nothing is recorded.
+  askQuestion: (question) => call("POST", "/api/ask", { body: { question } }),
+  askResult: (id) => call("POST", "/api/ask/result", { body: { id } }),
+  askStop: (id) => call("POST", "/api/ask/stop", { body: { id } }),
 
   documents: () => call("GET", "/api/documents"),
   addDocument: (collection, name, file) =>

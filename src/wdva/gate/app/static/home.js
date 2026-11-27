@@ -3,9 +3,11 @@
 //
 // Home: one quiet column. Top to bottom it shows what the owner has to know (the
 // notices), what waits for the owner (the approval cards, which views.js draws), a
-// box that asks the owner's own documents and shows the one passage an app would
-// get, four tiles that connect an app, and the last few things that were given to
-// apps. A part that has nothing to show is not drawn. For a vault whose first steps
+// box that asks the owner's own documents, four tiles that connect an app, and the
+// last few things that were given to apps. The box shows the one passage an app
+// would get; where the app says that answers are ready, it shows instead what a
+// small model on this computer wrote from the passages it was given, under the
+// sentence of the document that the answer was matched to. A part that has nothing to show is not drawn. For a vault whose first steps
 // are open, the box and the tiles are the second and third of three numbered cards
 // under "Start here", with the adding of a document as the first; nothing is drawn
 // twice. In a demo one card says where the demo is.
@@ -15,15 +17,17 @@
 //
 // What this page changes: it adds a document, and beside the vault it says that the
 // first steps are done. A trial question changes nothing and is recorded nowhere;
-// the two buttons under its answer send nothing at all. What a tile does is in
+// the two buttons under its answer send nothing at all. A question to the model
+// changes nothing and is recorded nowhere either: it is asked, its answer is fetched
+// once, and it is stopped when the owner says so or leaves Home. What a tile does is in
 // connect.js. In a demo one request has the played app ask once more.
 
 import { api } from "./api.js";
 import { openConnect, openCustom } from "./connect.js";
 import { el, icon } from "./dom.js";
-import { agoShort, megabytes, num, parseTime } from "./format.js";
+import { agoShort, day, list, megabytes, num, parseTime } from "./format.js";
 import { SAMPLE, fileLine, forgetRefused, lastSealed, loadingBlock, sampleOf, sessionFiles, uploadFiles, whoLine } from "./manage.js";
-import { activityRow, addToWhichGroup } from "./pages.js";
+import { activityRow, addToWhichGroup, answersState } from "./pages.js";
 import { button, chip, copyLine, errorText, pathText, toast, toastError } from "./parts.js";
 import { language, t } from "./texts.js";
 import { approvalCards, putAway } from "./views.js";
@@ -39,6 +43,9 @@ const DAY_MS = 86400000;
  * times a second.
  */
 const AGAIN_MS = 2000;
+/** How often the page asks whether the model has finished its answer. */
+const POLL_MS = 500;
+const MINUTE_MS = DAY_MS / 24 / 60;
 
 /** The group that documents go to in a vault that has none yet. */
 const FIRST_GROUP = "documents";
@@ -51,7 +58,11 @@ export function freshHome() {
   return {
     // The box that asks: what the owner typed, the request that is under way, the answer,
     // what went wrong, which button under the answer was pressed, and whether a passage was seen.
-    ask: { question: "", typed: false, busy: false, answer: null, failed: null, pressed: null, saw: false },
+    // For the model: the question that is being answered (`pending`), the card that came back
+    // (`reply`) and the question it answers (`about`), whether its passages are shown (`open`),
+    // whether the next question is a trial whatever is installed (`asApp`), and the key of a
+    // result that is no card (`said`).
+    ask: { question: "", typed: false, busy: false, answer: null, failed: null, pressed: null, saw: false, pending: null, reply: null, about: "", open: false, asApp: false, said: null },
     // "Start here": the sample that is being sent, the sample this page added, and whether
     // the app was told that the first steps are done.
     first: { sampleBusy: false, sample: null, said: false },
@@ -62,9 +73,14 @@ export function freshHome() {
   };
 }
 
-/** Leaving Home drops the answer of the box and what was typed into it. */
+/**
+ * Leaving Home drops the answer of the box and what was typed into it. A question the
+ * model is still answering is stopped: its answer would be written for nobody.
+ */
 export function leaveHome(ctx) {
   const saw = ctx.ui.home.ask.saw;
+  const pending = ctx.ui.home.ask.pending;
+  if (pending && pending.id) api.askStop(pending.id).catch(() => {});
   ctx.ui.home.ask = freshHome().ask;
   ctx.ui.home.ask.saw = saw;
 }
@@ -266,6 +282,8 @@ function waitingPart(ctx, problem) {
     ctx.ui.sheets > 0 ? "sheet" : "",
     // The answer of the box that asks stands under the cards: it comes and goes with a press.
     box.answer ? "trial" : "",
+    // So does the answer of the model, and the line with "Stop" while it is written.
+    box.reply || box.pending ? "answer" : "",
   ].join("\n");
   const drawn = approvalCards(ctx, { limit: all ? null : CARDS_AT_FIRST, around });
   const said = el("p", { class: "sr-only", role: "status", "aria-live": "polite", key: "said" }, waitingSaid(ctx, data ? data.waiting.length : null));
@@ -322,20 +340,136 @@ function shownQuestion(ctx) {
   return onlySample(ctx) === language() ? t("ask.sample.question") : "";
 }
 
+/** What the box says when the model wrote no answer, by the word the app has for why. */
+const NOT_WRITTEN = {
+  stopped: "answer.result.stopped",
+  slow: "answer.result.slow",
+  memory: "answer.error.memory",
+};
+
+/** What the box says when the search found no passage to give to the model: what a trial says then. */
+const NOT_FOUND = { no_words: "ask.result.nowords", no_match: "ask.result.none", no_documents: "ask.result.none" };
+
 /**
- * "Ask": the owner's own question goes to the app, which answers with the one passage
- * an app would get for it. Nothing is sent anywhere else and nothing is recorded. The
- * app may ask for the passphrase first; that is the work of the one module that sends
- * requests, and typing it there opens this box and nothing else.
+ * The owner's question goes to the model on this computer. The app answers at once
+ * with a name for the question; the page then asks every half second whether the
+ * answer is written, shows meanwhile what the app says of it, and takes the answer
+ * once. Nothing is sent anywhere else and nothing is recorded. Whoever empties
+ * `box.pending` (a press on "Stop") or replaces the box (leaving Home, a lock) ends
+ * the asking: what comes back after that is dropped.
+ */
+async function answerFor(ctx, box, question) {
+  box.answer = null;
+  box.pressed = null;
+  box.reply = null;
+  box.open = false;
+  ctx.render();
+  let pending = null;
+  try {
+    const asked = await api.askQuestion(question);
+    if (ctx.ui.home.ask !== box) {
+      // Home was left while the app was asked: nobody waits for this answer.
+      api.askStop(asked.id).catch(() => {});
+      return;
+    }
+    pending = { id: asked.id, state: null, seconds: 0 };
+    box.pending = pending;
+    while (box.pending === pending) {
+      const got = await api.askResult(pending.id);
+      if (ctx.ui.home.ask !== box || box.pending !== pending) return;
+      if (got.state === "done") {
+        const own = Object.prototype.hasOwnProperty;
+        if (got.kind === "answer" || got.kind === "declined") {
+          box.reply = got;
+          box.about = question;
+          box.saw = true;
+          // An answer that no sentence of the passages matches is read against the passages themselves.
+          box.open = (got.marks || []).some((mark) => mark.mark === "nosource");
+        } else if (got.kind === "none") {
+          box.said = own.call(NOT_FOUND, got.reason) ? NOT_FOUND[got.reason] : NOT_FOUND.no_match;
+        } else if (got.why !== "wrong_file") {
+          // A model file that turned out not to be the measured one is a state, said above the box.
+          box.said = own.call(NOT_WRITTEN, got.why) ? NOT_WRITTEN[got.why] : NOT_WRITTEN.stopped;
+        }
+        break;
+      }
+      pending.state = got.state;
+      pending.seconds = got.seconds;
+      ctx.render();
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    }
+    if (ctx.ui.home.ask !== box || (pending && box.pending !== pending)) return;
+  } catch (error) {
+    if (ctx.ui.home.ask !== box || (pending && box.pending !== pending)) return;
+    // The model writes one answer at a time: another page of this vault is being answered.
+    if (error.code === "busy") box.said = "answer.status.busy";
+    // The answer was dropped before this page fetched it.
+    else if (error.code === "not_found") box.said = "answer.result.stopped";
+    // The vault locked while the model wrote. The page learns that from the state, and the locked
+    // screen then says what became of the answer: the question stays as it is until then.
+    else if (error.code === "locked") {
+      await ctx.refresh();
+      if (ctx.ui.home.ask !== box) return;
+    }
+    // The owner closed the sheet, or answers are no longer ready: the page says that itself.
+    else if (!["cancelled", "answers_not_ready"].includes(error.code)) box.failed = error;
+  }
+  box.pending = null;
+  box.busy = false;
+  await ctx.refresh();
+  ctx.render();
+}
+
+/** "Stop": the app is told to drop the question, and the model's program is ended. Nothing of it is kept. */
+async function stopAnswer(ctx) {
+  const box = ctx.ui.home.ask;
+  const pending = box.pending;
+  if (!pending) return;
+  // From here on, whatever the app still answers for this question is dropped by the page.
+  box.pending = null;
+  ctx.render();
+  let failed = null;
+  try {
+    await api.askStop(pending.id);
+  } catch (error) {
+    failed = error;
+  }
+  if (ctx.ui.home.ask !== box) return;
+  box.busy = false;
+  if (failed) box.failed = failed;
+  else box.said = "answer.result.byyou";
+  ctx.ui.focusId = "ask-input";
+  await ctx.refresh();
+  ctx.render();
+}
+
+/**
+ * "Ask": the owner's own question goes to the app. Where the app says that answers
+ * are ready, the model on this computer answers it from the passages the search
+ * finds. Otherwise, and after "See what an app would get", the app answers with the
+ * one passage an app would get for it. Nothing is sent anywhere else and nothing is
+ * recorded. The app may ask for the passphrase first; that is the work of the one
+ * module that sends requests, and typing it there opens this box and nothing else.
  */
 async function ask(ctx) {
   const box = ctx.ui.home.ask;
+  // "See what an app would get" asks for the trial once, whatever is installed.
+  const asApp = box.asApp;
+  box.asApp = false;
   const question = shownQuestion(ctx).trim();
   if (box.busy || !question || documentsHeld(ctx) === 0) return;
   box.question = question;
   box.typed = true;
   box.busy = true;
   box.failed = null;
+  box.said = null;
+  if (!asApp) {
+    if (ctx.state.answers && ctx.state.answers.state === "ready") {
+      await answerFor(ctx, box, question);
+      return;
+    }
+    box.reply = null;
+  }
   ctx.render();
   try {
     const answer = await api.tryQuestion(question);
@@ -444,10 +578,184 @@ function trialCard(ctx) {
   );
 }
 
+/** What a simple check found in an answer: the line of each mark, by the word the app has for it. */
+const MARK = {
+  number: "answer.result.number",
+  nosource: "answer.result.nosource",
+  quote: "answer.result.quote",
+  cut: "answer.result.cut",
+  both: "answer.result.both",
+  two: "answer.result.two",
+  several: "answer.result.several",
+  marker: "answer.result.marker",
+};
+
+/** How many characters a text has, counted as the app counts them. */
+function characters(text) {
+  return Array.from(String(text)).length;
+}
+
+/**
+ * The answer of the model. Top to bottom: the sentence of a document that the app
+ * matched to the answer, with where it stands; the model's own words under it,
+ * second, because the document is what the owner can check; what a simple check
+ * found; that a model wrote this and can be wrong; that nothing was sent or
+ * recorded; three buttons, none of them filled; and which model it was. Where the
+ * model found no answer, that is said in place of its words, without the sentence
+ * that a model wrote this. The model's words and the passages are text, never markup,
+ * and they are kept in this page's memory and nowhere else. It is no approval card.
+ */
+function answerCard(ctx) {
+  const box = ctx.ui.home.ask;
+  const reply = box.reply;
+  if (!reply) return null;
+  const own = Object.prototype.hasOwnProperty;
+  const block = ctx.state.answers || {};
+  const passages = reply.passages || [];
+  const declined = reply.kind === "declined";
+  const source = declined ? null : reply.source;
+  const titles = Array.from(new Set(passages.map((passage) => passage.title)));
+  const marks = declined ? [] : (reply.marks || []).filter((mark) => own.call(MARK, mark.mark));
+  const replaced = passages.reduce((sum, passage) => sum + (passage.replaced > 0 ? passage.replaced : 0), 0);
+  // Checked on this computer: said with the figures of the check, which the state holds.
+  const checked = reply.checked_here && block.checked ? block.checked : null;
+  const reader = reply.reader || block.reader;
+  return el(
+    "article",
+    { class: "card answer", id: "answer", key: "answer", "aria-label": t("answer.chip") },
+    el("div", { class: "answer-head" }, chip(t("answer.chip"), "accent")),
+    source
+      ? el(
+          "div",
+          { class: "answer-part", id: "answer-source", key: "source" },
+          el("p", { class: "answer-label" }, t("answer.label.source", { title: source.title, n: source.passage, m: source.passages })),
+          el("blockquote", { class: "answer-quote" }, el("q", null, source.sentence)),
+          el("p", { class: "answer-note", id: "answer-say-3" }, t("answer.say.3.source")),
+        )
+      : null,
+    declined
+      ? el("p", { class: "answer-say", id: "answer-declined", key: "declined" }, t("answer.result.declined"))
+      : el(
+          "div",
+          { class: "answer-part", key: "model" },
+          el("p", { class: "answer-label" }, t("answer.label.model")),
+          // In whatever language the model wrote: the page does not claim to know it.
+          el("p", { class: "answer-text", id: "answer-text", lang: "" }, reply.answer),
+        ),
+    marks.length || replaced > 0
+      ? el(
+          "ul",
+          { class: "answer-marks", id: "answer-marks", key: "marks" },
+          marks.map((mark, index) => el("li", { key: `mark-${index}` }, t(MARK[mark.mark], { value: mark.value, n: titles.length, titles: list(titles) }))),
+          replaced > 0 ? el("li", { key: "replaced" }, t("ask.status.replaced", { n: replaced })) : null,
+        )
+      : null,
+    declined ? null : el("p", { class: "answer-say", id: "answer-say-1", key: "say-1" }, t("answer.say.1")),
+    el("p", { class: "answer-say", id: "answer-say-2", key: "say-2" }, t("answer.say.2")),
+    box.open
+      ? el(
+          "ol",
+          { class: "answer-passages", id: "answer-passages", key: "passages" },
+          passages.map((passage, index) =>
+            el(
+              "li",
+              { class: "answer-passage", key: `passage-${index}` },
+              el("p", { class: "answer-meta" }, t(passage.passages === 1 ? "ask.status.meta.whole" : "ask.status.meta", { n: characters(passage.body), passage: passage.passage, passages: passage.passages, title: passage.title })),
+              el("pre", { class: "code code-wrap", tabindex: 0 }, el("code", null, passage.body)),
+            ),
+          ),
+        )
+      : null,
+    el(
+      "div",
+      { class: "answer-actions", key: "actions" },
+      passages.length
+        ? button(box.open ? t("common.button.hide") : t("answer.button.passages", { n: passages.length }), {
+            id: "answer-passages-button",
+            small: true,
+            expanded: box.open ? "true" : "false",
+            onclick: () => {
+              box.open = !box.open;
+              ctx.render();
+            },
+          })
+        : null,
+      button(t("answer.button.app"), {
+        id: "answer-app",
+        small: true,
+        disabled: box.busy,
+        onclick: () => {
+          // The trial for the question this card answers, whatever the box holds by now.
+          box.question = box.about;
+          box.typed = true;
+          box.asApp = true;
+          ask(ctx);
+        },
+      }),
+      button(t("answer.button.again"), {
+        id: "answer-again",
+        small: true,
+        onclick: () => {
+          box.question = "";
+          box.typed = true;
+          box.reply = null;
+          box.open = false;
+          box.answer = null;
+          box.pressed = null;
+          ctx.ui.focusId = "ask-input";
+          ctx.render();
+        },
+      }),
+    ),
+    el(
+      "p",
+      { class: "answer-foot", id: "answer-foot", key: "foot" },
+      reader && reader.name ? el("span", { class: "answer-reader" }, reader.name) : null,
+      el(
+        "span",
+        null,
+        checked ? t("answer.status.checked", { date: day(checked.date, ctx.now), same: checked.same, n: checked.n, seconds: checked.seconds }) : t("answer.status.unchecked"),
+      ),
+    ),
+  );
+}
+
+/**
+ * How long questions are still answered before the app asks for the passphrase
+ * again: the minutes that are left, rounded up, or that the time is over. The next
+ * question after that is answered once the passphrase was typed into the sheet of
+ * the module that sends requests; this script neither asks for it nor sees it.
+ */
+function timeLeft(ctx) {
+  const until = parseTime(ctx.state.answers.trial_until || (ctx.state.trial ? ctx.state.trial.until : null));
+  if (!until) return null;
+  const left = until.getTime() - ctx.now.getTime();
+  return el("p", { class: "asker-note", id: "ask-left", key: "left" }, left > 0 ? t("answer.status.left", { n: Math.ceil(left / MINUTE_MS) }) : t("answer.label.expired"));
+}
+
+/** While the model works: what the app says it is doing, with the seconds it has been writing, and "Stop". */
+function working(ctx) {
+  const pending = ctx.ui.home.ask.pending;
+  if (!pending) return null;
+  let line = null;
+  if (pending.state === "loading") line = t("answer.status.loading");
+  else if (pending.state === "writing") line = t("answer.status.writing", { n: pending.seconds });
+  return el(
+    "div",
+    { class: "asker-working", key: "working" },
+    // The seconds change twice a second: they are not read out one by one.
+    el("p", { id: "ask-working", role: pending.state === "loading" ? "status" : null }, line),
+    button(t("answer.button.stop"), { id: "ask-stop", small: true, onclick: () => stopAnswer(ctx) }),
+  );
+}
+
 /**
  * The box itself: one input and "Ask" in one rounded frame, under them what went
- * wrong or the answer, and in small grey type how many trial questions were asked
- * since the vault was unlocked. Where more were asked since the app was started, a
+ * wrong or the answer, and in small grey type how many questions were asked
+ * since the vault was unlocked. Above the frame stands what keeps the model from
+ * answering, where something does; the box then shows the passage an app would get.
+ * Where answers are ready, a line under the frame says for how many minutes
+ * questions are still answered. Where more were asked since the app was started, a
  * second line says how many: locking needs no passphrase and begins the first number
  * anew, so the first alone would not show that somebody asked before the last lock.
  * While the vault holds no document the input and "Ask" are off and one line says why.
@@ -460,9 +768,11 @@ function asker(ctx) {
   const question = shownQuestion(ctx);
   const asked = ctx.state.trial ? ctx.state.trial.questions : 0;
   const sinceStart = ctx.state.trial ? ctx.state.trial.since_start : 0;
+  const ready = Boolean(ctx.state.answers) && ctx.state.answers.state === "ready";
   let failed = null;
   if (box.failed) failed = box.failed.code === "too_many" ? t("ask.error.slow") : errorText(box.failed);
   return [
+    answersState(ctx, "answers"),
     el(
       "form",
       {
@@ -479,7 +789,8 @@ function asker(ctx) {
         id: "ask-input",
         class: "asker-input",
         value: question,
-        placeholder: t("ask.placeholder"),
+        // The words in the empty box say what a press brings: with a model, an answer to the question.
+        placeholder: ready ? t("ask.label.input") : t("ask.placeholder"),
         "aria-label": t("ask.label.input"),
         "aria-describedby": none ? "ask-nodocs" : null,
         maxlength: 500,
@@ -499,7 +810,11 @@ function asker(ctx) {
       }),
     ),
     none ? el("p", { class: "asker-note", id: "ask-nodocs", key: "nodocs" }, t("ask.say.1.nodocs")) : null,
+    ready && !none && !box.pending ? timeLeft(ctx) : null,
+    working(ctx),
     failed ? el("p", { class: "field-error", id: "ask-error", key: "error", role: "alert" }, failed) : null,
+    box.said ? el("p", { class: "answer-said", id: "answer-said", key: "said", role: "status" }, t(box.said)) : null,
+    none ? null : answerCard(ctx),
     none ? null : trialCard(ctx),
     asked > 0 ? el("p", { class: "asker-count", id: "ask-count", key: "count" }, t("ask.status.count", { n: asked })) : null,
     sinceStart > asked ? el("p", { class: "asker-count", id: "ask-count-start", key: "count-start" }, t("ask.status.count.start", { n: sinceStart })) : null,

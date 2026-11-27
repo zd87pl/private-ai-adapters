@@ -166,6 +166,8 @@ def test_a_text_is_plain_text_with_the_quotation_marks_of_its_language() -> None
 # a key: `t("pair.title")`, a key in a list or a map, a key chosen by a condition.
 FIRST_WORDS = [
     "activity",
+    "answer",
+    "answers",
     "ask",
     "bar",
     "card",
@@ -315,6 +317,14 @@ UNITS: dict[str, tuple[str, ...]] = {
     "the approval card": ("card",),
     "the unfolded details of a card": ("card.details",),
     "the trial card": ("ask",),
+    # What stands in the way of an answer, above the box that asks: one line of state and
+    # the name of a command. It is no screen of its own and explains nothing in a sentence
+    # of its own: it may hold none.
+    "Answers, the part on Home": ("answers",),
+    # The card with a model's answer. It carries a model's words, so three sentences stand
+    # on it: that a model wrote this and can be wrong, that nothing was sent or recorded,
+    # and, beside the source, who chose that sentence (THIRD_SENTENCE).
+    "the answer card": ("answer",),
     "Documents, the page": ("docs",),
     'the sheet "Remove ...?"': ("remove",),
     "Activity, the page": ("activity",),
@@ -338,8 +348,10 @@ UNITS: dict[str, tuple[str, ...]] = {
     "not answering, the bar": ("bar",),
 }
 
-# The one third sentence of the simple interface, named and not hidden (section 1.2).
-THIRD_SENTENCE = "card.say.3.nofit"
+# The third sentences of the simple interface, named and not hidden (section 1.2): the one
+# of the approval card, and the one of the answer card, which says beside the source sentence
+# that the app chose it and the model did not quote it.
+THIRD_SENTENCE = ("card.say.3.nofit", "answer.say.3.source")
 
 # Status texts that say where a pasted text goes: the named exception to "what is, never
 # what to do".
@@ -370,8 +382,17 @@ SENT_ON = {"ask.sample.question", "connect.ask.start"}
 # (4), and 20 where a sentence was made true or plain at the cost of words.
 # Then 2 more, on purpose: the answer to a name the fourth tile refuses says the whole rule,
 # a letter first (14 words for 10), and a search that quoted nothing says that in its row and
-# in its panel (2 words for 3, and 7 for 8).
-WORDS_AT_MOST = 2876
+# in its panel (2 words for 3, and 7 for 8): 2,876.
+# Then 518 more for the answers of a model on this computer, raised on purpose by what that
+# adds and by nothing else: 520 words in 51 texts, less 2. The answer card with its marks,
+# the lines while the model works and what a question that brought no card says (270 words
+# in the 30 keys under `answer.`); what keeps the model from answering, above the box (126
+# in the 10 under `answers.`); the card "Answers" of Settings (112 in 10); and the locked
+# screen's line for an answer that was being written (12). Two words fewer where Home's two
+# counts lost the word "trial": with one window for the box and the trial they count every
+# question. The long explanations of all this stand under "How it works", which has no
+# budget.
+WORDS_AT_MOST = 3394
 
 
 def unit_of(stem: str) -> list[str]:
@@ -399,12 +420,14 @@ def test_the_text_budget() -> None:
         # The second sentence of the demo's card is one for every moment of it.
         units = unit_of(stem) if stem != "guide" else ["the demo's card, its second sentence"]
         assert units, f"{key} is a sentence of no unit this test knows"
-        if key != THIRD_SENTENCE:
+        if key not in THIRD_SENTENCE:
             assert int(number) in (1, 2), f"{key} is a third sentence"
         for unit in units:
             said.setdefault(unit, set()).add((stem, int(number)))
     for unit, held in said.items():
-        allowed = 3 if unit == "the approval card" else 2
+        allowed = 3 if unit in ("the approval card", "the answer card") else 2
+        if unit == "Answers, the part on Home":
+            allowed = 0
         if unit.startswith("the demo's card, guide."):
             allowed = 1  # with the card's second sentence: two
         if unit == "the demo's card, guide.watch":
@@ -539,6 +562,15 @@ REQUIRED_TEXTS = {
         "Where each app keeps its settings is taken from its maker\u2019s own pages; "
         "none of this was tried with the apps themselves."
     ),
+    # The three sentences of the answer card: that a model wrote this and can be wrong, that
+    # nothing was sent or recorded, and who chose the sentence under "Source".
+    "answer.say.1": (
+        "A small model on this computer wrote this from the passages below, and it can be wrong."
+    ),
+    "answer.say.2": "Nothing was sent and nothing was recorded.",
+    "answer.say.3.source": (
+        "The app picked this sentence from the passages, and the model did not quote it."
+    ),
 }
 
 # What a press on "Release once" under a trial says, word for word. It must not say that the
@@ -550,9 +582,11 @@ AFTER_A_TRIAL_YES = (
     "Nothing was released: this was a trial. "
     "A real request would now let the app read this text once."
 )
+# The two counts of Home. They said "trial questions" until a question to the model on this
+# computer was counted in the same window as a trial: now they count both, and say "questions".
 TRIAL_COUNTS = {
-    "ask.status.count": "{n} trial questions since the vault was unlocked.",
-    "ask.status.count.start": "{n} trial questions since {product} was started.",
+    "ask.status.count": "{n} questions since the vault was unlocked.",
+    "ask.status.count.start": "{n} questions since {product} was started.",
 }
 
 # Three sentences of the connect sheets that say what the app's answer says and no more: the
@@ -677,7 +711,8 @@ def test_what_a_trial_says_after_a_yes_and_of_its_counts() -> None:
         assert english["one"] == text.replace("questions", "question"), key
         for form in (*english.values(), *polish.values()):
             assert form.startswith("{n} "), key
-        assert all("pyta" in form and "próbn" in form for form in polish.values()), key
+        assert all("pyta" in form and "próbn" not in form for form in polish.values()), key
+        assert all("trial" not in form for form in english.values()), key
     assert all("{product}" in form for form in texts(read["pl"]["ask.status.count.start"]))
     assert all("{product}" not in form for form in texts(read["pl"]["ask.status.count"]))
 
@@ -938,6 +973,100 @@ def test_no_text_says_whose_cloud_grok_bot_works_in() -> None:
                 assert whose not in said, f"{TABLES[language]} {key}: {whose}"
 
 
+# -- answers of a model on this computer --------------------------------------------
+
+# Keys with plural forms that the answers brought: a vault with one short document has one
+# passage, and the last minute before the passphrase is asked for again is one minute.
+ANSWER_PLURALS = {"answer.status.left": "minutes", "answer.button.passages": "passages"}
+
+# The keys of everything the page says about answers of a model.
+ABOUT_ANSWERS = ("answer.", "answers.", "settings.answers.", "how.answers.")
+
+# What may not be said of the model or of its test, in either language: that an adapter is in
+# use (none is loaded), and that people marked the test answers (AI models did).
+NOT_SAID_OF_ANSWERS = (
+    r"\badapter",
+    r"\bfine-?tun",
+    r"\btaught\b",
+    r"\btrained on your\b",
+    r"\bpeople marked\b|\ba person marked\b|\bmarked by (?:a person|people|hand)\b",
+    r"\bnauczon",
+    r"\bdostrojon",
+    r"\bludzie ocenili\b|\bocenion[ey] przez ludzi\b|\bocenił człowiek\b",
+)
+
+
+def test_the_plural_forms_of_the_answers_have_a_form_for_one() -> None:
+    read = tables()
+    for key, many in ANSWER_PLURALS.items():
+        english, polish = read["en"][key], read["pl"][key]
+        assert isinstance(english, dict), key
+        assert isinstance(polish, dict), key
+        assert many in english["other"], key
+        assert many not in english["one"], f"{key} says {many!r} of one"
+        assert len(set(polish.values())) >= 2, f"{key} has one Polish form for every number"
+
+
+def test_what_the_page_says_of_the_model_and_of_its_test() -> None:
+    read = tables()
+    english, polish = read["en"], read["pl"]
+    for language, table in read.items():
+        for key, value in table.items():
+            for text in texts(value):
+                for pattern in NOT_SAID_OF_ANSWERS:
+                    found = re.search(pattern, text, re.I)
+                    assert found is None, f"{TABLES[language]} {key}: {text!r}"
+    assert re.search(NOT_SAID_OF_ANSWERS[0], "Written with your adapter.", re.I)
+    assert re.search(NOT_SAID_OF_ANSWERS[4], "Two people marked the answers.", re.I)
+    # The counts are said with the three numbers of the model that answers, never with fewer:
+    # how many it answered correctly, how many wrongly, and how many answers it invented.
+    for key in ("settings.answers.status.counts", "how.answers.2"):
+        for table in (english, polish):
+            said = table[key]
+            assert isinstance(said, str), key
+            assert set(re.findall(r"\{([a-z]+)\}", said)) == {"right", "wrong", "invented"}, key
+    counts = str(english["settings.answers.status.counts"])
+    assert counts.startswith("On our 90 test questions about invented documents: ")
+    # Who marked the test answers is said once, under "How it works", and as it was.
+    assert english["how.answers.3"] == (
+        "The answers in that test were read and marked by AI models working for this project, "
+        "not by people."
+    )
+    assert "modele AI" in str(polish["how.answers.3"])
+    # Whether this computer was checked: one wording on Settings, and the card's own.
+    assert english["answer.status.unchecked"] == "Not yet checked on this computer."
+    assert english["settings.answers.status.checked"] == (
+        "Checked on this computer on {date}: passed."
+    )
+    assert str(english["answer.status.checked"]).startswith("Checked here on {date}: ")
+    # One text for a Mac and for any other computer.
+    assert english["answers.status.nogpu"] == (
+        "The model runs without this computer\u2019s graphics processor."
+    )
+    # A file in a folder another account can change has words of its own, and they explain,
+    # so their key is of the kind that may; a file that is not the measured one keeps its own.
+    assert english["answers.result.unsafe"] == (
+        "The folder of the model file can be changed by another account, so the file is not used."
+    )
+    assert polish["answers.result.unsafe"] == (
+        "Folder pliku modelu może zmienić inne konto, więc plik nie jest używany."
+    )
+    assert english["answers.status.wrongfile"] == (
+        "The model file is not the one that was measured and is not used."
+    )
+    # No text of the tables names a command, an address or an installer for answers: the one
+    # command the page shows is a value of the app's state, under a label that says where it
+    # is run.
+    for language, table in read.items():
+        for key, value in table.items():
+            if not key.startswith(ABOUT_ANSWERS):
+                continue
+            for text in texts(value):
+                assert "this Mac" not in text, f"{TABLES[language]} {key}"
+                for word in ("wdva", "pip ", "uv ", "http", "github", "huggingface"):
+                    assert word not in text.lower(), f"{TABLES[language]} {key} names {word!r}"
+
+
 # Claims the product cannot back, in Polish.
 FORBIDDEN_CLAIMS_POLISH = [
     r"gwarant",
@@ -947,6 +1076,9 @@ FORBIDDEN_CLAIMS_POLISH = [
     r"anonimow",
     r"zgodn\w* z RODO",
     r"nigdy nie opuszcza",
+    r"zna Twoje dokumenty",
+    r"sprawdzona odpowiedź",
+    r"nigdy fragmenty",
 ]
 
 

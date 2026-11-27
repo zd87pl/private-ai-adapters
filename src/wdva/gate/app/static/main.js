@@ -107,7 +107,8 @@ function freshUi() {
     // `refused`: the code the app refused last, which is not sent again as it stands. `failed`: another error, as it came.
     pair: { code: "", busy: false, wrong: false, refused: "", failed: null, disabled: false, expired: false },
     // `waited`: how many passages were waiting when this page saw the vault lock.
-    unlock: { passphrase: "", busy: false, failed: null, shake: 0, waited: 0 },
+    // `answer`: whether the model was writing an answer for this page then.
+    unlock: { passphrase: "", busy: false, failed: null, shake: 0, waited: 0, answer: false },
     create: { passphrase: "", again: "", busy: false, failed: null, shown: false },
     uploads: {},
     notes: Object.create(null), // by group name, and a group may be named "constructor"
@@ -680,9 +681,12 @@ function applyState(next, force = false) {
   if (wasOpen && !isOpen) {
     // This page saw the vault lock. What waited then was not released; the locked screen says how many.
     const waited = previous.today ? previous.today.approvals_waiting : 0;
+    // A question the model was answering for this page is gone with the lock; the locked screen says so.
+    const asking = Boolean(ctx.ui.home.ask.pending);
     closeAllSheets();
     forget();
     ctx.ui.unlock.waited = waited;
+    ctx.ui.unlock.answer = asking;
     toast(t("nav.result.locked"), "plain");
   }
   // The language the app keeps beside the vault is the one shown, unless the owner pressed one on this page.

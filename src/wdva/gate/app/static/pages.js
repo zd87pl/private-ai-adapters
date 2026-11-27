@@ -7,10 +7,11 @@
 // name, a path, a command, and the app's own sentence where the page has no text.
 //
 // What these pages change: documents are added and removed, and beside the vault the
-// page the app opens on. Nothing else. An app is named by the name it has in the vault.
+// page the app opens on. Nothing else. What Settings and Home say about answers of a
+// model on this computer is read from the state the app sends, and from nothing else. An app is named by the name it has in the vault.
 
 import { el, icon } from "./dom.js";
-import { agoShort, day, list, whenFull } from "./format.js";
+import { agoShort, bytes, day, list, num, whenFull } from "./format.js";
 import { cannotList, dropZone, isSample, loadingBlock, removeDocument, uploadFiles, versionLine } from "./manage.js";
 import { UNANSWERED, button, chip, copyLine, iconButton, languageSwitch, openSheet, pathText, segmented, sheetFoot, sheetHead } from "./parts.js";
 import { basicGrantSentence, generalSentence } from "./sheets.js";
@@ -364,8 +365,114 @@ const ALL_SETTINGS = [
   ["vault", "settings.label.vault"],
 ];
 
+// -- answers of a model on this computer ----------------------------------------------
+
+/** The line of each state in which the model answers nothing, by the word the app has for it. */
+const NO_ANSWERS = {
+  no_engine: "answers.result.none",
+  engine_not_measured: "answers.result.engine",
+  engine_withdrawn: "answers.result.withdrawn",
+  no_file: "answers.status.nofile",
+  wrong_file: "answers.status.wrongfile",
+  unsafe_folder: "answers.result.unsafe",
+  no_fit: "answers.status.nofit",
+  demo: "answers.status.demo",
+};
+
+/** A computer's memory as a computer names it, in units of 1024: "15.7 GB". */
+function memory(value) {
+  return typeof value === "number" ? bytes((value / 2 ** 30) * 10 ** 9) : "–";
+}
+
+/** The fixed name of a command the app names, under "Run in Terminal", with "Copy". The page shows no other command for answers. */
+function terminalLine(ctx, id, command) {
+  return el("div", { class: "answers-run", key: id }, el("p", { class: "answers-run-label" }, t("answers.label.terminal")), copyLine(ctx, id, command, t("answers.label.terminal")));
+}
+
 /**
- * Settings: the language, the six pages with every setting, the command that opens
+ * What keeps the model from answering, as one line, and the command the app names for
+ * it where it names one; or, while answers are ready, that the model runs without the
+ * graphics processor. Null where there is nothing to say. Home draws it above the box
+ * that asks and Settings on its card; `id` tells the two apart.
+ */
+export function answersState(ctx, id) {
+  const block = ctx.state.answers;
+  if (!block) return null;
+  const own = Object.prototype.hasOwnProperty;
+  const ready = block.state === "ready";
+  let key = null;
+  if (own.call(NO_ANSWERS, block.state)) key = NO_ANSWERS[block.state];
+  else if (ready && block.gpu === false) key = "answers.status.nogpu";
+  if (!key) return null;
+  const reader = block.reader || {};
+  return el(
+    "div",
+    { class: "answers-state", id, key: id },
+    el("p", { id: `${id}-line` }, t(key, { size: bytes(reader.size), memory: memory(block.memory_bytes) })),
+    !ready && block.command ? terminalLine(ctx, `${id}-copy`, block.command) : null,
+  );
+}
+
+/** A count that two markings of the test answers gave: one number, or the smaller and the larger. */
+function span(value) {
+  const [low, high] = Array.isArray(value) ? value : [value, value];
+  return low === high ? num(low) : `${num(low)}–${num(high)}`;
+}
+
+/** The counts of the model that answers, as the places of the two texts that say them; null where the state names none. */
+function testCounts(state) {
+  const reader = state.answers ? state.answers.reader : null;
+  if (!reader || !reader.counts) return null;
+  return { right: reader.counts.right, wrong: span(reader.counts.wrong), invented: span(reader.counts.invented) };
+}
+
+/**
+ * The card "Answers" of Settings. While the model answers nothing: why, and the
+ * command. Otherwise: which model answers, who made it and under which licence, who
+ * made the file, how it did on the test questions, whether it was checked on this
+ * computer, and whether its program may write files.
+ */
+function answersCard(ctx) {
+  const block = ctx.state.answers;
+  if (!block) return null;
+  const reader = block.reader;
+  const counts = testCounts(ctx.state);
+  const facts = [
+    ["settings.answers.label.model", reader ? reader.name : null],
+    ["settings.answers.label.maker", reader ? reader.maker : null],
+    ["settings.answers.label.licence", reader ? reader.licence : null],
+  ];
+  return el(
+    "section",
+    { class: "setting-block", key: "answers", "aria-labelledby": "setting-answers" },
+    el("h2", { class: "block-title", id: "setting-answers" }, t("settings.answers.title")),
+    answersState(ctx, "settings-answers"),
+    block.state === "ready" && reader
+      ? [
+          el(
+            "dl",
+            { class: "answers-facts", key: "facts" },
+            facts.filter(([_key, value]) => value).map(([key, value]) => el("div", { key }, el("dt", null, t(key)), el("dd", null, value))),
+          ),
+          el(
+            "div",
+            { class: "answers-lines", key: "lines" },
+            el("p", { id: "settings-answers-file" }, t(reader.own_file ? "settings.answers.status.file.maker" : "settings.answers.status.file.third", { bits: reader.bits })),
+            counts ? el("p", { id: "settings-answers-counts" }, t("settings.answers.status.counts", counts)) : null,
+            el("p", { id: "settings-answers-checked" }, block.checked ? t("settings.answers.status.checked", { date: day(block.checked.date, ctx.now) }) : t("answer.status.unchecked")),
+            !block.checked && block.check_command ? terminalLine(ctx, "settings-answers-check-copy", block.check_command) : null,
+            el("p", { id: "settings-answers-limit" }, t(block.file_limit ? "settings.answers.status.limit.on" : "settings.answers.status.limit.off")),
+          ),
+        ]
+      : null,
+  );
+}
+
+// -- Settings -------------------------------------------------------------------------
+
+/**
+ * Settings: the language, the six pages with every setting, what answers on this
+ * computer, the command that opens
  * the app again, the way to the page that says how it works, and on which page the
  * app opens. Keeping a language or that page says nothing when it worked: the screen
  * is the answer.
@@ -402,6 +509,7 @@ export function settingsPage(ctx) {
           ),
         ),
       ),
+      answersCard(ctx),
       command
         ? el(
             "section",
@@ -446,6 +554,10 @@ const HOW = [
   },
   { title: "how.ask.title", lines: ["how.ask.1", "how.ask.2", "how.ask.3", "how.ask.4", "how.ask.5"] },
   {
+    title: "how.answers.title",
+    lines: ["how.answers.1", "how.answers.2", "how.answers.3", "how.answers.4", "how.answers.5", "how.answers.6", "how.answers.7", "how.answers.8", "how.answers.9"],
+  },
+  {
     title: "how.connect.title",
     lines: [
       "how.connect.1",
@@ -467,9 +579,27 @@ const HOW = [
   { title: "how.locked.title", lines: ["how.locked.1", "how.locked.2"] },
 ];
 
+/** The two sentences about the test of the model that answers: they are said only while the app names that model and its counts. */
+const OF_THE_TEST = ["how.answers.2", "how.answers.3"];
+
+/**
+ * The part about answers on this computer. Its second sentence holds the counts of
+ * the model that answers, which are the app's: no script holds a number of them.
+ */
+function howAnswers(ctx, part) {
+  const counts = testCounts(ctx.state);
+  const id = part.title.replace(/\./g, "-");
+  return el(
+    "section",
+    { class: "how", key: part.title, "aria-labelledby": id },
+    el("h2", { class: "block-title", id }, t(part.title)),
+    part.lines.filter((key) => counts || !OF_THE_TEST.includes(key)).map((key) => el("p", { key }, t(key, counts || {}))),
+  );
+}
+
 /**
  * The one page of the simple interface that explains at length: how a passage reaches
- * an app, what the box that asks does, what "Connect" writes and what it never does,
+ * an app, what the box that asks does, what a model on this computer does with it, what "Connect" writes and what it never does,
  * where the owner's files stay, what the product cannot do, what a locked vault
  * shows, and which version this is.
  */
@@ -478,12 +608,14 @@ export function howPage(ctx) {
     title: t("how.title"),
     body: [
       HOW.map((part) =>
-        el(
-          "section",
-          { class: "how", key: part.title, "aria-labelledby": part.title.replace(/\./g, "-") },
-          el("h2", { class: "block-title", id: part.title.replace(/\./g, "-") }, t(part.title)),
-          part.lines ? part.lines.map((key) => el("p", { key }, t(key))) : cannotList(),
-        ),
+        part.title === "how.answers.title"
+          ? howAnswers(ctx, part)
+          : el(
+              "section",
+              { class: "how", key: part.title, "aria-labelledby": part.title.replace(/\./g, "-") },
+              el("h2", { class: "block-title", id: part.title.replace(/\./g, "-") }, t(part.title)),
+              part.lines ? part.lines.map((key) => el("p", { key }, t(key))) : cannotList(),
+            ),
       ),
       el("p", { class: "version", key: "version" }, versionLine(ctx.state)),
       el("p", { class: "page-more", key: "back" }, el("a", { class: "link", id: "how-back", href: "#/home" }, t("how.button.back"))),

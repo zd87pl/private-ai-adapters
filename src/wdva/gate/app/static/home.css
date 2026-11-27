@@ -651,6 +651,184 @@
   line-height: 1.5;
 }
 
+/* What keeps the model from answering, above the box and on the card of Settings: one line,
+   and under it the name of a command where the app names one. */
+.answers-state {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--fs-m);
+  line-height: 1.5;
+}
+
+.answers-run {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.answers-run-label {
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}
+
+/* While the model works: what it is doing at the left, "Stop" at the right. */
+.asker-working {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  color: var(--text-2);
+  font-size: var(--fs-m);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A question that brought no card: stopped, too slow, nothing found. */
+.answer-said {
+  color: var(--text-2);
+  font-size: var(--fs-m);
+  line-height: 1.5;
+}
+
+/* The answer of the model. It is no approval card and no trial: a plain frame, no filled button.
+   It grows with what it holds: neither the answer nor a passage is ever cut or scrolled. */
+.answer {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  box-shadow: none;
+}
+
+/* Inside a numbered card it has no frame of its own. */
+.first-card .answer {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.answer-head {
+  display: flex;
+}
+
+.answer-part {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.answer-label,
+.answer-meta {
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  overflow-wrap: anywhere;
+}
+
+/* The document's own sentence: set apart by a line at its side, in the type of the page. */
+.answer-quote {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--line-strong);
+  font-size: var(--fs-l);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.answer-note {
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}
+
+/* The model's words, with the line breaks it wrote. */
+.answer-text {
+  font-size: var(--fs-l);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* What a simple check found: each line with a mark of its own at the left, never a tick. */
+.answer-marks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--inset);
+  font-size: var(--fs-m);
+  line-height: 1.5;
+  list-style: none;
+}
+
+.answer-say {
+  font-size: var(--fs-m);
+  line-height: 1.5;
+}
+
+.answer-passages {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer-passage {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.answer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--text-3);
+  font-size: var(--fs-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.answer-reader {
+  font-weight: 600;
+}
+
+/* The card "Answers" of Settings: three facts side by side, and the lines under them. */
+.answers-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: var(--inset);
+}
+
+.answers-facts dt {
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}
+
+.answers-facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.answers-lines {
+  display: grid;
+  gap: 6px;
+  max-width: 60ch;
+  color: var(--text-2);
+  font-size: var(--fs-m);
+  line-height: 1.55;
+}
+
 /* The four tiles: each a button with a mark, a name and one line of state. */
 .tiles {
   display: grid;
