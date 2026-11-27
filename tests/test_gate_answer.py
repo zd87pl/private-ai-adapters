@@ -259,6 +259,38 @@ def test_the_first_prompt_word_for_word() -> None:
     assert texts_of(eight)[1].count("\nPassage H:\ntext 7\n\nQuestion: Which?") == 1
 
 
+def test_the_trimmed_form_of_the_user_text() -> None:
+    """A model's template may take the white space off the ends of a turn's text.
+
+    The row of such a model asks for the trimmed form, and the builder then
+    hands over what that template would leave: with a passage the very text of
+    the first form, without one the question with no line break before it.
+    """
+    trimmed = edited(user_form="passages-then-question-1-trimmed")
+    for prompt in PROMPTS:
+        plain = build_prompt(ROW, prompt["question"], prompt["passages"], no_passage_ok=True)
+        pieces = build_prompt(trimmed, prompt["question"], prompt["passages"], no_passage_ok=True)
+        system, user = texts_of(pieces)
+        assert system == texts_of(plain)[0]
+        assert user == texts_of(plain)[1].strip()
+        if prompt["passages"]:
+            assert pieces == plain
+        else:
+            assert user == "Question: " + prompt["question"]
+            assert sha256_of(user) != GIVEN["user"][prompt["id"]]
+    assert sum(1 for prompt in PROMPTS if not prompt["passages"]) == 3
+    # Nothing but the ends: white space inside a passage and between the parts stays.
+    kept = build_prompt(trimmed, "  What is\n the rent? ", ["\n\tThe rent\n\n is 10. \n", " Paid."])
+    assert texts_of(kept)[1] == (
+        "Passage A:\nThe rent\n\n is 10.\n\nPassage B:\nPaid.\n\nQuestion: What is the rent?"
+    )
+    # The form is one of two known names, and a model is still not asked without a passage.
+    with pytest.raises(ValueError, match="1 to 8 passages"):
+        build_prompt(trimmed, "Which?", [])
+    with pytest.raises(ValueError, match="form of the user text"):
+        build_prompt(edited(user_form="passages-then-question-1-trimmed "), "Which?", ["A."])
+
+
 SAMPLES = (
     "What is the rent?",
     "  two\twords\n\n and \r\n more \x0b\x0c ",

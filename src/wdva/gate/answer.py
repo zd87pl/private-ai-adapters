@@ -122,6 +122,10 @@ HOLD_BACK = frozenset({MARK_NUMBER, MARK_NOT_QUOTED, MARK_CUT})
 
 _LETTERS = "ABCDEFGH"
 _USER_FORM = "passages-then-question-1"
+_USER_FORM_TRIMMED = "passages-then-question-1-trimmed"
+"""The same text without white space at its ends, for a model whose own template takes
+that off a turn's text. With a passage the two are one text; without any, the first
+begins with two line breaks and this one with the question."""
 _REPLACEMENT = "\N{REPLACEMENT CHARACTER}"
 
 _MIN_QUOTE_WORDS = 3
@@ -252,6 +256,8 @@ def build_prompt(
     and the slot ``user`` the passages and the question. ``passages`` are the
     texts as a read would release them, best first, one to eight; each is
     stripped and gets a letter. The question is made :func:`question_line`.
+    A row whose ``user_form`` ends in ``-trimmed`` gets the user text without
+    white space at its ends, as its model's own template would leave it.
 
     A model is not asked without a passage: when a search found nothing, that
     is the answer. The benchmark did ask three of its questions that way, so
@@ -273,7 +279,8 @@ def build_prompt(
         raise ValueError("a question must be text")
     if _part(row, "prompt", "worked_examples"):
         raise ValueError("a prompt with worked examples cannot be built yet")
-    if _part(row, "prompt", "user_form") != _USER_FORM:
+    form = _part(row, "prompt", "user_form")
+    if form not in (_USER_FORM, _USER_FORM_TRIMMED):
         raise ValueError("the row asks for a form of the user text that is not known")
     asked = question_line(question, listed=listed)
     if not asked:
@@ -283,9 +290,10 @@ def build_prompt(
         f"{label.replace('{letter}', _LETTERS[place])}\n{passage.strip()}"
         for place, passage in enumerate(passages)
     )
+    user = f"{body}\n\nQuestion: {asked}"
     slots = {
         "system": str(_part(row, "prompt", "system")),
-        "user": f"{body}\n\nQuestion: {asked}",
+        "user": user.strip() if form == _USER_FORM_TRIMMED else user,
     }
     pieces: list[list[str]] = []
     for piece in _part(row, "prompt", "layout"):
