@@ -513,7 +513,9 @@ What these numbers are, and what they are not:
 - **A Mac that is never online.** Fetch the model file elsewhere, from the address the command
   prints, and hand it over. The file is copied into the models folder, and is accepted only if
   its SHA-256 is on the list; another file is answered "This file is not on the list of
-  measured files." The engine still has to be installed once, by the line the command prints.
+  measured files." The engine's step comes first all the same, and its installer fetches the
+  engine's file from the network; an install of the engine on a Mac without any connection
+  was not tried.
 
   ```bash
   wdva gate setup --from ~/Downloads/Phi-4-mini-instruct-Q4_K_M.gguf
