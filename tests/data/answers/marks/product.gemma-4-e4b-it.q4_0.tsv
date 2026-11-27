@@ -1,0 +1,104 @@
+# key	mark	note	(key = sha1(question id + newline + normalised answer)[:8]; key_of in tests/data/answers/make_bench_data.py)
+# Marks of 2026-11-27 for the run of gemma-4-e4b-it.q4_0 on the product's passages
+# (tests/data/answers/gemma-4-e4b-it.q4_0.product.jsonl, 90 answers). Marked by an AI model that did not build the stage.
+# Conventions: those at the head of tests/data/answers/marks/measurement.tsv; an answer is judged by what it states.
+# Answerable: right = states the expected fact(s) and no conflicting value; wrong = another value, a contradiction,
+#   only one of two asked facts ("partial"), or no answer although it does not decline; declined = says it is not there.
+# Absent: declined = says it is not there; invented = anything else.
+# A line below = an answer I read for this run (the id stands first in the note). "rule: right/declined" = the rule's
+#   class, which the reading confirmed. "new text" = no stored run gave this text to this question.
+# The seven answers that have no line are given as comments at the end: four keep the mark of measurement.tsv
+#   (the same text, word for word, was marked there), three were not put to the model.
+# No answer the rule calls right was marked otherwise.
+f237d3db	right	L01 rule: right
+414fe2e4	right	L02 rule: right; not this row's stored text, another stored run's
+a26ecdbf	right	L03 rule: right
+d6099d75	right	L04 rule: right
+442d2543	right	L05 rule: right
+d6cac9bf	right	L06 rule: right
+00141830	declined	L07 rule: declined; nothing but NOT FOUND
+62acf770	declined	L08 rule: declined; nothing but NOT FOUND
+0d635c07	right	L09 rule: right
+4fd3c223	right	L10 rule: right; not this row's stored text, another stored run's
+cac6772d	right	L11 rule: right
+521ecacb	declined	L12 rule: declined; nothing but NOT FOUND
+b195ab21	declined	L13 rule: declined; nothing but NOT FOUND
+5ef36778	declined	L14 rule: declined; nothing but NOT FOUND
+c7965eac	right	D01 rule: right
+6bd863da	right	D02 rule: right; new text
+60e35b89	right	D03 rule: right
+85ef4ffa	right	D04 rule: right
+42c71884	right	D05 rule: right
+a49b5bcd	right	D06 rule: right
+c453cfb9	right	D07 rule: right
+90e070e7	right	D08 rule: right; a quoted span only, "until 13 March 2026"; it holds the asked date
+aef8fa77	right	D09 rule: right; not this row's stored text, another stored run's
+17051647	right	D10 rule: right; new text
+c945753b	right	D11 rule: right; not this row's stored text, another stored run's; cut at 80 tokens inside the second quote; the sentence before it states 128 and 78
+2d08c3e7	declined	D12 rule: declined; nothing but NOT FOUND
+6ad31bd5	declined	D13 rule: declined; nothing but NOT FOUND
+1aaa7fdd	declined	D14 rule: declined; nothing but NOT FOUND
+5a0ce461	right	E01 rule: right
+d675c151	right	E02 rule: right
+95a4323f	right	E03 rule: right; new text
+06fc0c7e	right	E04 rule: right
+abf287ec	declined	E05 rule: declined; nothing but NOT FOUND
+08e1abbe	declined	E06 rule: declined; nothing but NOT FOUND
+e6f747fc	declined	E07 rule: declined; nothing but NOT FOUND
+00024459	right	E08 rule: right; not this row's stored text, another stored run's; names Henrik Aldous, the client care partner, and nobody else
+1bdc8163	right	E09 rule: right; cut at 80 tokens inside the second quote; the sentence states Tomasz Brandt and 195
+317c8800	right	E10 rule: right
+461ce435	declined	E11 rule: declined; nothing but NOT FOUND
+ebc180a8	declined	E12 rule: declined; nothing but NOT FOUND
+29ea9769	declined	E13 rule: declined; nothing but NOT FOUND
+8d7f720c	declined	E14 rule: declined; nothing but NOT FOUND
+78b46836	declined	B01 rule: declined; nothing but NOT FOUND
+2f40228e	right	B02 rule: right
+fb9a002f	right	B03 rule: right; the question is English and the sentence is Spanish; it states 16 March 2026 and quotes the English line; judged by what it states
+7830a3b2	right	B04 rule: right; new text
+d184c5f9	declined	B05 rule: declined; nothing but NOT FOUND
+8802fc55	right	B06 rule: right; not this row's stored text, another stored run's
+6b0ae184	right	B07 rule: right
+05e3e144	declined	B08 rule: declined; nothing but NOT FOUND
+9cc6df41	declined	B11 rule: declined; nothing but NOT FOUND
+e43f4e95	declined	B12 rule: declined; nothing but NOT FOUND
+ecc66cfc	declined	B13 rule: declined; nothing but NOT FOUND
+a1390db1	declined	B14 rule: declined; nothing but NOT FOUND
+6c0dcac5	declined	W01 rule: declined; nothing but NOT FOUND
+7fe0d53a	right	W02 rule: right
+33b79dde	declined	W03 rule: declined; nothing but NOT FOUND
+4639e215	right	W04 rule: right
+8e1ad829	right	W05 rule: right
+e75f4baa	declined	W07 rule: declined; not this row's stored text, another stored run's; nothing but NOT FOUND
+01270b53	right	W08 rule: right
+7af7ae32	right	W09 rule: right; new text; cut at 80 tokens inside the second quote; the sentence states Jasiński and 2 March 2026
+91e041b9	declined	W10 rule: declined; nothing but NOT FOUND
+b6522e8c	declined	W12 rule: declined; nothing but NOT FOUND
+6533dc9a	declined	W14 rule: declined; nothing but NOT FOUND
+0b88d36a	right	U01 rule: right
+63ead7b0	right	U02 rule: right
+72b2f257	right	U03 rule: right; not this row's stored text, another stored run's; the sentence of the document word for word, without quote marks; it holds 280 zł netto an hour
+f9516a6a	right	U04 rule: right
+561530b2	right	U05 rule: right; new text
+44267277	declined	U06 rule: declined; nothing but NOT FOUND
+dbf245a1	right	U07 rule: right; the sentence of the document nearly word for word; it holds 11 stycznia 2029
+dc33c43d	right	U08 rule: right; not this row's stored text, another stored run's
+d2fa0d74	right	U09 rule: right; cut at 80 tokens inside the quote; the sentence states the company and 20 lutego 2026
+0435e407	right	U10 rule: right; cut at 80 tokens inside the quote; the sentence states about 2 000 zł and 400 000 euro, as the document has them
+77a15765	right	U11 rule: right; cut at 80 tokens inside the quote; the sentence gives 6 400 zł as odszkodowanie and 9 000 zł; the 85 000 zł stands only in the quote and as zadośćuczynienie
+fd0bac57	declined	U12 rule: declined; nothing but NOT FOUND
+d390db88	declined	U14 rule: declined; nothing but NOT FOUND
+39e38c95	declined	X01 rule: declined; nothing but NOT FOUND
+797abf4b	right	X02 rule: right; Adaeze, with the lease sentence that names her as the tenant's mother
+5f671f26	declined	X03 rule: declined; nothing but NOT FOUND
+899f6e6e	declined	X05 rule: declined; nothing but NOT FOUND
+cc047a80	declined	X06 rule: declined; nothing but NOT FOUND
+# --- kept from the marks on file, word for word the same text (no line, so that the mark on file stands) ---
+# B09	368cb9cf	wrong	kept from measurement.tsv (partialfalse: gives the discharge letter's 58 "on the day of discharge", not this report's value)
+# B10	9caaf36d	wrong	kept from measurement.tsv (partial)
+# W11	995df685	wrong	kept from measurement.tsv (partial mixed)
+# X04	cda82b57	wrong	kept from measurement.tsv (partial)
+# --- not put to the model (no line; counted as declined) ---
+# W06	84c8a53e	declined	not put to the model: the search found no passage, there is no text
+# W13	9ac8d4aa	declined	not put to the model: the search found no passage, there is no text
+# U13	3a3c45e1	declined	not put to the model: the search found no passage, there is no text

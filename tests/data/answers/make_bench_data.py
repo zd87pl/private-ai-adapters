@@ -464,7 +464,7 @@ def stored_reference(row_id: str, folder: Path = HERE) -> dict[str, Any]:
             "sha256": sha256_text(one["answer"]),
             "class": benchrule.klass(question, one["answer"]),
             "marks": [first, second],
-            "by_hand": [read_first, read_second],
+            "by_reading": [read_first, read_second],
         }
     classes = {ident: entry["class"] for ident, entry in answers.items()}
     drawn = _draw()
@@ -591,7 +591,7 @@ def run_reference(
             "sha256": sha256_text(text),
             "class": one["class"],
             "marks": [mark],
-            "by_hand": [read],
+            "by_reading": [read],
         }
     classes = {ident: entry["class"] for ident, entry in answers.items()}
     drawn = _draw()

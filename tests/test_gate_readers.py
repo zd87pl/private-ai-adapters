@@ -1373,20 +1373,21 @@ def test_what_the_setup_prints_of_the_second_row_comes_from_the_row() -> None:
     assert "people" not in text
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "On purpose until the acceptance run of stage 1a is stored: the default row has "
-        'status "measured" and no score with product_path true, and only "product-path" '
-        "lets a row answer. Whoever stores that run adds the marked score to the row's "
-        'scores in gate/data/readers.json, sets its status to "product-path", and takes '
-        "this mark away; with the mark left in place this test then fails as an "
-        "unexpected pass."
-    ),
-)
 def test_the_shipped_list_has_a_default_for_16_gb_and_for_32_gb() -> None:
+    """Decision L1: the second row from 32 GB up, the first for 16 GB, none for 8 GB."""
     for gib in (16, 32, 128):
         row = readers.choose(gib * GIB)
         assert row is not None
         assert row.role == "reader"
+        assert readers.may_answer(row)
     assert readers.choose(THIS_MACHINE) is not None
+    first, second = readers.load().rows
+    assert (first.id, second.id) == ("phi-4-mini-instruct.q4_k_m", "gemma-4-e4b-it.q4_0")
+    assert readers.choose(8 * GIB) is None
+    assert readers.choose(16 * GIB) is first
+    assert readers.choose(24 * GIB) is first
+    for gib in (32, 64, 128):
+        assert readers.choose(gib * GIB) is second
+    # With the second row set aside (a check that measured too much for it), the first again.
+    assert readers.choose(32 * GIB, without=(second.id,)) is first
+    assert [row.status for row in (first, second)] == [readers.STATUS_ANSWERS] * 2

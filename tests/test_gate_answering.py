@@ -979,6 +979,15 @@ class Computer:
         small["status"] = readers.STATUS_ANSWERS
         small["file"]["bytes"] = 64
         small["scores"][-1]["product_path"] = True
+        # Two markings of its own that differ, so that the block's ranges are seen whatever
+        # the shipped row's newest score holds.
+        counts = {"right": 48, "absent_declined": 16, "invented": 2}
+        small["scores"][-1]["marked"] = [
+            {"by": "a first reading", **counts, "wrong": 12, "declined": 12}
+            | {"polish_right_of_24": 17},
+            {"by": "a second reading", **counts, "wrong": 14, "declined": 10}
+            | {"polish_right_of_24": 16},
+        ]
         # A second model: better marked, twice the memory, its maker's own file.
         large = json.loads(json.dumps(small))
         large.update(id="larger-model.q4", name="Larger")

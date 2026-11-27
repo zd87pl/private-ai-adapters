@@ -193,7 +193,7 @@
         "by_maker": false
       },
       "memory": {
-        "peak_bytes": 4495896576,
+        "peak_bytes": 4499714048,
         "measured_on": "Linux x86-64, CPU, context 4,096",
         "on_a_mac_bytes": null
       },
@@ -278,9 +278,35 @@
           ],
           "independently_checked": false,
           "product_path": false
+        },
+        {
+          "date": "2026-11-27",
+          "engine": "0.3.38",
+          "path": "the app's own path: the model's process of the app (reader_child.py through ReaderProcess), the row's prompt builder, check.ask and check.classify; Linux x86_64, 4 processor cores, graphics processor: no",
+          "search": "whole words, 3 passages, no limit per document (decision D6): what wdva.gate.core.Gate.owner_passages(question, limit=3) returns in a new vault that holds the six documents in one group, titles not searched, nothing listed (tests/data/answers/make_bench_data.py passages)",
+          "by_rule": {
+            "right": 46,
+            "declined": 10,
+            "open": 16,
+            "absent_declined": 16,
+            "absent_open": 2
+          },
+          "marked": [
+            {
+              "by": "an AI model that did not build the stage, 2026-11-27",
+              "right": 46,
+              "wrong": 16,
+              "declined": 10,
+              "absent_declined": 16,
+              "invented": 2,
+              "polish_right_of_24": 13
+            }
+          ],
+          "independently_checked": false,
+          "product_path": true
         }
       ],
-      "status": "measured"
+      "status": "product-path"
     },
     {
       "id": "gemma-4-e4b-it.q4_0",
@@ -397,9 +423,35 @@
           ],
           "independently_checked": false,
           "product_path": false
+        },
+        {
+          "date": "2026-11-27",
+          "engine": "0.3.38",
+          "path": "the app's own path: the model's process of the app (reader_child.py through ReaderProcess), the row's prompt builder, check.ask and check.classify; Linux x86_64, 4 processor cores, graphics processor: no",
+          "search": "whole words, 3 passages, no limit per document (decision D6): what wdva.gate.core.Gate.owner_passages(question, limit=3) returns in a new vault that holds the six documents in one group, titles not searched, nothing listed (tests/data/answers/make_bench_data.py passages)",
+          "by_rule": {
+            "right": 48,
+            "declined": 20,
+            "open": 4,
+            "absent_declined": 18,
+            "absent_open": 0
+          },
+          "marked": [
+            {
+              "by": "an AI model that did not build the stage, 2026-11-27",
+              "right": 48,
+              "wrong": 4,
+              "declined": 20,
+              "absent_declined": 18,
+              "invented": 0,
+              "polish_right_of_24": 15
+            }
+          ],
+          "independently_checked": false,
+          "product_path": true
         }
       ],
-      "status": "measured"
+      "status": "product-path"
     }
   ]
 }

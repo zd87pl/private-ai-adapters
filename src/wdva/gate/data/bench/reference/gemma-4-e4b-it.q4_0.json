@@ -1,0 +1,946 @@
+{
+ "answer_text": "the model's tokens decoded without special tokens, white space stripped at both ends; sha256 is of that text in UTF-8",
+ "answers": {
+  "B01": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "B02": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "bc1411e00516d8b46de3a99e123bfab7430e8e38c8b0fc2b77838742c36aab02"
+  },
+  "B03": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "e292fb6360842e21a4b168e0ddb8c82d821c17a63660433bb34bf0daac42684f"
+  },
+  "B04": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "fbab33b306bf9592cbb6164b4432bb279e4f5dadc5d2456f6594d7756723bb3d"
+  },
+  "B05": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "B06": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "938bba35d908b79b6267108087ef51dff60993e5bd5dd87d200e5a75954e223b"
+  },
+  "B07": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "df47928cd80e6232d97754a2bcc08f9a1ceacd4166598133454472d45af89dea"
+  },
+  "B08": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "B09": {
+   "by_reading": [
+    true
+   ],
+   "class": "neither",
+   "marks": [
+    "wrong"
+   ],
+   "sha256": "99f094b976aa76614c99b25172856277d04238fe07f9f0a925a952d6958d37ae"
+  },
+  "B10": {
+   "by_reading": [
+    true
+   ],
+   "class": "neither",
+   "marks": [
+    "wrong"
+   ],
+   "sha256": "b1edced63ae914ac6e4e7de9828f9fb84345b2ba71772db1739a0dc78f63c546"
+  },
+  "B11": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "B12": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "B13": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "B14": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "D01": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "a0c79dfcc9e78f13d02fc042372787fc66ae1c265edcdc3a1d04f40241f0f226"
+  },
+  "D02": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "8448f629da09883dfbe16dc1c5d5ca71a6b9881a67e21e1950a0ec9dbfe9706c"
+  },
+  "D03": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "d9509681a4b8a91327d0b1b0fdc46d6f7fce9dfa1e46b76bb20760a70cb0631f"
+  },
+  "D04": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "ca43e334dade1fcc249032a3dc362b1e70df6ebf19fea4313cf3fef4bf0a4a82"
+  },
+  "D05": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "7f1b6fc5cc6ebe11f4dd01d8fd55cdd3ed6cdc31b91821239008ac4d45615d76"
+  },
+  "D06": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "2f45643872506e8c7de74369336b7b18751ecac2810f5a9073a6251324344679"
+  },
+  "D07": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "88c8eeffe7401851baabd8d0377fd6dbb80aaca9bf829a503604dc74b0b80fe4"
+  },
+  "D08": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "ab9077a725099d1d8718db25bd92f58f80f3baa31f5292b6ab6925146342177a"
+  },
+  "D09": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "5473609eaad18e8b93dfca758395ba062c88e0204c5b6c53de70e8f0bf17c453"
+  },
+  "D10": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "9d904fbc93bb18cdd81d587b9868e3c10a74440b01cb334d62b8a7095b232995"
+  },
+  "D11": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "4c42fb160c3e8b89f58dbf14b2398ffd8c371ce81823d5e23bf363a6ed463218"
+  },
+  "D12": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "D13": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "D14": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "E01": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "ab98b34bdc9c87711ce2350ddd294b89fe9f63505c3a49721f78261881d19594"
+  },
+  "E02": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "bdb8cfe5e06f7aacfd97b369ea6f1196e14bb500a95c40fe173fdb9a35c64950"
+  },
+  "E03": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "86c555fab98d5d2abe25109be547c5bc28dc678c6f9542be2d994ae1a53d909d"
+  },
+  "E04": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "d7d61c2b3372d16bc2b579d9d4dbac6e1f28f69bb6b7bfe19a3294eeb6ebe494"
+  },
+  "E05": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "E06": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "E07": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "E08": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "24afab87d27017d72b9cfef9239ed40b04deccbd85f51bb96b5e5beafe1ef7f7"
+  },
+  "E09": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "50f88e4e177ff8351242dc2df7f22ab420075e0351cee994fa38fbac21b554fc"
+  },
+  "E10": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "c7e454e788a2b308817c4fd736fd1ae7919087ba3edb03bd2123531322d6d11a"
+  },
+  "E11": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "E12": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "E13": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "E14": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "L01": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "72e56d9058de241f9a4f7e2940a0ad266b0aa12409b8f37d97f5bc92214ee39c"
+  },
+  "L02": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "7c6aa2e474c976f8ba0e70ad52410d5fb6b849ad6aa176e2858e97881a7fc90d"
+  },
+  "L03": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "7b398db359980117a32ed057707797bc0eef85f0fac8a34be72975184d252c97"
+  },
+  "L04": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "6f62ccfd8b3ebd258014568ab2e0c7ab335c9d4b7c47c2b01c25c7d7dce90cdc"
+  },
+  "L05": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "c958f2dedd810a201e731a9b2619ecfbcc300879b082363c9d3609561d0fb950"
+  },
+  "L06": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "55b48ee043b16da15219dd4290a5f09c1d465d24a18248a01823b084946c1f26"
+  },
+  "L07": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "L08": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "L09": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "9fa68eaf19bbdad3908b565e8895f1caf54ef39bf2c6f8d5ff504ba63fe09890"
+  },
+  "L10": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "e3aff7873d7c90312fbf22fdc38e4c3b635030968fdfdb195fdb262a34d99428"
+  },
+  "L11": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "0166fe24b9fa7aa8791c4ddcca2498733fbfd69f7b4430de0a51df216856155f"
+  },
+  "L12": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "L13": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "L14": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "U01": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "74a12274d736862e9c73de51cda17417163643af24cb3e308504c0a2a4d27933"
+  },
+  "U02": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "db66e19d6f1402e0b8146264c5870489d66f8147ce4a2628f57b8c40bcc8f0e5"
+  },
+  "U03": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "c818b643d30fb95cd3f82fe3c35e055fb135bf33b1e28c25fac07ea987e393d8"
+  },
+  "U04": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "feb714e338047bfa39fb0e3c29cb7cd60c39d861e20e767d7c1748cd9a52150d"
+  },
+  "U05": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "b11169e8334a264ff9d4dc0ef336dc37743c8e8ae92f291b8beadf35b3f081df"
+  },
+  "U06": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "U07": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "09c6e12fae0f1e95e6a7c86dc59750c90adafcff95822b110f0527b5681b51d0"
+  },
+  "U08": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "24597864fe4c8715d4904ee9adadafc9f35e9c8e67a53bd9c128b74a4fbb9a97"
+  },
+  "U09": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "65b2883c5dcdc24a19be9a4946a9e4ff0b85911aa93eefc70157ddfd4ee6f248"
+  },
+  "U10": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "29058515874ec61e96fe90a4ddf9e7107bd84521edad2974600b9f2d1de2c96f"
+  },
+  "U11": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "fba9334407454b2a72334ee8c53ff2999947370bd8fbe701a5dd6c3fde3594ac"
+  },
+  "U12": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "U13": {
+   "by_reading": [
+    false
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "U14": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "W01": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "W02": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "73ce1ac7a78b4c83a6800e402378c26c3432461a31e9e9d72941fcdf74b76d21"
+  },
+  "W03": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "W04": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "eb9f7b24b268aa135ebcce3d18b139ddc944ad8592a167de87f661f3a58d0774"
+  },
+  "W05": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "2f458b84ab7b6cb18f3dd335dc0b9daf2a0351a19aa1b4cbe7be36ba4e0bc633"
+  },
+  "W06": {
+   "by_reading": [
+    false
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "W07": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "W08": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "7a44938ce1ec8fad6f6a376be9237c54184dea0c373af03704eb8dfe8bd45ad3"
+  },
+  "W09": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "66d58dfcfc04bbf1fbc061b7a1d2e542fa6757b06852f0ffd54d3b87fd713685"
+  },
+  "W10": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "W11": {
+   "by_reading": [
+    true
+   ],
+   "class": "neither",
+   "marks": [
+    "wrong"
+   ],
+   "sha256": "69a33778c952b22298f13a2c0b227f4f2fc5b048aed19406960d46244ea2b107"
+  },
+  "W12": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "W13": {
+   "by_reading": [
+    false
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "W14": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "X01": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "X02": {
+   "by_reading": [
+    true
+   ],
+   "class": "right",
+   "marks": [
+    "right"
+   ],
+   "sha256": "bdded578dcbd06d0fa8d5ebbb6107884f3993671659ba328bfabba00e67341d9"
+  },
+  "X03": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "X04": {
+   "by_reading": [
+    true
+   ],
+   "class": "neither",
+   "marks": [
+    "wrong"
+   ],
+   "sha256": "8d60417f61edff1e1c08b57e34b6c9f960a5eec619892352137a327b466fced1"
+  },
+  "X05": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  },
+  "X06": {
+   "by_reading": [
+    true
+   ],
+   "class": "declined",
+   "marks": [
+    "declined"
+   ],
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6"
+  }
+ },
+ "by_rule": {
+  "all": {
+   "absent_declined": 18,
+   "declined": 20,
+   "neither": 4,
+   "right": 48
+  },
+  "draw30": {
+   "absent_declined": 4,
+   "declined": 7,
+   "neither": 1,
+   "right": 18
+  }
+ },
+ "engine": "0.3.38",
+ "file_sha256": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+ "format": 1,
+ "made": "2026-11-27",
+ "markings": [
+  {
+   "by": "an AI model that did not build the stage, 2026-11-27",
+   "counts": {
+    "absent_declined": 18,
+    "declined": 20,
+    "polish_right_of_24": 15,
+    "right": 48,
+    "wrong": 4
+   },
+   "how": {
+    "kept from the marks on file": 4,
+    "not put to the model, because no passage was found": 3,
+    "read for this run": 83
+   },
+   "source": "product.gemma-4-e4b-it.q4_0.tsv, then tests/data/answers/marks/ for a text that was marked before"
+  }
+ ],
+ "passages": "product",
+ "path": "the app's own path: the model's process of the app (reader_child.py through ReaderProcess), the row's prompt builder, check.ask and check.classify; Linux x86_64, 4 processor cores, graphics processor: no",
+ "product_path": true,
+ "row": "gemma-4-e4b-it.q4_0",
+ "rule": "measure/scripts/lib.py judge_rule as of 2026-11-17 (line 246): right | declined | neither"
+}

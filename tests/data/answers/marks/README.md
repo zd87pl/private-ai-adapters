@@ -1,6 +1,6 @@
 # The marks on record
 
-These four files hold the marks that answers to the 90 questions about the six
+The first four files hold the marks that answers to the 90 questions about the six
 invented documents were given in the project's measurements. Each is a byte
 copy of the marks file of one measurement and is kept as a record:
 
@@ -10,6 +10,21 @@ copy of the marks file of one measurement and is kept as a record:
 | `gpu.tsv` | the GPU study of 2026-11-17 | 1,143 |
 | `local.tsv` | the local benchmark of 2026-11-17 | 453 |
 | `scout.tsv` | the runtime scout of 2026-11-26, the first runs with the answering engine | 36 |
+
+Two more files hold the marks of the runs the package's references are made
+from: each measured model's 90 answers on the passages the app's own search
+finds, through the app's own path, read and marked on 2026-11-27 by an AI model
+that did not build that part of the app. They too are byte copies and are not
+changed:
+
+| File | The run | Marks | Counts of the 90 |
+|---|---|---:|---|
+| `product.phi-4-mini-instruct.q4_k_m.tsv` | `../phi-4-mini-instruct.q4_k_m.product.jsonl` | 75 lines, 12 kept from the files above, 3 not put | 46 right, 16 wrong, 10 declined of 72; 16 declined, 2 invented of 18 |
+| `product.gemma-4-e4b-it.q4_0.tsv` | `../gemma-4-e4b-it.q4_0.product.jsonl` | 83 lines, 4 kept from the files above, 3 not put | 48 right, 4 wrong, 20 declined of 72; 18 declined, 0 invented of 18 |
+
+A second AI model read a sample of 68 of these answers (41 and 27) without
+seeing the marks, and gave all 68 the same mark. A sample is not a second
+marking: each of these runs has one marking on record.
 
 **Who marked.** Every answer was read and marked by an AI model working for
 this project, by the written conventions at the head of each file. "I", "me"
@@ -24,13 +39,14 @@ answer with case, white space and quote marks made plain
 once, whichever run gave it. The paths in the heads are those of the folders
 the measurements were made in; they are not in this repository.
 
-**Which mark a text keeps.** The newest file that has it: `measurement.tsv`,
+**Which mark a text keeps.** The newest of the first four files that has it: `measurement.tsv`,
 then `gpu.tsv`, then `local.tsv`, then `scout.tsv`. A mark of `gpu.tsv` or
 `scout.tsv` whose note says `mixed` is passed over: those two counted an answer
 that states something and then says NOT FOUND as declined, and the conventions
 since then judge an answer by what it states.
 
 **A new run.** These files are not changed. The marks of a new run are written
-into a file of their own, in the same form, and given to
+into a file of their own, in the same form (the two `product.*.tsv` files are
+such files; the script does not look into them for another run), and given to
 `python tests/data/answers/make_bench_data.py reference ROW_ID --run ... --marks FILE --by WHO`.
 `make_bench_data.py sheet` makes what a marker of a run works from.

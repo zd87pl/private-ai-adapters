@@ -54,6 +54,20 @@ MARKS_SHA256 = {
     "scout.tsv": "4cf6498e769c4edb700cdf16ce4500cee6f9f73a43eee0cb56a8867ecf085e3f",
 }
 """The four marks files on record. They are records: the marks of a new run get their own file."""
+PRODUCT_MARKS = {
+    "phi-4-mini-instruct.q4_k_m": (
+        "eba14acf6f41ac9b9786fce363f1f9bc4ed1d86b71e77b42e5730d902223cdbf",
+        {"right": 46, "wrong": 16, "declined": 10, "absent_declined": 16, "invented": 2}
+        | {"polish_right_of_24": 13},
+    ),
+    "gemma-4-e4b-it.q4_0": (
+        "02ffb664b1b46a5dc26cbf06aa38be2c297d694c69126b79e90a77c3a3b5559f",
+        {"right": 48, "wrong": 4, "declined": 20, "absent_declined": 18, "polish_right_of_24": 15},
+    ),
+}
+"""The marks of each row's run on the product's passages (``marks/product.ROW_ID.tsv``): the
+file's SHA-256 and what its marks, with the kept ones, count to."""
+MARKED_BY = "an AI model that did not build the stage, 2026-11-27"
 
 
 def script(name: str) -> ModuleType:
@@ -303,7 +317,7 @@ def test_the_reference_of_the_stored_run_is_made_again_from_its_answers_and_the_
     ]
     for ident, entry in made["answers"].items():
         assert entry["sha256"] == sha256_text(STORED[ident])
-        assert len(entry["marks"]) == len(entry["by_hand"]) == 2
+        assert len(entry["marks"]) == len(entry["by_reading"]) == 2
     shipped = (BENCH / "reference" / f"{ROW}.json").read_text(encoding="utf-8")
     if json.loads(shipped)["product_path"] is False:
         # While the package's reference is the stored run, it is this, byte for byte.
@@ -327,6 +341,40 @@ def test_the_reference_of_the_stored_run_is_made_again_from_its_answers_and_the_
         maker.stored_reference("no-such-row")
 
 
+@pytest.mark.parametrize("row_id", sorted(PRODUCT_MARKS))
+def test_the_shipped_reference_of_a_row_is_its_product_run_with_its_marks(row_id: str) -> None:
+    """The flip of stage 1a: run, marks file, reference and list say the same of a row."""
+    maker = script("make_bench_data")
+    digest, counts = PRODUCT_MARKS[row_id]
+    marks = ANSWERS / "marks" / f"product.{row_id}.tsv"
+    assert hashlib.sha256(marks.read_bytes()).hexdigest() == digest
+    run = ANSWERS / f"{row_id}.product.jsonl"
+    info = ANSWERS / f"{row_id}.product.run.json"
+    made, missing, differ = maker.run_reference(row_id, run, info, marks, MARKED_BY)
+    assert (missing, differ) == ([], [])
+    assert made["markings"][0]["counts"] == counts
+    assert sum(made["markings"][0]["how"].values()) == 90
+    shipped = (BENCH / "reference" / f"{row_id}.json").read_text(encoding="utf-8")
+    assert maker.dump(made) == shipped
+    assert '"by_hand"' not in shipped
+    for entry in made["answers"].values():
+        assert len(entry["marks"]) == len(entry["by_reading"]) == 1
+    # The list: the row answers, and its newest score is this reference's entry, key for key.
+    listed = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
+    (raw,) = (one for one in listed["rows"] if one["id"] == row_id)
+    assert raw["status"] == readers.STATUS_ANSWERS
+    entry = maker.score_entry(made, shipped_passages()["searches"]["product"])
+    assert raw["scores"][-1] == entry
+    assert list(raw["scores"][-1]) == list(entry)
+    assert [score["product_path"] for score in raw["scores"]] == [False, True]
+    # The row's memory figure is no smaller than the most its process held in that run.
+    peak = json.loads(info.read_text(encoding="utf-8"))["memory"]["peak_resident_bytes"]
+    assert peak <= raw["memory"]["peak_bytes"] < peak + 2**20
+    held = check.reference(row_id)
+    assert held is not None
+    assert (held.product_path, held.passages) == (True, "product")
+
+
 def test_the_reference_of_a_run_keeps_the_marks_its_texts_have(tmp_path: Path) -> None:
     maker = script("make_bench_data")
     answers_file, info_file, answers = a_run(tmp_path)
@@ -348,7 +396,7 @@ def test_the_reference_of_a_run_keeps_the_marks_its_texts_have(tmp_path: Path) -
         assert entry["class"] == stored["answers"][ident]["class"]
         # One marking, and it is the newest of the stored run's two.
         assert entry["marks"] == stored["answers"][ident]["marks"][1:]
-        assert entry["by_hand"] == stored["answers"][ident]["by_hand"][1:]
+        assert entry["by_reading"] == stored["answers"][ident]["by_reading"][1:]
     assert marking["counts"] == stored["markings"][1]["counts"]
     # The check takes the file as it is written.
     target = tmp_path / "package" / "reference" / f"{ROW}.json"
@@ -392,7 +440,7 @@ def test_a_text_nobody_marked_stops_the_reference_until_it_is_read(
     assert "wrong here, right in measurement.tsv" in printed
     held = json.loads(out.read_text(encoding="utf-8"))
     assert held["answers"]["L01"] == {
-        "by_hand": [True],
+        "by_reading": [True],
         "class": "neither",
         "marks": ["wrong"],
         "sha256": sha256_text(NEW_TEXT),
@@ -609,7 +657,7 @@ def test_a_question_that_was_not_put_to_the_model_is_counted_as_declined(tmp_pat
     assert missing == []
     for ident in ("W03", "D13"):
         assert held["answers"][ident] == {
-            "by_hand": [False],
+            "by_reading": [False],
             "class": "declined",
             "marks": ["declined"],
             "sha256": sha256_text(""),
