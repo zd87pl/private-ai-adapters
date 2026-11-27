@@ -148,6 +148,20 @@ class Service(Protocol):
         """The one passage an app would be given for the owner's question; records nothing."""
         ...
 
+    # -- the owner's own question to the model on this computer ------------------
+
+    def ask_question(self, *, question: str) -> JSONObject:
+        """Give the owner's question to the model on this computer; the id of the answer."""
+        ...
+
+    def ask_result(self, *, id: str) -> JSONObject:
+        """How far a question to the model is, or its result, which is handed out once."""
+        ...
+
+    def ask_stop(self, *, id: str) -> JSONObject:
+        """Stop a question to the model and drop it."""
+        ...
+
     # -- documents --------------------------------------------------------------
 
     def documents(self) -> JSONObject:

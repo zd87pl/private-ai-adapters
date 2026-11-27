@@ -45,6 +45,21 @@ app has beyond the store itself:
   the numbers: those since the vault was unlocked, and those since the app
   was started. Locking, which needs no passphrase, begins the first anew and
   leaves the second; only ending the app clears that one.
+* **The owner's question to a model on this computer.** Where answers are
+  ready (:mod:`wdva.gate.app.answering` says whether), the owner's question
+  and the passages a search finds for it, three at most, are read by a small
+  model in a process of its own, and what it wrote is handed to the page
+  once (:meth:`GateService.ask_question`, :meth:`GateService.ask_result`,
+  :meth:`GateService.ask_stop`). It is bound as the trial is: the same
+  permission, one window of a minute and one count for both. Nothing of a
+  question, a passage or an answer is recorded, counted against a limit or
+  kept beyond the result, which is dropped when it is fetched or stopped,
+  two minutes after it was finished, and when the vault locks. That process
+  gets neither the key nor a path into the vault. No lock of the app is held
+  while it works: it is driven by a thread of its own, the session keeps it
+  behind a small guard that is never held across a wait, and the end of a
+  session ends it before anything else, so that locking never waits for the
+  model. An answer that arrives late is dropped. A demo has no model.
 * **The settings file of an agent application.** For three applications the
   app can do what the owner otherwise does by hand: put the entry that
   starts this vault's program into the application's own settings file, or
@@ -91,13 +106,14 @@ import functools
 import json
 import os
 import re
+import secrets
 import stat
 import tempfile
 import threading
 import time
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Any, TypeVar, cast
@@ -106,14 +122,18 @@ from wdva import vault
 from wdva._util import strict_json_loads
 from wdva._version import __version__
 from wdva.errors import WDVAError, WrongKeyError
-from wdva.gate import brand, extract, hostcheck, hostconfig, hostwrite, messages, paths
+from wdva.gate import answer as answer_rules
+from wdva.gate import brand, extract, hostcheck, hostconfig, hostwrite, messages, paths, reading
+from wdva.gate.app import answering
 from wdva.gate.app.api import JSONObject, ServiceError
 from wdva.gate.app.startcheck import start_problem
 from wdva.gate.core import (
     DAY,
     UNREGISTERED,
     Gate,
+    OwnerPassage,
     PassageChangedError,
+    Rarity,
     UnknownPassageError,
     Usage,
 )
@@ -145,6 +165,7 @@ from wdva.gate.policy import (
     served_set,
     widens,
 )
+from wdva.gate.readers import Row
 from wdva.gate.store import (
     CHUNK_CHARS,
     REASON_DUPLICATE,
@@ -159,7 +180,7 @@ from wdva.gate.store import (
     store_info,
     take_lock,
 )
-from wdva.gate.textproc import sanitize
+from wdva.gate.textproc import ListedStrings, sanitize
 from wdva.gate.types import Backend, Caller, Reply
 
 __all__ = [
@@ -417,6 +438,23 @@ def _translated(method: _F) -> _F:
 
 def _iso(when: datetime | None) -> str | None:
     return None if when is None else format_time(when)
+
+
+def _left(deadline: float) -> float:
+    """The seconds until a deadline of the monotonic clock; past it, the call is too slow."""
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise reading.ReaderTimeout
+    return left
+
+
+def _size_and_time(path: Path) -> tuple[int, int] | None:
+    """A file's size and the time it was last written, or None when it cannot be asked."""
+    try:
+        status = os.stat(path)
+    except OSError:
+        return None
+    return status.st_size, status.st_mtime_ns
 
 
 def _mapping(value: Any) -> Mapping[str, Any]:
@@ -1142,6 +1180,16 @@ def _public(item: Mapping[str, Any]) -> dict[str, Any]:
 
 
 @dataclass
+class _Ask:
+    """One question of the owner to the model: under way, or finished and not yet fetched."""
+
+    began: float  # by time.monotonic(), never by the service's clock
+    state: str = "loading"  # "loading", "writing" or "done"
+    card: JSONObject | None = None  # the result, from "done" until it is fetched or dropped
+    timer: threading.Timer | None = None  # drops a result that nobody fetches
+
+
+@dataclass
 class _Session:
     """Everything that exists only while the vault is unlocked."""
 
@@ -1160,8 +1208,19 @@ class _Session:
     timer: threading.Timer | None = None
     sdk: Mapping[str, Any] = field(default_factory=dict)
     seen: tuple[Any, ...] = ()  # what the last look at the waiting list found
-    trial_questions: int = 0  # trial questions that were looked up since the unlock
+    trial_questions: int = 0  # questions that were looked up since the unlock
     trial_times: deque[datetime] = field(default_factory=deque)  # those of the last minute
+    # The process that runs the answering model, and the questions it was asked. The guard
+    # protects these fields and nothing else: it is held for a few statements, never while
+    # a pipe, a file or another lock is waited for, so that a lock never waits for the model.
+    reader_guard: threading.Lock = field(default_factory=threading.Lock)
+    reader: reading.ReaderProcess | None = None
+    reader_for: tuple[str, str] | None = None  # the row and the file that process has loaded
+    reader_closed: bool = False  # the session has ended: nothing is started or kept any more
+    reader_idle: threading.Timer | None = None  # ends a process that has no work
+    asks: dict[str, _Ask] = field(default_factory=dict)
+    asking: str | None = None  # the id of the question the model is working on
+    bad_file: tuple[int, int] | None = None  # size and time of a file the model's process refused
 
 
 class _AgentSide:
@@ -1269,6 +1328,12 @@ class GateService:
         self._cursor_lock = threading.Lock()
         self._cursor = 1
         self._info: tuple[Any, StoreInfo] | None = None
+        # What holds for answers on this computer, kept for a few seconds, and when the
+        # engine was last looked at. Their lock is held while they are looked up, which
+        # can start a program; the service's lock is not.
+        self._answers: tuple[float, answering.Facts] | None = None
+        self._answers_lock = threading.Lock()
+        self._engine_asked = time.monotonic()
         self._start_checked: tuple[str | None] | None = None  # the one result of the start check
         self._backend = _AgentSide(self)
         self._start_view = view
@@ -1347,6 +1412,7 @@ class GateService:
         free. With ``wait`` false this call does not wait for it: a later
         call, or the one that does wait, finishes the work.
         """
+        self._stop_reader(session)  # first, and without a wait: the model reads nothing more
         # If the gate cannot record the lock it is locked all the same, and the next
         # unlock reports that this session did not end properly.
         with contextlib.suppress(WDVAError, OSError):
@@ -1436,6 +1502,7 @@ class GateService:
         with self._lock:
             self._session = session
             self._info = None
+            self._answers = None  # looked up anew at the first state of this session
         timer.start()
         self._bump()
         return session
@@ -1666,6 +1733,7 @@ class GateService:
             "locks_at": None,
             "owner_mode_until": None,
             "trial": None,
+            "answers": None,
             "encryption": None,
             "record": None,
             "serving": None,
@@ -1749,6 +1817,7 @@ class GateService:
                 "questions": session.trial_questions,
                 "since_start": self._trial_asked,
             },
+            answers=answering.block(self._answer_facts(session), _iso(session.trial_until)),
             encryption={
                 "cipher": "XChaCha20-Poly1305",
                 "kdf": _kdf(info.scrypt_n),
@@ -2214,26 +2283,39 @@ class GateService:
 
     # -- the trial ----------------------------------------------------------------------
 
-    def _trial(self, session: _Session) -> None:
-        """Let one trial question through, and count it; refuse it where it may not be asked.
+    def _trial_allowed(self, session: _Session, now: datetime) -> None:
+        """Refuse a question that may not be asked now. Changes nothing but the old times.
 
         The permission comes first and the count of the last minute second.
         Both are decided before the question is looked at, so a caller that is
         refused learns nothing from the answer or from how long it takes.
+        Whoever calls holds the service's lock.
+        """
+        if now >= session.trial_until:
+            raise ServiceError(403, "trial_reauth_required", _ENTER_AGAIN)
+        times = session.trial_times
+        while times and times[0] <= now - _TRIAL_WINDOW:
+            times.popleft()
+        # A clock that was set back must not make room: every time kept counts.
+        if len(times) >= TRIAL_PER_MINUTE:
+            raise ServiceError(429, "too_many", "Wait a moment before the next question.")
+
+    def _trial_counted(self, session: _Session, now: datetime) -> None:
+        """Count one question that was let through. Whoever calls holds the service's lock."""
+        session.trial_times.append(now)
+        session.trial_questions += 1
+        self._trial_asked += 1
+
+    def _trial(self, session: _Session) -> None:
+        """Let one trial question through, and count it; refuse it where it may not be asked.
+
+        A trial and a question to the model share the permission, the window
+        of a minute and the two counts.
         """
         with self._lock:
             now = self._clock()
-            if now >= session.trial_until:
-                raise ServiceError(403, "trial_reauth_required", _ENTER_AGAIN)
-            times = session.trial_times
-            while times and times[0] <= now - _TRIAL_WINDOW:
-                times.popleft()
-            # A clock that was set back must not make room: every time kept counts.
-            if len(times) >= TRIAL_PER_MINUTE:
-                raise ServiceError(429, "too_many", "Wait a moment before the next question.")
-            times.append(now)
-            session.trial_questions += 1
-            self._trial_asked += 1
+            self._trial_allowed(session, now)
+            self._trial_counted(session, now)
 
     @_translated
     def try_question(self, *, question: str) -> JSONObject:
@@ -2291,6 +2373,427 @@ class GateService:
                 "groups": len(collections),
             },
         }
+
+    # -- the owner's own question to the model ------------------------------------------
+
+    def _answer_facts(self, session: _Session) -> answering.Facts:
+        """What holds for answers on this computer, as this session sees it.
+
+        Looked up at most every few seconds, and never under the service's
+        lock: the look can start a program (the one in which the model's
+        process says what engine it finds). While answers are not ready the
+        engine is looked at again at most once a minute, so that an install
+        made while the app runs is seen without a restart. Whoever arrives
+        while another call is looking takes what was found last.
+        """
+        now = time.monotonic()
+        kept = self._answers
+        stale = kept is None or now - kept[0] >= answering.FACTS_SECONDS
+        if stale and self._answers_lock.acquire(blocking=kept is None):
+            try:
+                kept = self._look_at_answers(now)
+            finally:
+                self._answers_lock.release()
+        if kept is None:  # cannot be: without a value the lock above was waited for
+            kept = self._look_at_answers(now)
+        found = kept[1]
+        bad = session.bad_file
+        if bad is not None and found.state == answering.READY and found.file is not None:
+            # The model's process refused these very bytes in this session.
+            if _size_and_time(found.file) == bad:
+                return replace(found, state="wrong_file")
+            session.bad_file = None
+        return found
+
+    def _look_at_answers(self, now: float) -> tuple[float, answering.Facts]:
+        kept = self._answers
+        if kept is not None and now - kept[0] < answering.FACTS_SECONDS:
+            return kept  # another call looked while this one waited
+        if (
+            kept is not None
+            and kept[1].state != answering.READY
+            and now - self._engine_asked >= answering.ENGINE_SECONDS
+        ):
+            self._engine_asked = now
+            answering.forget_engine()
+        try:
+            found = answering.facts(demo=self._demo)
+        except Exception:  # whatever the look ran into, the state of the vault is still answered
+            found = answering.Facts("no_engine", None, None, None, None, None, None, True, 0)
+        kept = (time.monotonic(), found)
+        self._answers = kept
+        return kept
+
+    def _bury_reader(self, reader: reading.ReaderProcess) -> None:
+        """End the model's process at once and without a wait; a thread of its own buries it."""
+        reader.kill()
+        with contextlib.suppress(RuntimeError):  # no thread to be had: it is ended all the same
+            threading.Thread(target=reader.close, name="answer-end", daemon=True).start()
+
+    def _stop_reader(self, session: _Session) -> None:
+        """The end of a session for the model: its process ended, every question forgotten.
+
+        Waits for nothing, and may be called twice. From here on nothing is
+        started for this session and no answer is kept for it.
+        """
+        with session.reader_guard:
+            session.reader_closed = True
+            reader, session.reader = session.reader, None
+            timers = [entry.timer for entry in session.asks.values()]
+            timers.append(session.reader_idle)
+            for entry in session.asks.values():
+                entry.card = None
+            session.asks.clear()
+            session.asking = None
+            session.reader_idle = None
+            session.reader_for = None
+        for timer in timers:
+            if timer is not None:
+                timer.cancel()
+        if reader is not None:
+            self._bury_reader(reader)
+
+    def _drop_ask(self, session: _Session, ask_id: str, entry: _Ask) -> None:
+        """A timer's work: a finished answer that nobody fetched is dropped."""
+        with session.reader_guard:
+            if session.asks.get(ask_id) is entry:
+                del session.asks[ask_id]
+            entry.card = None
+
+    def _reader_idle(self, session: _Session, reader: reading.ReaderProcess) -> None:
+        """A timer's work: the model's process had no question for a while and is ended."""
+        with session.reader_guard:
+            if session.reader is not reader or session.asking is not None:
+                return
+            session.reader = None
+            session.reader_idle = None
+        with contextlib.suppress(Exception):  # a timer thread has nobody to report to
+            reader.close()
+
+    @_translated
+    def ask_question(self, *, question: str) -> JSONObject:
+        """Give the owner's question to the model on this computer: ``{"id": ...}``.
+
+        The passages a search finds for the question, three at most, are read
+        by a small model in a process of its own, and :meth:`ask_result` hands
+        out what it wrote, once. A search that finds nothing is finished at
+        once and starts no process.
+
+        The checks come in a fixed order, the first that fails answers, and
+        all of them before the index is touched: the question; an unlocked
+        vault; the permission of a trial question (the passphrase within the
+        last ten minutes, 403 ``trial_reauth_required``); at most
+        :data:`TRIAL_PER_MINUTE` questions and trials together in a minute
+        (429); answers ready on this computer (409 ``answers_not_ready``, with
+        the state's word as the reason); no other question under way (409
+        ``busy``). A question that is refused is not counted.
+
+        Nothing is recorded, counted against a limit, put on the waiting list
+        or approved, and nothing leaves this computer. The question is counted
+        as a trial is. Neither the question, a passage nor the answer is kept
+        beyond the result, which is dropped when it is fetched, when it is
+        stopped, two minutes after it was finished, or when the vault locks.
+        No lock of the app is held while the model works.
+        """
+        asked = question.strip() if isinstance(question, str) else ""
+        if not asked:
+            raise _invalid("Ask a question.")
+        session = self._unlocked()
+        found = self._answer_facts(session)
+        row, file = found.row, found.file
+        ask_id = secrets.token_hex(8)
+        entry = _Ask(began=time.monotonic())
+        with self._lock:  # two questions at the same moment are let through one by one
+            now = self._clock()
+            self._trial_allowed(session, now)
+            if found.state != answering.READY or row is None or file is None:
+                raise ServiceError(
+                    409, "answers_not_ready", "Answers are not ready on this computer.", found.state
+                )
+            with session.reader_guard:
+                if session.reader_closed:
+                    raise _locked()
+                if session.asking is not None:
+                    raise ServiceError(409, "busy", "The model is busy with another question.")
+            self._trial_counted(session, now)
+            passages, reason, rarity = session.gate.owner_passages(asked)
+            listed = session.gate.owner_listed()
+            with session.reader_guard:
+                if session.reader_closed:
+                    raise _locked()
+                session.asks[ask_id] = entry
+                if passages:
+                    reader = session.reader
+                    loaded = reader is not None and session.reader_for == (row.id, str(file))
+                    entry.state = "writing" if loaded else "loading"
+                    session.asking = ask_id
+        if not passages:
+            result = answering.not_answered(
+                "none", reason, found, seconds=0.0, trial_until=_iso(session.trial_until)
+            )
+            self._finish(session, ask_id, entry, result)
+            return {"id": ask_id}
+        work = threading.Thread(
+            target=self._answer,
+            args=(session, ask_id, entry, found, row, file, asked, passages, listed, rarity),
+            name="answer-work",
+            daemon=True,
+        )
+        try:
+            work.start()
+        except RuntimeError:
+            with session.reader_guard:
+                if session.asks.get(ask_id) is entry:
+                    del session.asks[ask_id]
+                    session.asking = None
+            raise _unavailable("The model cannot be started right now.") from None
+        return {"id": ask_id}
+
+    def _answer(
+        self,
+        session: _Session,
+        ask_id: str,
+        entry: _Ask,
+        found: answering.Facts,
+        row: Row,
+        file: Path,
+        asked: str,
+        passages: list[OwnerPassage],
+        listed: ListedStrings,
+        rarity: Rarity | None,
+    ) -> None:
+        """The work of one question, in a thread of its own. Holds no lock while it waits.
+
+        Whatever goes wrong becomes one word of the result; nothing of an
+        error's text is kept or printed, because it could quote a prompt.
+        After a failure the model's process is ended and forgotten, and the
+        next question starts a new one.
+        """
+        deadline = entry.began + answering.ASK_SECONDS
+        reader: reading.ReaderProcess | None = None
+        result: JSONObject | None = None
+        why = "stopped"
+        try:
+            reader = self._reader_for(session, ask_id, entry, found, row, file, deadline)
+            if reader is None:
+                return  # the session ended or the question was stopped
+            result = self._written(
+                session, reader, entry, found, row, asked, passages, listed, rarity, deadline
+            )
+        except reading.ReaderTimeout:
+            why = "slow"
+        except reading.ReaderRefused as refusal:
+            why = {"out_of_memory": "memory", "bad_file": "wrong_file"}.get(refusal.code, "stopped")
+        except Exception:  # noqa: S110 - the one word "stopped" is all that is said of it
+            pass
+        if result is None:
+            refused = _size_and_time(file) if why == "wrong_file" else None
+            with session.reader_guard:
+                # While this question is the one under way, the process is this thread's.
+                if session.asking == ask_id and not session.reader_closed:
+                    reader, session.reader = session.reader, None
+                    session.reader_for = None
+                    if refused is not None:
+                        session.bad_file = refused
+                else:
+                    reader = None  # a stop or a lock has taken and ended it
+            if reader is not None:
+                reader.kill()
+                with contextlib.suppress(Exception):
+                    reader.close()
+            result = answering.not_answered(
+                "failed",
+                why,
+                found,
+                seconds=time.monotonic() - entry.began,
+                trial_until=_iso(session.trial_until),
+            )
+        with contextlib.suppress(Exception):  # a thread of its own has nobody to report to
+            self._finish(session, ask_id, entry, result)
+
+    def _reader_for(
+        self,
+        session: _Session,
+        ask_id: str,
+        entry: _Ask,
+        found: answering.Facts,
+        row: Row,
+        file: Path,
+        deadline: float,
+    ) -> reading.ReaderProcess | None:
+        """The model's process with the row's file loaded; started and loaded if need be."""
+        wanted = (row.id, str(file))
+        old: reading.ReaderProcess | None = None
+        with session.reader_guard:
+            if session.reader_closed or session.asks.get(ask_id) is not entry:
+                return None
+            idle, session.reader_idle = session.reader_idle, None
+            reader = session.reader
+            fresh = reader is None or session.reader_for != wanted or not reader.alive()
+            if reader is None or fresh:
+                old = reader
+                # Kept before it is started, so that a lock at any moment finds and ends it.
+                reader = reading.ReaderProcess(engine=found.engine, file_limit=found.file_limit)
+                session.reader = reader
+                session.reader_for = wanted
+            entry.state = "loading" if fresh else "writing"
+        if idle is not None:
+            idle.cancel()
+        if old is not None:
+            self._bury_reader(old)
+        if fresh:
+            reader.start()
+            reader.load(row, file, engine_line=found.engine_line, timeout=_left(deadline))
+            with session.reader_guard:
+                if session.asks.get(ask_id) is entry and entry.card is None:
+                    entry.state = "writing"
+        return reader
+
+    def _written(
+        self,
+        session: _Session,
+        reader: reading.ReaderProcess,
+        entry: _Ask,
+        found: answering.Facts,
+        row: Row,
+        asked: str,
+        passages: list[OwnerPassage],
+        listed: ListedStrings,
+        rarity: Rarity | None,
+        deadline: float,
+    ) -> JSONObject | None:
+        """Ask the model and look at what it wrote: the card's data, or ``None`` for no answer."""
+        read = list(passages)
+        while True:
+            pieces = answer_rules.build_prompt(
+                row, asked, [one.body for one in read], listed=listed
+            )
+            try:
+                reply = reader.answer(
+                    pieces,
+                    max_new_tokens=row.decoding.max_new_tokens,
+                    repeat_penalty=row.decoding.repeat_penalty,
+                    ends=row.prompt.ends,
+                    timeout=_left(deadline),
+                )
+                break
+            except reading.ReaderRefused as refusal:
+                # A prompt longer than the model reads at once: ask again with one passage
+                # fewer, down to one.
+                if refusal.code != "bad_request" or len(read) == 1:
+                    raise
+                read.pop()
+        text, written = reply.get("text"), reply.get("markers_written")
+        if not isinstance(text, str) or not isinstance(written, list):
+            return None
+        examined = answer_rules.examine(
+            text,
+            asked,
+            [answer_rules.Passage(one.body, one.doc_id, one.passage) for one in read],
+            row,
+            cut=reply.get("cut") is True,
+            marker_in_text=reply.get("marker_in_text") is True,
+            markers_written=[str(name) for name in written],
+            listed=listed,
+            rarity=rarity,
+        )
+        if examined.kind == "failed":
+            return None
+        return answering.card(
+            examined,
+            read,
+            found,
+            seconds=time.monotonic() - entry.began,
+            trial_until=_iso(session.trial_until),
+        )
+
+    def _finish(self, session: _Session, ask_id: str, entry: _Ask, result: JSONObject) -> None:
+        """Keep a result for whoever asked, unless nobody may have it any more.
+
+        A result that arrives after the vault locked, after its question was
+        stopped or in a session that has ended is dropped here: it is kept
+        nowhere. One that is kept is dropped by a timer if nobody fetches it.
+        """
+        # The gate has a lock of its own, so it is asked before the guard is taken.
+        if session.gate.closed:
+            self._end(session, "timer", wait=False)
+            return
+        kept = threading.Timer(
+            answering.KEPT_SECONDS, self._drop_ask, args=(session, ask_id, entry)
+        )
+        kept.daemon = True
+        with session.reader_guard:
+            if session.reader_closed or session.asks.get(ask_id) is not entry:
+                return
+            entry.card = result
+            entry.state = "done"
+            entry.timer = kept
+            if session.asking == ask_id:
+                session.asking = None
+            reader = session.reader
+            if reader is not None and session.reader_idle is None:
+                idle = threading.Timer(
+                    answering.IDLE_SECONDS, self._reader_idle, args=(session, reader)
+                )
+                idle.daemon = True
+                session.reader_idle = idle
+                idle.start()
+            kept.start()
+
+    @_translated
+    def ask_result(self, *, id: str) -> JSONObject:
+        """How far a question to the model is, or its result, which is handed out once.
+
+        While the model works: ``{"state": "loading" or "writing", "seconds":
+        n}``, with the whole seconds since the question was accepted. Then
+        ``{"state": "done", "kind": ...}`` with the kinds ``"answer"``,
+        ``"declined"``, ``"none"`` (the search found nothing: ``reason``) and
+        ``"failed"`` (``why``); after that the id is unknown. An id that never
+        existed, was fetched, stopped or dropped, or is of an earlier session
+        is 404. The permission is not asked again here.
+        """
+        if not isinstance(id, str) or not id:
+            raise _invalid("Say which answer is meant.")
+        session = self._unlocked()
+        with session.reader_guard:
+            entry = None if session.reader_closed else session.asks.get(id)
+            if entry is None:
+                raise _not_found("That answer is no longer there.")
+            result = entry.card
+            if result is None:
+                return {"state": entry.state, "seconds": int(time.monotonic() - entry.began)}
+            del session.asks[id]
+            entry.card = None
+            timer = entry.timer
+        if timer is not None:
+            timer.cancel()
+        return result
+
+    @_translated
+    def ask_stop(self, *, id: str) -> JSONObject:
+        """Stop a question to the model and drop it. An id that is not there is no error.
+
+        If the model was working on it, its process is ended at once; the next
+        question starts a new one.
+        """
+        if not isinstance(id, str) or not id:
+            raise _invalid("Say which answer is meant.")
+        session = self._unlocked()
+        reader: reading.ReaderProcess | None = None
+        with session.reader_guard:
+            entry = session.asks.pop(id, None)
+            timer = None if entry is None else entry.timer
+            if entry is not None:
+                entry.card = None
+            if entry is not None and session.asking == id:
+                session.asking = None
+                reader, session.reader = session.reader, None
+                session.reader_for = None
+        if timer is not None:
+            timer.cancel()
+        if reader is not None:
+            self._bury_reader(reader)
+        return {}
 
     # -- documents ----------------------------------------------------------------------
 

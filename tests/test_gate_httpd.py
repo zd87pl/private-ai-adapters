@@ -124,6 +124,15 @@ class FakeService:
     def try_question(self, *, question: str) -> Any:
         return self._did("try_question", question=question)
 
+    def ask_question(self, *, question: str) -> Any:
+        return self._did("ask_question", question=question)
+
+    def ask_result(self, *, id: str) -> Any:
+        return self._did("ask_result", id=id)
+
+    def ask_stop(self, *, id: str) -> Any:
+        return self._did("ask_stop", id=id)
+
     def documents(self) -> Any:
         return self._did("documents")
 
@@ -865,6 +874,30 @@ ENDPOINTS: list[tuple[str, str, Any, str, dict[str, Any]]] = [
     ),
     # Blanks alone are text for the server; the service says that this is no question.
     ("POST", "/api/try", {"question": "  "}, "try_question", {"question": "  "}),
+    # The owner's own question to the model on this computer: asked, fetched, stopped.
+    (
+        "POST",
+        "/api/ask",
+        {"question": "When is the rent due?"},
+        "ask_question",
+        {"question": "When is the rent due?"},
+    ),
+    (
+        "POST",
+        "/api/ask",
+        {"question": "Kiedy ko\u0144czy si\u0119 umowa najmu?"},
+        "ask_question",
+        {"question": "Kiedy ko\u0144czy si\u0119 umowa najmu?"},
+    ),
+    ("POST", "/api/ask", {"question": "  "}, "ask_question", {"question": "  "}),
+    (
+        "POST",
+        "/api/ask/result",
+        {"id": "0123456789abcdef"},
+        "ask_result",
+        {"id": "0123456789abcdef"},
+    ),
+    ("POST", "/api/ask/stop", {"id": "0123456789abcdef"}, "ask_stop", {"id": "0123456789abcdef"}),
     ("GET", "/api/documents", None, "documents", {}),
     (
         "POST",
@@ -1544,6 +1577,19 @@ def test_changing_methods_on_static_paths_change_nothing(paired: Browser) -> Non
         ("POST", "/api/try/rent"),
         ("POST", "/api/try/d-88b0e1aa9c11.1"),
         ("POST", "/api/trial"),
+        # A question to the model, its result and its stop are each a POST at one address:
+        # neither a question nor an id is ever part of an address.
+        ("GET", "/api/ask"),
+        ("DELETE", "/api/ask"),
+        ("POST", "/api/ask/"),
+        ("POST", "/api/ask/rent"),
+        ("GET", "/api/ask/result"),
+        ("POST", "/api/ask/result/0123456789abcdef"),
+        ("GET", "/api/ask/0123456789abcdef"),
+        ("GET", "/api/ask/stop"),
+        ("DELETE", "/api/ask/0123456789abcdef"),
+        ("POST", "/api/ask/stop/0123456789abcdef"),
+        ("POST", "/api/answer"),
         ("GET", "/api/reauth"),
         ("POST", "/api/reauth/trial"),
         # The settings file of an application is looked at, written and left with a POST.
@@ -1609,6 +1655,9 @@ def test_query_strings_that_do_not_fit_are_invalid(
         "/api/demo/again?app=claude-desktop",
         "/api/try?question=rent",
         "/api/try?ref=d-88b0e1aa9c11.1",
+        "/api/ask?question=rent",
+        "/api/ask/result?id=0123456789abcdef",
+        "/api/ask/stop?id=0123456789abcdef",
         "/api/reauth?scope=trial",
         "/api/connect/claude-desktop/look?path=%2Fetc%2Fpasswd",
         "/api/connect/claude-desktop/look?host=codex",
@@ -1713,6 +1762,30 @@ def test_an_upload_needs_its_collection_and_name(
         ("/api/try", {"question": "rent", "ref": "d-88b0e1aa9c11.1"}),
         ("/api/try", {"question": "rent", "limit": 10}),
         ("/api/try", {"question": "rent", "passphrase": "pass phrase"}),
+        # A question to the model takes a question, as text, and nothing else: not a
+        # group or a document to look in (a later stage adds those), and no passphrase.
+        ("/api/ask", {}),
+        ("/api/ask", {"question": None}),
+        ("/api/ask", {"question": 123456789012}),
+        ("/api/ask", {"question": ["rent"]}),
+        ("/api/ask", {"question": True}),
+        ("/api/ask", {"query": "rent"}),
+        ("/api/ask", {"question": "rent", "collection": "home"}),
+        ("/api/ask", {"question": "rent", "document": "d-88b0e1aa9c11"}),
+        ("/api/ask", {"question": "rent", "reader": "another-model"}),
+        ("/api/ask", {"question": "rent", "passphrase": "pass phrase"}),
+        # Its result and its stop take the id, as text, and nothing else.
+        ("/api/ask/result", {}),
+        ("/api/ask/result", {"id": None}),
+        ("/api/ask/result", {"id": 7}),
+        ("/api/ask/result", {"id": ["0123456789abcdef"]}),
+        ("/api/ask/result", {"id": "0123456789abcdef", "wait": 30}),
+        ("/api/ask/result", {"id": "0123456789abcdef", "passphrase": "pass phrase"}),
+        ("/api/ask/stop", {}),
+        ("/api/ask/stop", {"id": 7}),
+        ("/api/ask/stop", {"id": ["0123456789abcdef"]}),
+        ("/api/ask/stop", {"id": "0123456789abcdef", "all": True}),
+        ("/api/ask/stop", {"id": "0123456789abcdef", "passphrase": "pass phrase"}),
         # The scope of a passphrase is text, and it comes with a passphrase.
         ("/api/reauth", {"scope": "trial"}),
         ("/api/reauth", {"passphrase": "pass phrase", "scope": 1}),
@@ -2614,5 +2687,6 @@ def test_no_route_of_a_settings_file_takes_a_place_or_a_passphrase() -> None:
     # The route of the look before these went with the page that called it.
     assert "apps/<name>/connect/check" not in {route.path for route in httpd._ROUTES}
     assert not any("check" in route.path for route in httpd._ROUTES)
-    # 32 routes behind the session; the two of pairing are not in this table.
-    assert len(httpd._ROUTES) == 32
+    # 35 routes behind the session (the three of the owner's question to the model came
+    # with the answers on Home); the two of pairing are not in this table.
+    assert len(httpd._ROUTES) == 35

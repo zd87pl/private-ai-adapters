@@ -276,6 +276,9 @@ _ROUTES: tuple[_Route, ...] = (
         fields=(_text("app", required=True), _text("ref", required=True)),
     ),
     _Route("POST", "try", "try_question", fields=(_text("question", required=True),)),
+    _Route("POST", "ask", "ask_question", fields=(_text("question", required=True),)),
+    _Route("POST", "ask/result", "ask_result", fields=(_text("id", required=True),)),
+    _Route("POST", "ask/stop", "ask_stop", fields=(_text("id", required=True),)),
     _Route("GET", "documents", "documents"),
     _Route(
         "POST",

@@ -25,8 +25,8 @@ from urllib.parse import quote
 import pytest
 
 from wdva._version import __version__
-from wdva.gate import brand, hostconfig, hostwrite, messages
-from wdva.gate.app import demo, main
+from wdva.gate import brand, hostconfig, hostwrite, messages, readers, reading
+from wdva.gate.app import answering, demo, main
 from wdva.gate.app import service as service_module
 from wdva.gate.app.api import ServiceError
 from wdva.gate.app.demo import DemoAgent, DemoCall, make_demo_store
@@ -38,6 +38,7 @@ from wdva.gate.policy import Policy
 from wdva.gate.types import Caller
 
 from . import gate_support as gs
+from . import reader_stand_in
 from .conftest import FakeClock
 
 # The product's name comes from one place; the tests take it from there too.
@@ -1121,6 +1122,217 @@ def test_the_language_over_http(app: App) -> None:
         again.close()
     # No answer of all this held the passphrase.
     assert not [body for body in browser.bodies if gs.PASSPHRASE in body]
+
+
+def test_a_question_to_the_model_over_http(
+    short_store_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ask, poll, the card; the refusals with their words; the passphrase for the box.
+
+    No model runs: the child is the stand-in, and what holds for answers on this
+    computer is made up, both put in place inside this process.
+    """
+    row = readers.load().rows[0]
+    made_up = {
+        "facts": answering.Facts(
+            state="no_engine",
+            row=None,
+            engine=None,
+            engine_line=None,
+            file=None,
+            checked=None,
+            gpu=None,
+            file_limit=True,
+            memory_bytes=16 * 2**30,
+        )
+    }
+    ready = answering.Facts(
+        state="ready",
+        row=row,
+        engine={"0.3.38": {}},
+        engine_line=None,
+        file=tmp_path / row.file.name,
+        checked=None,
+        gpu=False,
+        file_limit=True,
+        memory_bytes=16 * 2**30,
+    )
+    only_answered = "qqzvwroteonlyxw"
+    command = reader_stand_in.write_table(
+        tmp_path,
+        {
+            "answers": {
+                "When is the rent due?": {
+                    "text": f"On the third working day of each month ({only_answered})."
+                },
+                "slowly": {"text": "On the third working day.", "seconds": 30},
+            }
+        },
+    )
+    monkeypatch.setattr(reading, "child_argv", lambda: list(command))
+    monkeypatch.setattr(answering, "facts", lambda *, demo: made_up["facts"])
+    monkeypatch.setattr(answering, "FACTS_SECONDS", 0.0)
+    clock = FakeClock()
+    service = GateService(short_store_dir, clock=clock, scrypt_n=gs.FAST_SCRYPT)
+    server = AppServer(service, port=0, pairing=True, version=__version__)
+    server.start()
+    browser = Browser(server.port)
+    question = {"question": "When is the rent due?"}
+
+    def result(ask_id: str) -> Any:
+        end = time.monotonic() + 30
+        while time.monotonic() < end:
+            answer = browser.ok("POST", "/api/ask/result", {"id": ask_id})
+            if answer["state"] == "done":
+                return answer
+            assert set(answer) == {"state", "seconds"}
+            time.sleep(0.02)
+        raise AssertionError("no result in time")
+
+    try:
+        # Like every call the three need the session, whatever the body holds.
+        for path, body in (
+            ("/api/ask", question),
+            ("/api/ask", {}),
+            ("/api/ask/result", {"id": "0123456789abcdef"}),
+            ("/api/ask/stop", {"id": "0123456789abcdef"}),
+        ):
+            assert browser.error("POST", path, body) == (401, "pairing_required")
+        browser.ok("POST", "/api/session/pair", {"code": server.pairing_code})
+        assert browser.ok("GET", "/api/state")["answers"] is None
+        for path, body in (
+            ("/api/ask", question),
+            ("/api/ask/result", {"id": "0123456789abcdef"}),
+            ("/api/ask/stop", {"id": "0123456789abcdef"}),
+        ):
+            assert browser.error("POST", path, body) == (409, "locked")
+        state = browser.ok("POST", "/api/store/create", {"passphrase": gs.PASSPHRASE})
+        browser.ok(
+            "POST", upload_path("documents", "lease-2025.txt"), upload=gs.LEASE_TEXT.encode()
+        )
+
+        # Answers that are not ready: 409 with the state's word, and the box is the trial.
+        assert state["answers"]["state"] == "no_engine"
+        assert state["answers"]["command"] == "wdva gate setup"
+        assert browser.call("POST", "/api/ask", question) == (
+            409,
+            {
+                "error": {
+                    "code": "answers_not_ready",
+                    "message": "Answers are not ready on this computer.",
+                    "reason": "no_engine",
+                }
+            },
+        )
+        assert browser.ok("POST", "/api/try", question)["found"] is True
+        assert browser.ok("GET", "/api/state")["trial"]["questions"] == 1
+
+        # Ready: ask, poll, the card.
+        made_up["facts"] = ready
+        block = browser.ok("GET", "/api/state")["answers"]
+        assert (block["state"], block["command"], block["gpu"]) == ("ready", None, False)
+        assert block["reader"]["name"] == row.name
+        before = record_and_files(browser)
+        listed = browser.ok("GET", "/api/activity?limit=200")
+        cursor = browser.ok("GET", "/api/state")["cursor"]
+        asked = browser.ok("POST", "/api/ask", question)
+        assert list(asked) == ["id"]
+        assert re.fullmatch("[0-9a-f]{16}", asked["id"])
+        card = result(asked["id"])
+        assert card["kind"] == "answer"
+        assert card["answer"] == f"On the third working day of each month ({only_answered})."
+        assert card["source"]["title"] == "lease-2025"
+        assert "third working day of each month" in card["source"]["sentence"]
+        assert [one["title"] for one in card["passages"]] == ["lease-2025"] * 3
+        assert card["reader"] == {"id": row.id, "name": row.name}
+        assert card["trial_until"] == "2026-11-12T09:10:00Z"
+        # It is handed out once.
+        gone = {"error": {"code": "not_found", "message": "That answer is no longer there."}}
+        assert browser.call("POST", "/api/ask/result", {"id": asked["id"]}) == (404, gone)
+        assert browser.call("POST", "/api/ask/result", {"id": "0123456789abcdef"}) == (404, gone)
+        nothing = result(browser.ok("POST", "/api/ask", {"question": "invoices"})["id"])
+        assert (nothing["kind"], nothing["reason"]) == ("none", "no_match")
+
+        # While the model works a second question is refused, and a stop ends the first.
+        slow = browser.ok("POST", "/api/ask", {"question": "rent, slowly"})["id"]
+        assert browser.call("POST", "/api/ask", question) == (
+            409,
+            {"error": {"code": "busy", "message": "The model is busy with another question."}},
+        )
+        assert browser.ok("POST", "/api/ask/result", {"id": slow})["state"] in (
+            "loading",
+            "writing",
+        )
+        assert browser.ok("POST", "/api/ask/stop", {"id": slow}) == {}
+        assert browser.ok("POST", "/api/ask/stop", {"id": slow}) == {}
+        assert browser.error("POST", "/api/ask/result", {"id": slow}) == (404, "not_found")
+
+        # What is no question or no id is refused, and so is everything that is more.
+        for path, body in (
+            ("/api/ask", {}),
+            ("/api/ask", {"question": ""}),
+            ("/api/ask", {"question": "  \n"}),
+            ("/api/ask", {"question": 7}),
+            ("/api/ask", {"question": "rent", "collection": "documents"}),
+            ("/api/ask", {"question": "rent", "passphrase": gs.PASSPHRASE}),
+            ("/api/ask?question=rent", {}),
+            ("/api/ask/result", {}),
+            ("/api/ask/result", {"id": ""}),
+            ("/api/ask/result", {"id": 7}),
+            ("/api/ask/stop", {}),
+            ("/api/ask/stop", {"id": ["x"]}),
+        ):
+            assert browser.error("POST", path, body) == (400, "invalid"), (path, body)
+        for path in ("/api/ask", "/api/ask/result", "/api/ask/stop", "/api/ask/" + asked["id"]):
+            assert browser.error("GET", path) == (404, "not_found")
+
+        # Nothing of it is in the record, in the activity list or in a sealed file, and the
+        # page is told of nothing to load anew. The questions that were looked up are counted.
+        assert record_and_files(browser) == before
+        assert browser.ok("GET", "/api/activity?limit=200") == listed
+        state = browser.ok("GET", "/api/state")
+        assert (state["cursor"], state["trial"]["questions"]) == (cursor, 4)
+        assert only_answered not in json.dumps([state, listed])
+
+        # Ten minutes after the passphrase: refused before anything is looked at, with the
+        # code the page answers with its passphrase sheet. The scope "trial" opens the box
+        # and nothing else, and the same question is then answered.
+        clock.advance(minutes=10)
+        refusal = {
+            "error": {"code": "trial_reauth_required", "message": "Enter your passphrase again."}
+        }
+        for asked_now in (question, {"question": "invoices"}):
+            assert browser.call("POST", "/api/ask", asked_now) == (403, refusal)
+        app_body = {"name": "claude-desktop", "hosted": True, "destination": "Anthropic"}
+        assert browser.error("POST", "/api/apps", app_body) == (403, "reauth_required")
+        scoped = {"passphrase": gs.PASSPHRASE, "scope": "trial"}
+        assert browser.ok("POST", "/api/reauth", scoped) == {
+            "owner_mode_until": "2026-11-12T09:10:00Z",
+            "trial_until": "2026-11-12T09:20:00Z",
+        }
+        again = result(browser.ok("POST", "/api/ask", question)["id"])
+        assert (again["kind"], again["answer"]) == ("answer", card["answer"])
+        assert again["trial_until"] == "2026-11-12T09:20:00Z"
+        assert browser.error("POST", "/api/apps", app_body) == (403, "reauth_required")
+        state = browser.ok("GET", "/api/state")
+        assert state["answers"]["trial_until"] == state["trial"]["until"] == "2026-11-12T09:20:00Z"
+        assert state["trial"]["questions"] == 5
+
+        # A lock ends the model's process and every answer that was not fetched.
+        waiting = browser.ok("POST", "/api/ask", question)["id"]
+        session = service._session
+        assert session is not None
+        reader = session.reader
+        assert reader is not None
+        assert browser.ok("POST", "/api/lock", {})["answers"] is None
+        assert browser.error("POST", "/api/ask/result", {"id": waiting}) == (409, "locked")
+        assert not reader.alive()
+        assert session.asks == {}
+        # No answer of all this held the passphrase.
+        assert not [body for body in browser.bodies if gs.PASSPHRASE in body]
+    finally:
+        server.stop()
+        service.close()
 
 
 def test_the_trial_over_http(short_store_dir: Path) -> None:
