@@ -126,11 +126,16 @@ def imported_by(command: list[str]) -> list[str]:
         timeout=120,
         check=False,
     )
+    said = done.stderr.decode("utf-8", "replace")
+    if "-m" in command and "No module named" in said:
+        # The tree is on this run's own import path only. By the path of its file the
+        # child starts all the same; by its name an isolated Python does not find it.
+        pytest.skip("this package is not installed where an isolated Python finds it by name")
     # 0: the engine is installed; 1: it is not. Either way the child ran to its end.
-    assert done.returncode in (0, 1), done.stderr[-2000:]
+    assert done.returncode in (0, 1), said[-2000:]
     report = reader_child.frame_object(done.stdout[4:])
     assert report["installed"] is (done.returncode == 0)
-    return IMPORTED.findall(done.stderr.decode("utf-8", "replace"))
+    return IMPORTED.findall(said)
 
 
 def test_started_by_its_path_the_child_imports_nothing_of_the_package_or_the_cipher_library() -> (
