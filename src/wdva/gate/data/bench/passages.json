@@ -866,7 +866,7 @@
  },
  "searches": {
   "benchmark": "whole words, 3 passages, at most 2 of one document (the measurement of 2026-11-17 and the stored run)",
-  "product": "whole words, 3 passages, no limit per document (decision D6); made here with CollectionIndex.search(terms, 9, per_document=3), NOT through Gate.owner_passages, which does not exist yet"
+  "product": "whole words, 3 passages, no limit per document (decision D6): what wdva.gate.core.Gate.owner_passages(question, limit=3) returns in a new vault that holds the six documents in one group, titles not searched, nothing listed (tests/data/answers/make_bench_data.py passages)"
  },
  "texts": {
   "discharge.1": "ST ALDRIC'S HOSPITAL\nDepartment of Respiratory Medicine, Cedar Ward\n\nDISCHARGE SUMMARY\n\nPatient: Mrs Margaret Ellison\nDate of birth: 14 February 1951\nHospital number: SA-448120\nAddress: 9 Wren Close, Tavistock\nGP: Dr Priya Raman, Moorview Surgery\n\nAdmitted: 3 March 2026, through the Emergency Department\nDischarged: 9 March 2026\nConsultant: Dr Rohan Mistry\nSummary written by: Dr Helen Achterberg, specialty registrar\n\nReason for admission\nMrs Ellison came to hospital with four days of cough, fever and shortness of breath. On arrival her temperature was 38.9 degrees Celsius, her oxygen saturation was 89% on room air and her respiratory rate was 26 breaths per minute.\n\n",
