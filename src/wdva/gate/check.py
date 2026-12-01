@@ -199,6 +199,9 @@ class Reference:
     """One of :data:`TABLES`: the passages that run read, and so the ones the check reads."""
     product_path: bool
     answers: Mapping[str, ReferenceAnswer]
+    language_named: bool = False
+    """Whether the run's prompts named the language to answer in, as the app's do
+    (``make_reference.py --name-language``). The check asks the same way."""
 
 
 @dataclass(frozen=True)
@@ -343,6 +346,8 @@ def reference(row_id: str) -> Reference | None:
         raise _wrong(name, "it does not say which passages the run read")
     if held["row"] != row_id or _SHA256.fullmatch(held["file_sha256"]) is None:
         raise _wrong(name, "it is not about this row")
+    if not isinstance(held.get("language_named", False), bool):
+        raise _wrong(name, "language_named must be true or false")
     answers: dict[str, ReferenceAnswer] = {}
     entries = held.get("answers")
     if not isinstance(entries, dict):
@@ -366,6 +371,7 @@ def reference(row_id: str) -> Reference | None:
         passages=held["passages"],
         product_path=held["product_path"],
         answers=MappingProxyType(answers),
+        language_named=held.get("language_named", False),
     )
 
 
@@ -1297,6 +1303,7 @@ def _one_try(
     child: reading.ReaderProcess,
     question: Mapping[str, Any] | None,
     texts: Sequence[str],
+    name_language: bool = False,
 ) -> tuple[Result, Asked | None]:
     """Start the process, load the file and ask one question; stop at the first that fails."""
     try:
@@ -1328,7 +1335,14 @@ def _one_try(
     if question is None:
         return result, None
     try:
-        (first,) = ask(child, row, [question], {str(question["id"]): texts}, ask_without=True)
+        (first,) = ask(
+            child,
+            row,
+            [question],
+            {str(question["id"]): texts},
+            ask_without=True,
+            name_language=name_language,
+        )
     except reading.ReaderError as error:
         return replace(result, failure=("answer", error.code)), None
     return result, first
@@ -1340,10 +1354,12 @@ def _start(
     row: Row,
     question: Mapping[str, Any] | None,
     texts: Sequence[str],
+    name_language: bool = False,
 ) -> tuple[Result, reading.ReaderProcess | None, Asked | None]:
     """The tries: with the limit on written files, and on a Mac without it if that failed.
 
     Returns the process, loaded and alive, when a try worked; the caller closes it.
+    ``name_language`` is handed to :func:`ask` for the first question.
     """
     machine = result.machine
     engine_files = listed.engine_files(machine.key)
@@ -1352,7 +1368,7 @@ def _start(
     for name, limit in (("file_limit", True), ("no_file_limit", False)):
         child = reading.ReaderProcess(engine=engine_files, file_limit=limit)
         try:
-            found, first = _one_try(result, listed, row, child, question, texts)
+            found, first = _one_try(result, listed, row, child, question, texts, name_language)
         except BaseException:
             child.kill()
             raise
@@ -1465,8 +1481,11 @@ def run(
             lowest = free
 
     first_question = data.questions[put[0]] if put else None
+    # The questions are put as the reference's run put them: naming the language to
+    # answer in, as the app does, only where that run did (decision R2).
+    named = held.language_named
     result, child, first = _start(
-        result, listed, row, first_question, passages[put[0]] if put else ()
+        result, listed, row, first_question, passages[put[0]] if put else (), named
     )
     if child is None:
         return result
@@ -1484,7 +1503,15 @@ def run(
             progress(len(answers), len(ids))
         try:
             rest = [data.questions[ident] for ident in ids if ident not in answers]
-            ask(child, row, rest, passages, ask_without=ask_without, each=each)
+            ask(
+                child,
+                row,
+                rest,
+                passages,
+                ask_without=ask_without,
+                each=each,
+                name_language=named,
+            )
             memory = child.mem()
             info = child.info(timeout=INFO_SECONDS)
         except reading.ReaderError as error:
@@ -1582,8 +1609,14 @@ def selftest(
             (one for one in data.draw if data.questions[one]["lang"] in row.languages),
             data.draw[0],
         )
+        # Asked as the app asks, naming the language to answer in: nothing judges this answer.
         result, child, first = _start(
-            result, listed, row, data.questions[ident], data.passages("product", ident)
+            result,
+            listed,
+            row,
+            data.questions[ident],
+            data.passages("product", ident),
+            name_language=True,
         )
         if child is not None:
             child.close()

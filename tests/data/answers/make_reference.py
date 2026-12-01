@@ -58,7 +58,10 @@ language to answer in (decision Q4): the language
 :func:`wdva.gate.language.question_language` decides from the question and
 its passages, as the app's service does. Left out, the prompt is the one the
 stored runs and references were made with, which names no language. The run's
-file says which (``language_named``), and so does its ``path``.
+file says which (``language_named``), and so does its ``path``; its files
+have ``.named`` after TABLE in their names, so that such a run never takes the
+place of one made without it. A reference made from it says so too, and the
+check then asks its questions the same way.
 
 ``--set pl2`` puts the second set of Polish questions instead of the 90
 (``questions-pl2.jsonl``: 45 with an answer, 10 without), with the passages the
@@ -216,8 +219,10 @@ def run(arguments: argparse.Namespace) -> int:
         raise CannotRun(f"the engine is not the listed one, ready to run: {engine.state}")
     out = Path(arguments.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    stem = f"{row.id}.{'pl2.' if pl2 else ''}{table}" + (
-        f".first-{arguments.first}" if trial else ""
+    stem = (
+        f"{row.id}.{'pl2.' if pl2 else ''}{table}"
+        + (".named" if arguments.name_language else "")
+        + (f".first-{arguments.first}" if trial else "")
     )
     answers_file = out / f"{stem}.jsonl"
     run_file = out / f"{stem}.run.json"

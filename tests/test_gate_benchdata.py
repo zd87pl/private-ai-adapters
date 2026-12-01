@@ -989,8 +989,13 @@ def test_the_option_name_language_builds_each_prompt_as_the_app_does(
     runner.main([*words, "--out", str(tmp_path / "named"), "--name-language"])
     assert "the prompt names the language" in capsys.readouterr().out
     named = json.loads(
-        (tmp_path / "named" / f"{ROW}.product.first-90.run.json").read_text(encoding="utf-8")
+        (tmp_path / "named" / f"{ROW}.product.named.first-90.run.json").read_text(encoding="utf-8")
     )
+    # Its files have names of their own, so that one --out can hold both runs.
+    assert sorted(path.name for path in (tmp_path / "named").iterdir()) == [
+        f"{ROW}.product.named.first-90.jsonl",
+        f"{ROW}.product.named.first-90.run.json",
+    ]
     assert named["language_named"] is True
     assert named["path"].endswith("the prompt names the question's language as the app's does")
     put = [ident for ident in data.questions if data.tables["product"][ident]]
@@ -1002,6 +1007,39 @@ def test_the_option_name_language_builds_each_prompt_as_the_app_does(
         )
         assert told[question] == data.questions[ident]["lang"], ident
     assert Counter(told.values()) == Counter(data.questions[ident]["lang"] for ident in put)
+
+
+def test_a_reference_says_whether_its_run_named_the_language(tmp_path: Path) -> None:
+    """Finding F4 of the b7 review: the reference carries ``language_named`` of its run, so
+    that the check asks as that run asked. A run that named none leaves the key out, so the
+    shipped references stay as they are."""
+    maker = script("make_bench_data")
+    answers_file, info_file, _ = a_run(tmp_path / "plain")
+    made, missing, _ = maker.run_reference(ROW, answers_file, info_file, None, MARKED_BY)
+    assert missing == []
+    assert "language_named" not in made
+    answers_file, info_file, _ = a_run(tmp_path / "named", language_named=True)
+    made, _, _ = maker.run_reference(ROW, answers_file, info_file, None, MARKED_BY)
+    assert made["language_named"] is True
+    path = tmp_path / "reference.json"
+    path.write_text(json.dumps(made), encoding="utf-8")
+    monkey = pytest.MonkeyPatch()
+    try:
+        monkey.setattr(check, "BENCH_DIR", tmp_path / "bench")
+        (tmp_path / "bench" / "reference").mkdir(parents=True)
+        (tmp_path / "bench" / "reference" / f"{ROW}.json").write_text(
+            json.dumps(made), encoding="utf-8"
+        )
+        check.reference.cache_clear()
+        held = check.reference(ROW)
+        assert held is not None
+        assert held.language_named is True
+    finally:
+        monkey.undo()
+        check.reference.cache_clear()
+    shipped = check.reference(ROW)
+    assert shipped is not None
+    assert shipped.language_named is False
 
 
 def test_a_missed_bar_is_said_and_ends_with_status_1(

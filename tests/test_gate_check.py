@@ -16,6 +16,7 @@ import dataclasses
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import sys
@@ -30,7 +31,7 @@ import pytest
 from tests import reader_stand_in
 from tests.test_gate_static import imports_of, is_or_under
 from wdva import cli
-from wdva.gate import benchrule, check, enginesetup, modelstore, readers, reading
+from wdva.gate import answer, benchrule, check, enginesetup, modelstore, readers, reading
 from wdva.gate.check import Judged, Machine, Result, Try
 from wdva.gate.errors import GateError
 from wdva.gate.readers import GIB, Readers, Row
@@ -2381,6 +2382,88 @@ def test_the_bars_shrink_with_the_questions_of_one_language() -> None:
     assert sum(data.questions[ident]["lang"] == "pl" for ident in data.draw) == 11
     assert check.bars(False, 11) == check.Bars(10, 1, None)
     assert check.bars(True, 30) == check.Bars(28, 1, 1)
+
+
+def spied_prompts(scene: Scene) -> list[Any]:
+    """Every prompt the stand-in for the model's process is given, as it is given."""
+    asked: list[Any] = []
+    real = reading.ReaderProcess.answer
+
+    def spy(self: reading.ReaderProcess, pieces: Any, **how: Any) -> dict[str, Any]:
+        asked.append(pieces)
+        return real(self, pieces, **how)
+
+    scene.monkeypatch.setattr(reading.ReaderProcess, "answer", spy)
+    return asked
+
+
+def told(pieces: Any) -> str | None:
+    """The language a prompt names to answer in, or ``None`` where it names none."""
+    text = " ".join(str(piece[1]) for piece in pieces)
+    named = re.findall(r"Answer in (\w+), the language of the question\.", text)
+    assert len(named) <= 1
+    if named:
+        assert answer.ANSWER_IN not in text
+        return named[0]
+    return None
+
+
+@pytest.mark.parametrize("named", [False, True])
+def test_the_check_names_the_language_where_its_reference_run_did(
+    scene: Scene, named: bool
+) -> None:
+    """Finding F4 of the b7 review: the check puts each question as the run of its reference
+    put it, naming the language to answer in (as the app does) only where that run did."""
+    asked = spied_prompts(scene)
+    held = dataclasses.replace(reference_for(scene.row), language_named=named)
+    found = scene.run(held=held)
+    assert found.complete
+    data = check.bench()
+    put = [ident for ident in data.draw if data.passages(held.passages, ident)]
+    assert len(asked) == len(put)
+    names = {"en": "English", "pl": "Polish"}
+    for ident, pieces in zip(put, asked, strict=True):
+        assert told(pieces) == (names[data.questions[ident]["lang"]] if named else None), ident
+
+
+def test_the_shipped_references_were_made_without_naming_the_language() -> None:
+    for row in readers.load().rows:
+        held = check.reference(row.id)
+        if held is not None:
+            assert held.language_named is False, row.id
+
+
+def test_a_reference_whose_language_named_is_not_true_or_false_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shipped = json.loads((check.BENCH_DIR / "reference" / f"{ROW_ID}.json").read_text())
+    (tmp_path / "reference").mkdir()
+    monkeypatch.setattr(check, "BENCH_DIR", tmp_path)
+    for value, good in ((True, True), (False, True), ("yes", False), (1, False)):
+        (tmp_path / "reference" / f"{ROW_ID}.json").write_text(
+            json.dumps({**shipped, "language_named": value})
+        )
+        check.reference.cache_clear()
+        try:
+            if good:
+                held = check.reference(ROW_ID)
+                assert held is not None
+                assert held.language_named is value
+            else:
+                with pytest.raises(check.CheckDataError, match="language_named"):
+                    check.reference(ROW_ID)
+        finally:
+            check.reference.cache_clear()
+
+
+def test_the_self_test_names_the_language_as_the_app_does(scene: Scene) -> None:
+    asked = spied_prompts(scene)
+    found = check.selftest(scene.row, listed=scene.listed, machine=scene.machine)
+    assert (found.line, found.code) == ("", 0)
+    (pieces,) = asked
+    data = check.bench()
+    assert data.questions[data.draw[0]]["lang"] == "en"
+    assert told(pieces) == "English"
 
 
 def test_the_self_test_of_a_row_for_polish_asks_a_polish_question(scene: Scene) -> None:

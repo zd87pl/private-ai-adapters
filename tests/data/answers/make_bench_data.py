@@ -720,6 +720,9 @@ def run_reference(
         },
         "answers": answers,
     }
+    if info.get("language_named") is True:
+        # The check then asks as this run asked (``check.Reference.language_named``).
+        reference["language_named"] = True
     return reference, missing, differ
 
 
