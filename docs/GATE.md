@@ -493,6 +493,9 @@ through the app's own path, with the three passages the box would find, on the L
 | Phi-4-mini-instruct, the file for 16 GB | 46 right, 16 wrong, 10 declined | 16 declined, 2 answered with an invention | 13 right |
 | gemma-4-E4B-it, the file for 32 GB | 48 right, 4 wrong, 20 declined | 18 declined, none invented | 15 right |
 
+For 3 of the 90 questions (1 of the 72, 2 of the 18) the search found no passage, so no model was
+asked; they count as declined, in both rows.
+
 What these numbers are, and what they are not:
 
 - **AI models marked the answers, not people.** An AI model that did not build this part read
