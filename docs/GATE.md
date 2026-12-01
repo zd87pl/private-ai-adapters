@@ -547,6 +547,17 @@ Until it is set to answer, the app does not use it, `wdva gate setup` does not o
 `wdva gate check` names it as not checked; `--reader bielik-minitron-7b-v3.0-instruct.q4_k_m`
 fetches and checks it by hand, on a Mac where it fits.
 
+**If you say yes to Bielik at setup, it answers your Polish questions.** Once it is set to answer,
+`wdva gate setup` offers it on a Mac where it fits as a second question, after the model for
+English, and its answer is no unless you type y. If its file is in the
+models folder, fits your Mac and may answer, every Polish question goes to it, and every English
+question to the model for English, even though the list's rule for English would keep the model
+for English on Polish questions too. That is your choice, and it has a measured cost: on the
+second set of Polish questions below it gave 5 wrong or invented answers where gemma-4-E4B-it gave
+1, and on a processor without a graphics processor it was three to four times slower; on the 90
+questions of the test its answers measured as well as the others'. Say no, or remove its file
+from the models folder, and the model for English answers Polish questions again.
+
 **It is offered because it is made for Polish, not because it measured better.** On the 24
 Polish questions of the test with an answer, its stored run was marked right on 16, against 13
 and 15 for the two models above: a difference within chance, and the test cannot show an
@@ -591,11 +602,13 @@ How a question finds its model:
   takes the language of most of the three passages found for it; if they cannot decide it
   either, English. On the 90 questions of the test and the 55 of the second set it decides every
   one right.
-- **Which model answers it.** Among the models offered for that language that fit your Mac and
-  may answer, the list's rule takes one (the same rule that picks the model for English, each
-  model with its own memory figure). A Polish question goes to the model for English where no
-  model of its own for Polish fits, where its file is not in the models folder, or where its
-  program refused the file in this session. The card's foot names the model that answered.
+- **Which model answers it.** A model offered for that language alone (Bielik, for Polish) comes
+  first, where it fits your Mac, may answer and its file is in the models folder. Otherwise,
+  among the models offered for that language that fit and may answer, the list's rule takes one
+  (the same rule that picks the model for English, each model with its own memory figure). A
+  Polish question goes to the model for English where no model of its own for Polish fits, where
+  its file is not in the models folder, or where its program refused the file in this session.
+  The card's foot names the model that answered.
 - **The model is told the language.** The instruction to it says "Answer in Polish, the
   language of the question." (or English). Where it finds no answer, the card says so in the
   page's own words and language, whatever words the model used: the Linux run saw Polish

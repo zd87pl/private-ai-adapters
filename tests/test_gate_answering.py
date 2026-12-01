@@ -1460,8 +1460,14 @@ def test_the_service_never_calls_the_model_under_a_lock_of_its_own() -> None:
 # -- a row for each language (decisions P2, Q5 and Q6) -------------------------------------------
 
 
-def with_polish_row(computer: Computer, *, peak_of: readers.Row) -> readers.Row:
-    """The made-up list with a row offered for Polish only, better marked than the others."""
+def with_polish_row(
+    computer: Computer, *, peak_of: readers.Row, worse: bool = False, status: str | None = None
+) -> readers.Row:
+    """The made-up list with a row offered for Polish only, better marked than the others.
+
+    ``worse`` marks it worse than every other row instead (more wrong, fewer right),
+    so that the rule of D4 alone would never take it; ``status`` replaces its status.
+    """
     data = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
     rows = [row.as_dict() for row in computer.listed.rows]
     polish = json.loads(json.dumps(rows[0]))
@@ -1469,7 +1475,12 @@ def with_polish_row(computer: Computer, *, peak_of: readers.Row) -> readers.Row:
     polish["file"].update(name="polish-model-q4.gguf", sha256="ef" * 32)
     polish["memory"]["peak_bytes"] = peak_of.memory.peak_bytes
     for marking in polish["scores"][-1]["marked"]:
-        marking.update(wrong=0, declined=marking["declined"] + marking["wrong"])
+        if worse:
+            marking.update(right=marking["right"] - 4, wrong=marking["wrong"] + 4)
+        else:
+            marking.update(wrong=0, declined=marking["declined"] + marking["wrong"])
+    if status is not None:
+        polish["status"] = status
     data["rows"] = [*rows, polish]
     computer.listed = readers.parse(data)
     computer.small, computer.large, computer.other, made = computer.listed.rows
@@ -1508,6 +1519,75 @@ def test_a_polish_row_answers_polish_questions_where_it_fits_and_its_file_is_the
     # A file that cannot be the measured one is not there for this purpose.
     path.write_bytes(b"x")
     assert computer.facts().for_language("pl").row == computer.large
+
+
+def test_a_row_for_polish_alone_answers_polish_even_where_it_is_marked_worse(
+    computer: Computer,
+) -> None:
+    """Decision R1: the owner said yes to the Polish row at setup (its file is there), so it
+    answers Polish questions where it fits and may answer, whatever D4 says of its marks."""
+    polish = with_polish_row(computer, peak_of=computer.large, worse=True)
+    computer.put(computer.large)
+    assert readers.default_among([computer.large, polish]) == computer.large
+    # Its file is not there: the English row answers both.
+    found = computer.facts()
+    assert found.for_language("pl") is found
+    assert found.rows == ((computer.large, ("en", "pl")),)
+    # Its file is there: Polish questions go to it, English ones to the English row.
+    path = computer.put(polish)
+    found = computer.facts()
+    assert (found.row, found.state) == (computer.large, "ready")
+    assert found.for_language("en") is found
+    in_polish = found.for_language("pl")
+    assert (in_polish.row, in_polish.state, in_polish.file) == (polish, "ready", path)
+    assert found.rows == ((computer.large, ("en",)), (polish, ("pl",)))
+    # Where it does not fit, the English row answers both, whatever lies in the folder.
+    computer.memory = 16 * 2**30
+    found = computer.facts()
+    assert found.row == computer.small
+    assert found.for_language("pl") is found
+    computer.memory = 32 * 2**30
+    # A check that measured more than this computer's budget for it: no longer fits here.
+    computer.checked("check", polish, memory__fits_this=False, verdict__code=1)
+    assert computer.facts().for_language("pl").row == computer.large
+
+
+def test_a_row_for_polish_alone_that_may_not_answer_never_answers(computer: Computer) -> None:
+    polish = with_polish_row(computer, peak_of=computer.large, worse=True, status="measured")
+    computer.put(computer.large)
+    computer.put(polish)
+    assert not readers.may_answer(polish)
+    found = computer.facts()
+    assert found.for_language("pl") is found
+    assert found.rows == ((computer.large, ("en", "pl")),)
+
+
+def test_bielik_answers_polish_once_it_may_answer_and_its_file_is_there(
+    computer: Computer,
+) -> None:
+    """Decision R1 on the shipped Bielik row, made up as a marked run through the product's
+    path would leave it: its file there, Polish to Bielik, English to the English row."""
+    data = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
+    rows = [row.as_dict() for row in computer.listed.rows[:2]]
+    bielik = next(row for row in data["rows"] if row["languages"] == ["pl"])
+    marked = json.loads(json.dumps(rows[0]["scores"][-1]))
+    for marking in marked["marked"]:
+        marking.update(right=49, wrong=10, declined=13, invented=0, absent_declined=18)
+    bielik["scores"].append(marked)
+    bielik["file"]["bytes"] = 64  # a made-up file: the folder holds 64 bytes, not 4.5 GB
+    data["rows"] = [*rows, bielik]
+    for state in ("measured", "product-path"):
+        bielik["status"] = state
+        computer.listed = readers.parse(data)
+        computer.small, computer.large, made = computer.listed.rows
+        computer.put(computer.large)
+        # Its file is not there yet.
+        assert computer.facts().for_language("pl").row == computer.large
+        computer.put(made)
+        found = computer.facts()
+        assert found.row == computer.large
+        assert found.for_language("pl").row == (made if state == "product-path" else computer.large)
+        (computer.folder / made.file.name).unlink()
 
 
 def test_the_saved_check_of_every_row_counts(computer: Computer) -> None:

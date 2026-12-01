@@ -1091,6 +1091,19 @@ def default_among(rows: Sequence[Row]) -> Row | None:
     return min(close, key=lambda row: (not row.by_its_maker, row.file.bytes))
 
 
+def default_for(rows: Sequence[Row], language: str) -> Row | None:
+    """The row that answers questions in ``language`` among ``rows``, or ``None``.
+
+    A row offered for that language only (its ``languages`` is that one code)
+    comes first, where one of ``rows`` may answer: the rule of
+    :func:`default_among` decides among those alone. Otherwise that rule decides
+    among all of ``rows`` (decision R1). Whoever calls hands in the rows that
+    fit the computer and, where it matters, whose file is present.
+    """
+    alone = default_among([row for row in rows if row.languages == (language,)])
+    return alone if alone is not None else default_among(rows)
+
+
 def fitting(
     memory_bytes: int,
     gpu_limit_bytes: int | None = None,
@@ -1131,10 +1144,11 @@ def choose(
 
     Without ``reader`` it is the default among the rows of :func:`fitting`:
     only rows whose run through the product's own path is marked. That is what
-    the app calls. With ``language`` the rule of :func:`default_among` decides
-    among the rows offered for that language only, each with its own figure
-    of memory: so a computer can have one row for English and another for
-    Polish, or one row for both.
+    the app calls. With ``language`` the rule of :func:`default_for` decides
+    among the rows offered for that language, each with its own figure of
+    memory: a row offered for that language alone first, then the rule of
+    :func:`default_among`. So a computer can have one row for English and
+    another for Polish, or one row for both.
 
     With ``reader``, a row's id as it is given to ``--reader`` in a terminal,
     it is that row when it :func:`can_be_named` and fits this computer, and
@@ -1144,11 +1158,10 @@ def choose(
     against a budget, and a named row is taken as it is.
     """
     if reader is None:
-        return default_among(
-            fitting(
-                memory_bytes, gpu_limit_bytes, without=without, readers=readers, language=language
-            )
+        able = fitting(
+            memory_bytes, gpu_limit_bytes, without=without, readers=readers, language=language
         )
+        return default_among(able) if language is None else default_for(able, language)
     listed = load() if readers is None else readers
     row = row_by_id(reader, readers=listed)
     if row is None or row.id in without or not can_be_named(row):

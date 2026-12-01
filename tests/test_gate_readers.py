@@ -1521,3 +1521,60 @@ def test_the_shipped_list_offers_both_old_rows_for_both_languages_and_bielik_for
     assert readers.fitting(32 * GIB, readers=marked, language="pl")[-1].id == POLISH_ROW
     assert POLISH_ROW not in [one.id for one in readers.fitting(16 * GIB, readers=marked)]
     assert chosen(marked, 32, language="en") == second.id
+
+
+# -- a row offered for one language only comes first for it (decision R1) -----------------------
+
+
+def test_a_row_offered_for_one_language_only_comes_first_for_that_language() -> None:
+    """Decision R1: for a language, a row offered for it alone, where it fits and may answer,
+    is chosen before rows offered for several, whatever the rule of D4 would say between them."""
+    listed = made_up(
+        with_languages(
+            made_up_row("both", needs_gb=4.6, right=48, wrong=2, invented=0), "en", "pl"
+        ),
+        with_languages(made_up_row("polish", needs_gb=8.4, right=44, wrong=8, invented=3), "pl"),
+    )
+    # The rule of D4 alone keeps the row of both languages: more right, fewer wrong.
+    assert readers.default_among(readers.fitting(32 * GIB, readers=listed, language="pl")).id == (
+        "both"
+    )
+    assert readers.default_for(
+        readers.fitting(32 * GIB, readers=listed, language="pl"), "pl"
+    ).id == ("polish")
+    assert chosen(listed, 32, language="pl") == "polish"
+    assert chosen(listed, 32, language="en") == "both"
+    # Where it does not fit, or a check found it too large here, D4 as built decides.
+    assert chosen(listed, 16, language="pl") == "both"
+    assert chosen(listed, 32, language="pl", without={"polish"}) == "both"
+    # Where it may not answer (its run through the product's path is not marked), never.
+    unmarked = made_up(
+        with_languages(made_up_row("both", needs_gb=4.6, wrong=2, invented=0), "en", "pl"),
+        with_languages(made_up_row("polish", needs_gb=8.4, status="measured"), "pl"),
+    )
+    assert chosen(unmarked, 32, language="pl") == "both"
+    # Between several rows of that language alone, the rule of D4 decides among those.
+    several = made_up(
+        with_languages(made_up_row("both", needs_gb=4.6, wrong=2, invented=0), "en", "pl"),
+        with_languages(made_up_row("polish-a", needs_gb=8.4, right=44, wrong=9), "pl"),
+        with_languages(made_up_row("polish-b", needs_gb=8.4, right=44, wrong=3), "pl"),
+    )
+    assert chosen(several, 32, language="pl") == "polish-b"
+    assert readers.default_for([], "pl") is None
+
+
+def test_bielik_once_it_may_answer_is_the_row_for_polish_where_it_fits() -> None:
+    """Decision R1 on the shipped list: Bielik, offered for Polish only, marked worse than
+    Gemma on the 90's counts, answers Polish once its status is "product-path"."""
+    first, second, _ = readers.load().rows
+    data = shipped()
+    row = data["rows"][2]
+    row["scores"].append(product_score(49, 10, 0))
+    row["status"] = "product-path"
+    marked = readers.parse(data)
+    assert chosen(marked, 32, language="pl") == POLISH_ROW
+    assert chosen(marked, 128, language="pl") == POLISH_ROW
+    assert chosen(marked, 32, language="en") == second.id
+    assert chosen(marked, 16, language="pl") == first.id
+    # With its status "measured", as the list ships it, it never answers.
+    assert chosen(readers.load(), 32, language="pl") == second.id

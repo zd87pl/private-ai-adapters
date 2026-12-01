@@ -321,8 +321,9 @@ def facts(*, demo: bool) -> Facts:
     one; ready.
 
     Among the rows that fit and whose file lies in the folder, the one the
-    list ranks first answers. If none lies there, the row named is the one the
-    list would take.
+    list ranks first answers, a row offered for the question's language alone
+    before the others (decision R1). If none lies there, the row named is the
+    one the list would take.
     """
     if demo:
         return _without("demo", 0)
@@ -357,7 +358,7 @@ def facts(*, demo: bool) -> Facts:
     # has no row of its own here.
     fitting = readers.fitting(memory, without=too_large, readers=listed, language=language.ENGLISH)
     there = [row for row in fitting if modelstore.state(row) == modelstore.PRESENT]
-    row = readers.default_among(there or fitting)
+    row = readers.default_for(there, language.ENGLISH) if there else readers.default_among(fitting)
     if row is None:
         return _without("no_fit", memory)
     try:
@@ -383,14 +384,16 @@ def facts(*, demo: bool) -> Facts:
         version,
     )
     # Another language gets a row of its own only where one fits and its file lies in the
-    # folder (decision Q5); otherwise the row above answers its questions too.
+    # folder (decision Q5); otherwise the row above answers its questions too. A row offered
+    # for that language alone comes first (decision R1): its file is there only if the owner
+    # said yes to it at setup.
     others: dict[str, Facts] = {}
     for code in language.LANGUAGES:
         if code == language.ENGLISH:
             continue
         able = readers.fitting(memory, without=too_large, readers=listed, language=code)
-        own = readers.default_among(
-            [one for one in able if modelstore.state(one) == modelstore.PRESENT]
+        own = readers.default_for(
+            [one for one in able if modelstore.state(one) == modelstore.PRESENT], code
         )
         if own is None or own.id == row.id:
             continue
