@@ -548,7 +548,7 @@ async function runA(browser, files) {
     check(walk.counter.presses.length === 0, `pairing took a press: ${walk.counter.presses.join(' | ')}`);
   });
 
-  await step('A: "Create my vault" opens Home for a new vault: three cards, one sentence, 15 things to press of which 8 in the column, and "Choose a file" the filled one', async () => {
+  await step('A: "Create my vault" opens Home for a new vault: three cards, one sentence, 15 things to press of which 8 in the column (one more of each with the answers command), and "Choose a file" the filled one', async () => {
     await create(walk);
     await page.locator('#first-title').waitFor({ state: 'visible', timeout: WAIT });
     check(walk.address() === '#/home', `the address is ${walk.address()}`);
@@ -564,10 +564,15 @@ async function runA(browser, files) {
     const sentences = (await page.locator('#main .home-say').allTextContents()).map(trimmed);
     check(JSON.stringify(sentences) === JSON.stringify([en('home.new.say.1'), en('home.connect.say.1')]), `the sentences of the new Home are ${JSON.stringify(sentences)}`);
     await saysText(walk, '#ask-nodocs', 'ask.say.1.nodocs');
+    // The app looks at this computer for answers. Where it names a command for them (no engine, as in CI,
+    // or no model file), Home shows it above the box with one "Copy"; where answers are ready, nothing.
+    const block = (await walk.state()).answers || {};
+    const copy = block.state !== 'ready' && block.command ? 1 : 0;
+    check((await walk.count('#answers-copy')) === copy, `Home shows ${await walk.count('#answers-copy')} "Copy" of the answers command, not ${copy}, for the state ${block.state}`);
     const all = await pressables(walk, 'body');
     const column = await pressables(walk, '#main');
-    check(column.length === 8, `the column of the new Home has ${column.length} things to press, not 8: ${column.join(', ')}`);
-    check(all.length === 15, `the new Home has ${all.length} things to press, not 15: ${all.join(', ')}`);
+    check(column.length === 8 + copy, `the column of the new Home has ${column.length} things to press, not ${8 + copy}: ${column.join(', ')}`);
+    check(all.length === 15 + copy, `the new Home has ${all.length} things to press, not ${15 + copy}: ${all.join(', ')}`);
     // One filled button: "Choose a file". The box is off until there is a document.
     const filled = await page.locator('.btn-primary').evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().width > 0).map((node) => node.textContent.trim()));
     check(JSON.stringify(filled) === JSON.stringify([en('home.new.card1.button')]), `the filled buttons are ${JSON.stringify(filled)}`);
