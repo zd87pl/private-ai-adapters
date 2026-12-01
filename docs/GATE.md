@@ -477,7 +477,8 @@ wdva gate app
 **6. Ask.** Type a question into "Ask your documents" and press "Ask".
 [Ask your documents](#ask-your-documents) says what the card shows and what each line on it
 means. From the first screen of the page it is three presses to the first answer: "Create my
-vault", "Choose a file" or "Use a sample document", and "Ask". The first question after a start
+vault", "Choose a file" or "Use a sample document", and "Ask"; between them you type the
+passphrase twice and the question. The first question after a start
 also loads the model, which takes longer than the later ones.
 
 ### How often the model was wrong in our test
