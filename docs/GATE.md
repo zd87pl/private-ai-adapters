@@ -463,7 +463,8 @@ to send; read it first, it is plain text. `wdva gate check --full` asks all 90 q
 test instead of 30, three times the work.
 
 You can ask on Home without having run the check. Until it has passed, every answer says "Not
-yet checked on this computer."
+yet checked on this computer." A check that fails also replaces the pass it found before: after
+you have put the fault right, run `wdva gate check` again, or the answers go on saying so.
 
 **4. Start Locktender**, as before:
 
