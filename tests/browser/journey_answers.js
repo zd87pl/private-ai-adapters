@@ -36,7 +36,9 @@
 //        the box then showing the passage an app would get; loading and writing; every mark of
 //        an answer; an answer that is none; nothing found; "Stop"; the model busy; the model's
 //        program ended, too slow, out of memory, a file it refuses; leaving Home; a lock while
-//        it writes; too many questions; the card on Settings and the part of "How it works".
+//        it writes; too many questions; the card on Settings and the part of "How it works";
+//        a model of its own for Polish questions: the swap of the program on a Polish
+//        question, the card's foot, and Settings listing each model with its language.
 //        BPL is the same walk in Polish.
 //   C    a demo: it has no model and says so, and the box works as before.
 //   D    this computer as it is, with nothing put in the place of anything: where answers are
@@ -203,6 +205,9 @@ const NOT_READY = {
 const MARK = { number: 'answer.result.number', nosource: 'answer.result.nosource', quote: 'answer.result.quote', cut: 'answer.result.cut', both: 'answer.result.both', two: 'answer.result.two', several: 'answer.result.several', marker: 'answer.result.marker' };
 
 const trimmed = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+
+/** The row of the list offered for Polish questions only, which the walk gives Polish questions of their own model. */
+const POLISH_ROW = 'bielik-minitron-7b-v3.0-instruct.q4_k_m';
 
 /** The run that was begun last. */
 let lastWalk = null;
@@ -696,7 +701,9 @@ async function statesRun(browser, name, code) {
     await openPage(page, 'settings');
     const reader = (await walk.state()).answers.reader;
     const facts = (await page.locator('#main .answers-facts dd').allTextContents()).map(trimmed);
-    check(JSON.stringify(facts) === JSON.stringify([reader.name, reader.maker, reader.licence]), `the card names ${JSON.stringify(facts)}`);
+    // One model answers questions in both languages here, and the card says so.
+    check(JSON.stringify(reader.languages) === JSON.stringify(['en', 'pl']), `the model answers ${JSON.stringify(reader.languages)}`);
+    check(JSON.stringify(facts) === JSON.stringify([reader.name, worded(walk, code, 'settings.answers.label.lang.both'), reader.maker, reader.licence]), `the card names ${JSON.stringify(facts)}`);
     await saysKey(walk, '#settings-answers-file', code, reader.own_file ? 'settings.answers.status.file.maker' : 'settings.answers.status.file.third', { bits: reader.bits });
     await saysKey(walk, '#settings-answers-counts', code, 'settings.answers.status.counts', { right: reader.counts.right });
     await saysKey(walk, '#settings-answers-checked', code, 'settings.answers.status.checked');
@@ -723,6 +730,44 @@ async function statesRun(browser, name, code) {
     check(!how.some((text) => /\{[a-z]+\}/.test(text)), `"How it works" shows a place without its value: ${how.filter((text) => /\{[a-z]+\}/.test(text))}`);
     if (code === 'en') await walk.picture('a17-how-answers', { whole: true });
     await openPage(page, 'home');
+  });
+
+  await step(`${name}: a model of its own for Polish questions: a Polish question ends the loaded program and starts the other, "Loading the model…" as for a first question, one program at a time; the card's foot names the model that answered; Settings lists each model with the language of its questions`, async () => {
+    await ready({ polish_row: POLISH_ROW, polish_checked: null, polish_file_limit: true });
+    const block = (await walk.state()).answers;
+    check(block.readers.length === 2 && block.readers[1].id === POLISH_ROW, `the app lists ${JSON.stringify(block.readers.map((one) => one.id))}`);
+    const [english, polish] = block.readers;
+    // The question of this run's language goes to its model; the box says it loads when that is another than the one loaded.
+    const wanted = code === 'pl' ? polish : english;
+    const before = standIns(walk);
+    const seen = new Set();
+    const watching = setInterval(() => page.locator('#ask-working').textContent({ timeout: 500 }).then((text) => seen.add(trimmed(text)), () => {}), 50);
+    await askForCard(walk, asked.answer[0]);
+    clearInterval(watching);
+    check((await walk.text('#answer-foot .answer-reader')) === wanted.name, `the foot names "${await walk.text('#answer-foot .answer-reader')}", not ${wanted.name}`);
+    await onlyTheTable(walk, '#answer', code, [wanted.name]);
+    const after = standIns(walk);
+    check(after.length === 1, `${after.length} processes of the stand-in run after the answer`);
+    if (code === 'pl') {
+      check(seen.has(worded(walk, code, 'answer.status.loading')), 'a question for the other model did not say "Loading the model…"');
+      check(before.length === 0 || !before.includes(after[0]), 'the program of the other model was kept');
+      await walk.picture('a18-answer-polish-model', { whole: true });
+    } else {
+      check(!seen.has(worded(walk, code, 'answer.status.loading')), 'a question for the loaded model said "Loading the model…"');
+    }
+    await openPage(page, 'settings');
+    const card = '#main section[aria-labelledby="setting-answers"]';
+    const first = (await page.locator('#settings-answers-model dd').allTextContents()).map(trimmed);
+    const second = (await page.locator('#settings-answers-model-2 dd').allTextContents()).map(trimmed);
+    check(JSON.stringify(first) === JSON.stringify([english.name, worded(walk, code, 'settings.answers.label.lang.en'), english.maker, english.licence]), `the first model is listed as ${JSON.stringify(first)}`);
+    check(JSON.stringify(second) === JSON.stringify([polish.name, worded(walk, code, 'settings.answers.label.lang.pl'), polish.maker, polish.licence]), `the second model is listed as ${JSON.stringify(second)}`);
+    await saysKey(walk, '#settings-answers-checked-2', code, 'answer.status.unchecked');
+    await saysKey(walk, '#settings-answers-limit-2', code, 'settings.answers.status.limit.on');
+    await onlyTheTable(walk, card, code);
+    await page.locator(card).scrollIntoViewIfNeeded();
+    await walk.picture(`a19-settings-two-models${code === 'pl' ? '-polish' : ''}`, { whole: true });
+    await openPage(page, 'home');
+    await ready();
   });
 
   await step(`${name}: what a simple check found stands under the model's words, one line each: a number that is in no passage, no matching sentence (the passages are then open), quoted words that are in no passage, an answer cut off, an answer that also says it found nothing, a question that asks two things, a marker of the model in a passage`, async () => {

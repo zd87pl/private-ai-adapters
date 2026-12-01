@@ -902,7 +902,15 @@ def test_the_block_with_made_up_facts(
             "bits": ROW.file.bits,
             "own_file": ROW.file.by_maker,
             "counts": block["reader"]["counts"],
+            "languages": ["en", "pl"],
         },
+        "readers": [
+            {
+                **block["reader"],
+                "checked": None,
+                "file_limit": True,
+            }
+        ],
         "checked": None,
         "gpu": None,
         "file_limit": True,
@@ -930,6 +938,7 @@ def test_the_block_with_made_up_facts(
         assert block["command"] == ("wdva gate setup" if word in with_command else None)
     answers.facts = made_up(answers.folder, "no_fit", row=None, file=None)
     assert unlocked.state()["answers"]["reader"] is None
+    assert unlocked.state()["answers"]["readers"] == []
     # The passphrase for the box moves the block's time with the trial's.
     gate_clock.advance(seconds=30)
     unlocked.reauth(passphrase=gs.PASSPHRASE, scope="trial")
@@ -1285,7 +1294,9 @@ def test_the_real_facts_reach_the_block(
             "bits": 4,
             "own_file": True,
             "counts": {"right": 48, "wrong": [6, 8], "invented": [2, 2]},
+            "languages": ["en", "pl"],
         }
+        assert [one["id"] for one in block["readers"]] == ["larger-model.q4"]
         assert block["checked"] == {
             "date": "2026-11-27T10:00:00Z",
             "same": 29,
@@ -1357,6 +1368,7 @@ def test_a_demo_has_no_model_and_says_so(
             "check_command": "wdva gate check",
             "memory_bytes": 0,
             "reader": None,
+            "readers": [],
             "checked": None,
             "gpu": None,
             "file_limit": True,
@@ -1850,3 +1862,33 @@ def test_the_page_says_a_decline_in_its_own_words() -> None:
     drawn = card.index("reply.answer")
     branch = card.rindex("declined\n      ?", 0, drawn)
     assert 't("answer.result.declined")' in card[branch:drawn]
+
+
+def test_the_block_lists_each_model_with_the_languages_it_answers(
+    unlocked: GateService, answers: Answers
+) -> None:
+    """Decision P2.7: Settings lists each model with its language."""
+    with_polish(
+        answers,
+        checked={"date": "2026-11-28", "same": 10, "n": 11, "seconds": 40.0},
+        file_limit=False,
+    )
+    block = unlocked.state()["answers"]
+    assert block["reader"]["id"] == ROW.id
+    assert block["reader"]["languages"] == ["en"]
+    first, second = block["readers"]
+    assert (first["id"], first["languages"], first["checked"], first["file_limit"]) == (
+        ROW.id,
+        ["en"],
+        None,
+        True,
+    )
+    assert (second["id"], second["name"], second["languages"]) == (
+        POLISH_ROW.id,
+        POLISH_ROW.name,
+        ["pl"],
+    )
+    assert second["checked"] == {"date": "2026-11-28", "same": 10, "n": 11, "seconds": 40.0}
+    assert second["file_limit"] is False
+    assert set(second) == set(first)
+    json.dumps(block, allow_nan=False)

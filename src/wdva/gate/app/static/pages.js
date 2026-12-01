@@ -426,45 +426,67 @@ function testCounts(state) {
   return { right: reader.counts.right, wrong: span(reader.counts.wrong), invented: span(reader.counts.invented) };
 }
 
+/** The counts of one model, as the places of the two texts that say them; null where it has none. */
+function countsOf(reader) {
+  if (!reader || !reader.counts) return null;
+  return { right: reader.counts.right, wrong: span(reader.counts.wrong), invented: span(reader.counts.invented) };
+}
+
+/** The languages of the questions a model answers here, as one of three texts. */
+const LANGUAGES = { en: "settings.answers.label.lang.en", pl: "settings.answers.label.lang.pl", "en pl": "settings.answers.label.lang.both" };
+
+/**
+ * One model of the card "Answers": which model, the languages of the questions it answers
+ * here, who made it and under which licence, who made the file, how it did on the test
+ * questions, whether it was checked on this computer, and whether its program may write
+ * files. The first model's lines keep their ids; a second one's get "-2" after them.
+ */
+function answersModel(ctx, block, reader, place) {
+  const id = (name) => (place ? `${name}-${place + 1}` : name);
+  const counts = countsOf(reader);
+  const checked = place ? reader.checked : block.checked;
+  const limit = place ? reader.file_limit : block.file_limit;
+  const languages = LANGUAGES[(reader.languages || []).join(" ")];
+  const facts = [
+    ["settings.answers.label.model", reader.name],
+    ["settings.answers.label.languages", languages ? t(languages) : null],
+    ["settings.answers.label.maker", reader.maker],
+    ["settings.answers.label.licence", reader.licence],
+  ];
+  return [
+    el(
+      "dl",
+      { class: "answers-facts", key: `facts-${place}`, id: id("settings-answers-model") },
+      facts.filter(([_key, value]) => value).map(([key, value]) => el("div", { key }, el("dt", null, t(key)), el("dd", null, value))),
+    ),
+    el(
+      "div",
+      { class: "answers-lines", key: `lines-${place}` },
+      el("p", { id: id("settings-answers-file") }, t(reader.own_file ? "settings.answers.status.file.maker" : "settings.answers.status.file.third", { bits: reader.bits })),
+      counts ? el("p", { id: id("settings-answers-counts") }, t("settings.answers.status.counts", counts)) : null,
+      el("p", { id: id("settings-answers-checked") }, checked ? t("settings.answers.status.checked", { date: day(checked.date, ctx.now) }) : t("answer.status.unchecked")),
+      !checked && block.check_command ? terminalLine(ctx, id("settings-answers-check-copy"), block.check_command) : null,
+      el("p", { id: id("settings-answers-limit") }, t(limit ? "settings.answers.status.limit.on" : "settings.answers.status.limit.off")),
+    ),
+  ];
+}
+
 /**
  * The card "Answers" of Settings. While the model answers nothing: why, and the
- * command. Otherwise: which model answers, who made it and under which licence, who
- * made the file, how it did on the test questions, whether it was checked on this
- * computer, and whether its program may write files.
+ * command. Otherwise each model that answers here, with the languages of the questions
+ * it answers: one model for English and Polish, or one for each (decision P2.7).
  */
 function answersCard(ctx) {
   const block = ctx.state.answers;
   if (!block) return null;
   const reader = block.reader;
-  const counts = testCounts(ctx.state);
-  const facts = [
-    ["settings.answers.label.model", reader ? reader.name : null],
-    ["settings.answers.label.maker", reader ? reader.maker : null],
-    ["settings.answers.label.licence", reader ? reader.licence : null],
-  ];
+  const readers = block.readers && block.readers.length ? block.readers : reader ? [reader] : [];
   return el(
     "section",
     { class: "setting-block", key: "answers", "aria-labelledby": "setting-answers" },
     el("h2", { class: "block-title", id: "setting-answers" }, t("settings.answers.title")),
     answersState(ctx, "settings-answers"),
-    block.state === "ready" && reader
-      ? [
-          el(
-            "dl",
-            { class: "answers-facts", key: "facts" },
-            facts.filter(([_key, value]) => value).map(([key, value]) => el("div", { key }, el("dt", null, t(key)), el("dd", null, value))),
-          ),
-          el(
-            "div",
-            { class: "answers-lines", key: "lines" },
-            el("p", { id: "settings-answers-file" }, t(reader.own_file ? "settings.answers.status.file.maker" : "settings.answers.status.file.third", { bits: reader.bits })),
-            counts ? el("p", { id: "settings-answers-counts" }, t("settings.answers.status.counts", counts)) : null,
-            el("p", { id: "settings-answers-checked" }, block.checked ? t("settings.answers.status.checked", { date: day(block.checked.date, ctx.now) }) : t("answer.status.unchecked")),
-            !block.checked && block.check_command ? terminalLine(ctx, "settings-answers-check-copy", block.check_command) : null,
-            el("p", { id: "settings-answers-limit" }, t(block.file_limit ? "settings.answers.status.limit.on" : "settings.answers.status.limit.off")),
-          ),
-        ]
-      : null,
+    block.state === "ready" && reader ? readers.map((one, place) => answersModel(ctx, block, one, place)) : null,
   );
 }
 

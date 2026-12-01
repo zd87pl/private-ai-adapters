@@ -485,14 +485,42 @@ def _reader(row: Row | None) -> JSONObject | None:
     }
 
 
+def _readers(found: Facts) -> list[JSONObject]:
+    """Each model that answers here, the first being :attr:`Facts.row`, with its languages."""
+    out: list[JSONObject] = []
+    for row, codes in found.rows:
+        own = (
+            found
+            if row is found.row
+            else next((one for one in found.by_language.values() if one.row is row), found)
+        )
+        entry = _reader(row) or {}
+        entry["languages"] = list(codes)
+        entry["checked"] = None if own.checked is None else dict(own.checked)
+        entry["file_limit"] = own.file_limit
+        out.append(entry)
+    return out
+
+
 def block(found: Facts, trial_until: str | None) -> JSONObject:
-    """The block ``answers`` of the app's state while the vault is unlocked."""
+    """The block ``answers`` of the app's state while the vault is unlocked.
+
+    ``reader`` is the model for English questions (and for any language that
+    has no model of its own here); ``readers`` lists every model that answers
+    here, that one first, each with the languages of the questions it answers
+    (``languages``), its own ``checked`` and its own ``file_limit``.
+    """
+    readers_here = _readers(found)
+    reader = _reader(found.row)
+    if reader is not None and readers_here:
+        reader["languages"] = readers_here[0]["languages"]
     return {
         "state": found.state,
         "command": SETUP_COMMAND if found.state in _WITH_COMMAND else None,
         "check_command": CHECK_COMMAND,
         "memory_bytes": found.memory_bytes,
-        "reader": _reader(found.row),
+        "reader": reader,
+        "readers": readers_here,
         "checked": None if found.checked is None else dict(found.checked),
         "gpu": found.gpu,
         "file_limit": found.file_limit,

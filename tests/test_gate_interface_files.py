@@ -2621,16 +2621,22 @@ def test_what_keeps_the_model_from_answering_is_read_from_the_state_alone() -> N
     line = function_body(pages, "function terminalLine(ctx, id, command) {")
     assert 'copyLine(ctx, id, command, t("answers.label.terminal"))' in line
     assert "terminalLine(ctx, `${id}-copy`, block.command)" in state
-    assert 'terminalLine(ctx, "settings-answers-check-copy", block.check_command)' in card
+    # Each model of the card has its lines; the first keeps the ids it always had.
+    model = function_body(pages, "function answersModel(ctx, block, reader, place) {")
+    assert "answersModel(ctx, block, one, place)" in card
+    assert 'terminalLine(ctx, id("settings-answers-check-copy"), block.check_command)' in model
+    assert "const id = (name) => (place ? `${name}-${place + 1}` : name);" in model
+    assert "ctx.data" not in model
     for name in ("home.js", "pages.js", "gateway.js", "main.js", "api.js"):
         for text in quoted_texts(scripts()[name]):
             for word in ("wdva gate", "pip install", "uv tool", "uv pip", "huggingface", "github"):
                 assert word not in text.lower(), f"{name} holds {text!r}"
     # No number of the model's test stands in a script: the counts are the state's.
-    counts = function_body(pages, "function testCounts(state) {")
-    assert "reader.counts.right" in counts
-    assert "span(reader.counts.wrong)" in counts
-    assert "span(reader.counts.invented)" in counts
+    for name in ("function testCounts(state) {", "function countsOf(reader) {"):
+        counts = function_body(pages, name)
+        assert "reader.counts.right" in counts
+        assert "span(reader.counts.wrong)" in counts
+        assert "span(reader.counts.invented)" in counts
     how = function_body(pages, "function howAnswers(ctx, part) {")
     assert "const counts = testCounts(ctx.state);" in how
     assert 'const OF_THE_TEST = ["how.answers.2", "how.answers.3"];' in pages

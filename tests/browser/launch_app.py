@@ -45,7 +45,10 @@ product reads none of these variables and has no option for either.
     ``answering.STATES``, default ``ready``), ``row`` (the id of a row of the
     list of measured models, default the first), ``checked`` (``date``,
     ``same``, ``n``, ``seconds``, or null), ``gpu``, ``file_limit``,
-    ``memory_bytes`` and ``file``. A state that names no model on the real
+    ``memory_bytes``, ``file`` and ``polish_row`` (the id of a row that answers
+    Polish questions here, with its file in the same place, and with
+    ``polish_checked`` and ``polish_file_limit`` of its own; left out, the
+    first row answers both languages). A state that names no model on the real
     page names none here. A demo says ``demo`` whatever the file holds.
 ``GATE_ANSWER_SECONDS=N``
     The one deadline of a question, in place of 120 seconds.
@@ -57,6 +60,7 @@ a test module and pytest does not collect it.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import shutil
@@ -93,7 +97,7 @@ def make_up_facts(file: str) -> None:
             return answering.Facts(state, None, None, None, None, None, None, True, memory)
         listed = readers.load()
         row = readers.row_by_id(str(told.get("row", listed.rows[0].id)), readers=listed)
-        return answering.Facts(
+        found = answering.Facts(
             state=state,
             row=row,
             # The stand-in holds itself against no file of an engine.
@@ -105,6 +109,17 @@ def make_up_facts(file: str) -> None:
             file_limit=bool(told.get("file_limit", True)),
             memory_bytes=memory,
         )
+        polish = told.get("polish_row")
+        if polish is None or state != answering.READY:
+            return found
+        own = readers.row_by_id(str(polish), readers=listed)
+        in_polish = dataclasses.replace(
+            found,
+            row=own,
+            checked=told.get("polish_checked"),
+            file_limit=bool(told.get("polish_file_limit", True)),
+        )
+        return dataclasses.replace(found, by_language={"pl": in_polish})
 
     answering.facts = facts
     # Every look reads the file, so a step that writes it is seen at the page's next question.

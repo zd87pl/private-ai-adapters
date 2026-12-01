@@ -392,7 +392,10 @@ SENT_ON = {"ask.sample.question", "connect.ask.start"}
 # counts lost the word "trial": with one window for the box and the trial they count every
 # question. The long explanations of all this stand under "How it works", which has no
 # budget.
-WORDS_AT_MOST = 3394
+# Then 7 more, on purpose, for a model for each language (decision P2.7): the card "Answers"
+# of Settings names the languages of the questions each model answers, under a label of two
+# words and in one of three values ("English", "Polish", "English and Polish").
+WORDS_AT_MOST = 3401
 
 
 def unit_of(stem: str) -> list[str]:
