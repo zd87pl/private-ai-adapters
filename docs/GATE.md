@@ -540,9 +540,10 @@ Bielik-Minitron-7B-v3.0-Instruct (SpeakLeash, Apache-2.0 licence), as the 4-bit 
 published, 4.5 GB (4,501,556,256 bytes), about 8.2 GB of memory while it answers, measured on
 Linux. It needs a Mac with 32 GB or more.
 
-**It does not answer yet.** It is on the list as measured: its run through the app's own path
-was made (on the Linux machine, with up to 160 new tokens an answer), but its answers have not
-been marked. Until they are, the app does not use it, `wdva gate setup` does not offer it, and
+**It does not answer yet.** It is on the list as measured: its run of the 90 through the app's
+own path was made (on the Linux machine, with up to 160 new tokens an answer), but those answers
+have not been marked; its answers to the second set of Polish questions have been (below).
+Until it is set to answer, the app does not use it, `wdva gate setup` does not offer it, and
 `wdva gate check` names it as not checked; `--reader bielik-minitron-7b-v3.0-instruct.q4_k_m`
 fetches and checks it by hand, on a Mac where it fits.
 
@@ -550,18 +551,43 @@ fetches and checks it by hand, on a Mac where it fits.
 Polish questions of the test with an answer, its stored run was marked right on 16, against 13
 and 15 for the two models above: a difference within chance, and the test cannot show an
 advantage well, with 24 Polish questions and every good model near what the search lets it
-reach. Before its numbers are trusted, a second set of 55 Polish questions (45 with an answer,
-10 without, about the two Polish documents of the test and two new invented ones, a lease and a
-diabetes clinic's card) was written by an AI model that saw no model's answers. Every model
-offered for Polish is run on it through the app's path, and the answers are marked as the 90
-were. That set ships beside the test (`questions-pl2.jsonl`); its passages were found in a vault
-of its own, so the 90 and every count above stay as they were.
+reach. So a second set of 55 Polish questions (45 with an answer, 10 without, about the two
+Polish documents of the test and two new invented ones, a lease and a diabetes clinic's card)
+was written by an AI model that saw no model's answers. That set ships beside the test
+(`questions-pl2.jsonl`); its passages were found in a vault of its own, so the 90 and every
+count above stay as they were. Each of the three models answered it through the app's own path,
+on the Linux machine's processor:
+
+| | Of the 45 with an answer | Of the 10 without | Answers not in Polish | Seconds an answer, median (slowest) |
+| --- | --- | --- | --- | --- |
+| Phi-4-mini-instruct | 31 right, 7 wrong, 7 declined | 6 declined, 4 invented | none | 18 (27) |
+| gemma-4-E4B-it | 32 right, 0 wrong, 13 declined | 9 declined, 1 invented | none | 22 (33) |
+| Bielik-Minitron-7B-v3.0-Instruct | 33 right, 2 wrong, 10 declined | 7 declined, 3 invented | 13, and 3 that mix in English | 73 (102) |
+
+- **On this set too Bielik did not measure better.** 33 right of 45 against 31 and 32 is within
+  chance. Gemma gave no wrong answer and declined more often; Phi was wrong on 7 and invented an
+  answer to 4 of the 10 questions without one. On one question (of the 45) the search found no
+  passage, so no model was asked; it counts as declined in every row.
+- **Bielik declined in English.** Its 13 answers not in Polish are all declines ("The answer is
+  NOT FOUND in the provided passages."), and 3 more answers put English words beside Polish ones.
+  These runs gave the model the instruction without the sentence that now names the language
+  (above), so they do not show whether that sentence cures it. The page says a decline in its
+  own words in any case.
+- **Bielik is slower**: three to four times as slow as the others here, and 6 of its answers took
+  over 90 seconds on this four-core Linux machine, though none reached the app's limit of two
+  minutes. Nothing here was measured on a Mac.
+- **AI models marked the answers, not people.** An AI model that built no part of this and made
+  none of the runs read all 165 answers against the four documents, by the same written rules as
+  the 90, without knowing which model wrote which answer. A second reading of 30 answers drawn
+  at random, without the first marks, gave all 30 the same mark, but only 2 of the 17 wrong or
+  invented answers were among them. No lawyer and no doctor took part.
 
 How a question finds its model:
 
 - **The language of a question** is decided by a small rule of the app's own, with no model and
   no download: words with the Polish letters ą ć ę ł ń ó ś ź ż, and a short list of Polish and
-  English function words ("jaki", "kiedy", "the", "which"). A question the rule cannot decide
+  English function words ("jaki", "kiedy", "the", "which"); short words both languages write
+  ("ten", "po", "mi") count for neither. A question the rule cannot decide
   takes the language of most of the three passages found for it; if they cannot decide it
   either, English. On the 90 questions of the test and the 55 of the second set it decides every
   one right.

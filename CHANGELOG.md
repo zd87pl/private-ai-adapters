@@ -162,10 +162,11 @@ changes only when the bytes on disk do.
   answered. The list holds a third model, Bielik-Minitron-7B-v3.0-Instruct
   (SpeakLeash, Apache-2.0), offered for Polish only because it is made for
   Polish, not because it measured better (16 of 24 Polish questions right in
-  its stored run, against 13 and 15). Its answers through the app are not
-  marked yet, so it does not answer in this version. A second set of 55
-  Polish questions, with two more invented Polish documents, ships beside the
-  test for the runs that come before its numbers are trusted.
+  its stored run, against 13 and 15). A second set of 55 Polish questions,
+  with two more invented Polish documents, ships beside the test. On it the
+  three models, marked by an AI model, were right on 31, 32 and 33 of the 45
+  with an answer (Phi, Gemma, Bielik), again within chance; Bielik declined
+  13 of them in English. It does not answer in this version.
 - **"Connect" writes Locktender's entry into an AI app's settings file.**
   Three tiles on Home stand for a program whose settings file the app can
   write: "Claude" for Claude Desktop, "ChatGPT" for the ChatGPT desktop app
