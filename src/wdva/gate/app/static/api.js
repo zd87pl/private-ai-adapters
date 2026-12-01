@@ -97,7 +97,13 @@ async function send(method, path, options) {
   } catch (_error) {
     data = null;
   }
-  if (response.ok) return data === null ? {} : data;
+  if (response.ok) {
+    // Every answer of the app that is not an error is one JSON object. One whose body cannot be
+    // read, or is something else, was broken off on its way (the app quit, or a reload cut it):
+    // it is a request that failed, never an answer a screen may draw from.
+    if (data === null || typeof data !== "object" || Array.isArray(data)) throw new ApiError(0, "offline", fallback(0));
+    return data;
+  }
   const error = data && typeof data.error === "object" && data.error ? data.error : {};
   const message = typeof error.message === "string" && error.message ? error.message : fallback(response.status);
   const reason = typeof error.reason === "string" && error.reason ? error.reason : null;

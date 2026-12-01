@@ -1550,6 +1550,50 @@ async function runD(browser, files) {
     check(walk.address() === '#/pro/overview' || walk.address() === '#/', `with "All settings" kept, a page without an address shows ${walk.address()}`);
   });
 
+  await step('D: an answer 200 to the list of approvals whose body is empty or breaks off: Overview takes nothing from it, keeps its card "Waiting for you" and says that something could not be loaded; the next whole answer takes the bar away', async () => {
+    // The page once took such an answer for a list without entries and threw while it drew Overview
+    // ("waiting.length", in WebKit, after a reload had broken off the body of an answer). No walk can
+    // cut an answer at that moment: the app's own answer loses its body, or its second half, on its way.
+    const address = '**/api/approvals';
+    const thrown = [];
+    const caught = (error) => thrown.push(String(error && error.message ? error.message : error).split('\n')[0]);
+    page.on('pageerror', caught);
+    const quiet = page.locator('#main .quiet-line', { hasText: 'Nothing needs your approval.' });
+    const away = async () => {
+      await page.locator('.sidebar a[href="#/pro/vault"]').click();
+      await page.locator('.page-body[data-key="view-pro/vault"]').waitFor({ state: 'attached', timeout: WAIT });
+      await page.locator('.sidebar a[href="#/pro/overview"]').click();
+      await page.locator('.page-body[data-key="view-pro/overview"]').waitFor({ state: 'attached', timeout: WAIT });
+    };
+    try {
+      await quiet.waitFor({ state: 'visible', timeout: WAIT });
+      for (const cut of [() => '', (text) => text.slice(0, Math.floor(text.length / 2))]) {
+        let answered = 0;
+        await page.route(address, async (route) => {
+          const response = await route.fetch();
+          const text = await response.text();
+          answered += 1;
+          await route.fulfill({ status: 200, contentType: 'application/json', body: cut(text) });
+        });
+        try {
+          await away();
+          await eventually(() => answered > 0, WAIT, 'the page did not ask for the list of approvals');
+          await saysText(walk, '#main .offline-bar', 'bar.status.load');
+          check(thrown.length === 0, `the page threw: ${thrown.join('; ')}`);
+          check(await quiet.isVisible(), 'Overview no longer shows what it knew of the passages that wait');
+        } finally {
+          await page.unroute(address);
+        }
+        await away();
+        await page.locator('#main .offline-bar').waitFor({ state: 'detached', timeout: WAIT });
+        check(await quiet.isVisible(), 'after a whole answer Overview does not say that nothing waits');
+      }
+      check(thrown.length === 0, `the page threw: ${thrown.join('; ')}`);
+    } finally {
+      page.off('pageerror', caught);
+    }
+  });
+
   const folders = walk.tree().filter((entry) => entry.endsWith('/'));
   await closing(walk, connects && file ? folders.concat([path.relative(walk.home, file)]) : folders);
 }
