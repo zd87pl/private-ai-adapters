@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import unicodedata
 
 import pytest
 
@@ -98,6 +99,15 @@ def test_a_short_english_question_with_english_passages_is_english(question: str
     assert question_language(question, [LEASE, LEASE, LEASE]) == ENGLISH
 
 
+def test_a_question_in_decomposed_letters_keeps_its_polish_letters() -> None:
+    """Text pasted from some PDFs and from macOS can write "ś" as "s" and a combining mark."""
+    for text in ("Wysokość kaucji?", "Łódź", "zażółć gęślą jaźń", UMOWA):
+        decomposed = unicodedata.normalize("NFD", text)
+        assert decomposed != text
+        assert language_of(decomposed) == language_of(text) == POLISH
+    assert question_language(unicodedata.normalize("NFD", "Wysokość kaucji?"), [LEASE]) == POLISH
+
+
 def test_a_question_the_rule_cannot_decide_takes_the_language_of_most_passages() -> None:
     assert question_language("Czynsz?", [UMOWA, UMOWA, LEASE]) == POLISH
     assert question_language("Czynsz?", [LEASE, UMOWA, LEASE]) == ENGLISH
@@ -139,7 +149,7 @@ def test_the_two_lists_share_no_word_and_hold_only_lower_case_letters() -> None:
 
 
 def test_the_rule_is_pure() -> None:
-    """No model, no file, no network: the module imports nothing but ``re``."""
+    """No model, no file, no network: the module imports nothing but ``re`` and ``unicodedata``."""
     tree = ast.parse(inspect.getsource(language))
     imported = set()
     for node in ast.walk(tree):
@@ -147,4 +157,4 @@ def test_the_rule_is_pure() -> None:
             imported |= {alias.name for alias in node.names}
         elif isinstance(node, ast.ImportFrom):
             imported.add(node.module or "")
-    assert imported == {"__future__", "re", "collections.abc"}
+    assert imported == {"__future__", "re", "unicodedata", "collections.abc"}

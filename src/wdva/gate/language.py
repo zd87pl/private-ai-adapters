@@ -22,6 +22,7 @@ language the reader is told to answer in.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable
 
 __all__ = [
@@ -79,9 +80,14 @@ _ENGLISH_WORDS = _words(
 
 
 def _counts(text: str) -> tuple[int, int]:
-    """The words of ``text`` that only Polish writes, and those that only English writes."""
+    """The words of ``text`` that only Polish writes, and those that only English writes.
+
+    The text is composed first (NFC): a text pasted from some PDFs or from macOS
+    can write "ś" as "s" and a combining mark, which would split the word there
+    and lose its Polish letter.
+    """
     polish = english = 0
-    for word in _WORD.findall(text.lower()):
+    for word in _WORD.findall(unicodedata.normalize("NFC", text).lower()):
         if word in _POLISH_WORDS or not POLISH_LETTERS.isdisjoint(word):
             polish += 1
         elif word in _ENGLISH_WORDS:
