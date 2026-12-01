@@ -651,7 +651,9 @@ How a question finds its model:
   ```
 
 - **Is the file still the measured one?** `wdva gate setup --verify` hashes the model file that
-  is there and says so. The model's program also hashes it at every start, before it loads it.
+  is there and says so, and then every other model's file in the models folder that
+  `wdva gate check` would check (the model for Polish, for one), each under its own name. The
+  model's program also hashes it at every start, before it loads it.
 - **Every package fixed by hash.** The repository holds `requirements/answers.txt`: every
   package of an install with answers, each with its version and SHA-256, the engine among them.
   The head of that file gives the two lines that use it in a fresh virtual environment.
@@ -2480,19 +2482,19 @@ will fetch and from where, and asks first. It is the only command of the package
 | Option | Meaning |
 | --- | --- |
 | `--from FILE` | Take the model file from `FILE` instead of downloading it. The file is copied, and accepted only when its size and SHA-256 are on the list. |
-| `--verify` | Only hash the model file that is there and say whether it is the measured one. Installs and fetches nothing. |
+| `--verify` | Only hash the model files that are there and say of each whether it is the measured one: the chosen model's, then every other model's in the models folder that `wdva gate check` would check, each under its own heading. With `--reader`, that model's alone. Installs and fetches nothing. |
 | `--no-model` | Stop after the engine; fetch no model file. |
 | `--yes` | Answer yes to the questions about the engine and the model, and no to the one about a model of its own for Polish. For scripts. |
 | `--with-polish` | Also fetch the model of its own for questions in Polish, without asking, where one fits this computer and may answer; otherwise say that none does. Not taken with `--reader`. |
 | `--reader ID` | Take another model of the list, by its id, instead of the one chosen for this computer's memory. It must fit this computer's memory. On a computer that does not say how much memory it has, the command warns that the model was held against no budget. |
 
-`--from`, `--verify`, `--no-model` and `--with-polish` exclude each other. The ids are `phi-4-mini-instruct.q4_k_m`
-and `gemma-4-e4b-it.q4_0`. The command ends with 0 when answers are set up (or, with
-`--verify`, when the file is the measured one); with 1 when you answered no, the installer or
+`--from`, `--verify`, `--no-model` and `--with-polish` exclude each other. The ids are
+`phi-4-mini-instruct.q4_k_m` and `gemma-4-e4b-it.q4_0`. The command ends with 0 when answers are
+set up (or, with `--verify`, when every file it hashed is the measured one); with 1 when you answered no, the installer or
 the download failed, the file you handed over is not on the list, or the model failed its test
 question; with 2 when answers are not offered on this computer, no installer can be run, no
 measured model fits its memory, the id is not on the list, `--with-polish` was given with
-`--reader`, or `--verify` found no file or another file.
+`--reader`, or `--verify` found no file or another file for one of the models.
 
 ```bash
 wdva gate setup

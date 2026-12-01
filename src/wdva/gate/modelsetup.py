@@ -494,12 +494,14 @@ def run(
     ones and cannot reach these arguments, nor ``question`` (how the owner is
     asked), ``say`` (where lines go), ``listed`` and ``machine``.
 
-    ``source`` is a file the owner brought (``--from``), ``verify`` only hashes
-    the model file that is there, ``yes`` answers the questions about the engine and
-    the first model with yes and the one about a model for Polish with no
-    (decision R3), ``with_polish`` fetches that model without asking (it is not
-    taken with ``reader``), ``no_model`` stops after the engine, ``reader`` names
-    a row by its id.
+    ``source`` is a file the owner brought (``--from``). ``verify`` only hashes
+    the model files that are there: the chosen row's, then each other row's
+    that the check would check (decision R4); with ``reader``, that row's
+    alone. ``yes`` answers the questions about the engine and the first model
+    with yes, and the one about a model for Polish with no (decision R3).
+    ``with_polish`` fetches that model without asking; it is not taken with
+    ``reader``. ``no_model`` stops after the engine, and ``reader`` names a row
+    by its id.
     """
     if with_polish and reader is not None:
         say(WITH_POLISH_NAMED)
@@ -527,14 +529,13 @@ def run(
             say(_no_row(machine))
             return EXIT_NOT_READY
         _folder_must_be_usable()
-        if modelstore.state(row) in (modelstore.MISSING, modelstore.ARRIVING):
-            say(MISSING)
-            return EXIT_NOT_READY
-        if not modelstore.verify(row):
-            say(NOT_MEASURED)
-            return EXIT_NOT_READY
-        say(COMPLETE)
-        return EXIT_DONE
+        others = [] if reader is not None else _rows_to_verify(listed, machine, row)
+        codes = []
+        for one in [row, *others]:
+            if others:
+                say(check.ROW_HEADING.format(name=one.name, languages=_languages(one)))
+            codes.append(_verify_one(one, say))
+        return EXIT_NOT_READY if EXIT_NOT_READY in codes else EXIT_DONE
 
     stop = _engine_step(listed, machine, yes=yes, question=question, say=say, install=install)
     if stop is not None or no_model:
@@ -595,6 +596,51 @@ def run(
     if with_polish and POLISH not in [code for code, _ in seconds]:
         say(NO_SECOND.format(language=check.LANGUAGE_WORDS.get(POLISH, POLISH)))
     return EXIT_DONE
+
+
+def _verify_one(row: Row, say: Say) -> int:
+    """Hash one row's file and say whether it is the measured one: an exit code."""
+    if modelstore.state(row) in (modelstore.MISSING, modelstore.ARRIVING):
+        say(MISSING)
+        return EXIT_NOT_READY
+    if not modelstore.verify(row):
+        say(NOT_MEASURED)
+        return EXIT_NOT_READY
+    say(COMPLETE)
+    return EXIT_DONE
+
+
+def _rows_to_verify(listed: Readers, machine: Machine, first: Row) -> list[Row]:
+    """The other rows ``--verify`` hashes after ``first`` (decision R4).
+
+    The rows ``wdva gate check`` checks after its first (every row other than
+    ``first`` that fits this computer, may answer in the app and has a file in
+    the models folder), and also such a row whose file there has another size
+    or is not a plain file of this user's: it is not the measured one, which is
+    what ``--verify`` says. A row whose run through the app's own path is not
+    marked yet is not hashed, and said so on standard error, as the check does.
+    """
+    found: list[Row] = []
+    for row in listed.rows:
+        if row.id == first.id or not readers.can_be_named(row):
+            continue
+        try:
+            state = modelstore.state(row)
+        except (ValueError, ModelStoreError):
+            continue
+        if state not in (modelstore.PRESENT, modelstore.WRONG):
+            continue
+        if readers.choose(machine.memory_bytes, reader=row.id, readers=listed) is None:
+            continue
+        if readers.may_answer(row):
+            found.append(row)
+        elif state == modelstore.PRESENT:
+            print(check.NOT_CHECKED.format(name=row.name), file=sys.stderr)
+    return found
+
+
+def _languages(row: Row) -> str:
+    return " and ".join(check.LANGUAGE_WORDS.get(code, code) for code in row.languages)
 
 
 def _second_rows(listed: Readers, machine: Machine, first: Row) -> list[tuple[str, Row]]:

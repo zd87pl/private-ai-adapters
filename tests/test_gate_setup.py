@@ -866,6 +866,59 @@ def test_verify_hashes_the_file_that_is_there_and_does_nothing_else(scene: Scene
     assert verify() == (2, ["This computer did not say how much memory it has."])
 
 
+def test_verify_hashes_every_models_file_in_the_folder_as_the_check_checks_them(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Decision R4: --verify checks every row whose file lies in the models folder, each
+    under its own heading where there are several, as `wdva gate check` does; the exit
+    code is that of the worst."""
+    polish = with_polish(scene)
+    console, fetcher, installer = Console(), Fetcher(), Installer(scene)
+
+    def verify(**more: Any) -> tuple[int, list[str]]:
+        console.said.clear()
+        code = setup(scene, console, fetcher=fetcher, installer=installer, verify=True, **more)
+        return code, list(console.said)
+
+    def heading(row: Row) -> str:
+        return check.ROW_HEADING.format(
+            name=row.name, languages=" and ".join(check.LANGUAGE_WORDS[c] for c in row.languages)
+        )
+
+    first = put_model(scene.row)
+    # The Polish row's file is not there: it is not named, as before.
+    assert verify() == (0, [COMPLETE])
+    path = put_model(polish)
+    assert verify() == (0, [heading(scene.row), COMPLETE, heading(polish), COMPLETE])
+    assert heading(polish) == "Polski, for questions in Polish:"
+    flipped = bytearray(BODY)
+    flipped[3000] ^= 1
+    path.write_bytes(bytes(flipped))
+    assert verify() == (
+        2,
+        [heading(scene.row), COMPLETE, heading(polish), modelsetup.NOT_MEASURED],
+    )
+    path.write_bytes(BODY[:-1])  # another size: not the measured file either
+    assert verify() == (
+        2,
+        [heading(scene.row), COMPLETE, heading(polish), modelsetup.NOT_MEASURED],
+    )
+    path.write_bytes(BODY)
+    first.unlink()
+    assert verify() == (2, [heading(scene.row), modelsetup.MISSING, heading(polish), COMPLETE])
+    put_model(scene.row)
+    # A named row is verified alone.
+    assert verify(reader=polish.id) == (0, [COMPLETE])
+    # It asks nothing, fetches nothing, installs nothing, starts nothing and writes nothing.
+    assert (console.asked, fetcher.calls, installer.commands, scene.starts()) == ([], [], [], [])
+    assert check.load_saved() is None
+    capsys.readouterr()
+    # A row whose run through the app is not marked yet is not verified, and said so.
+    scene.listed = made_up_list(polish="measured")
+    assert verify() == (0, [COMPLETE])
+    assert check.NOT_CHECKED.format(name=polish.name) in capsys.readouterr().err
+
+
 # -- the model file: what is already there ------------------------------------------------------
 
 

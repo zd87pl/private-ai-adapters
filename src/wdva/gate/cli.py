@@ -203,7 +203,7 @@ def add_gate_parser(subparsers: _SubParsers) -> None:
     how.add_argument(
         "--verify",
         action="store_true",
-        help="only hash the model file that is there and say whether it is the measured one",
+        help="only hash the model files that are there and say whether each is the measured one",
     )
     how.add_argument(
         "--no-model", action="store_true", help="stop after the engine; fetch no model file"
