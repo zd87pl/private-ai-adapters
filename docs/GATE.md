@@ -404,6 +404,14 @@ The model runs on this Mac's graphics processor.
 The last line is printed only when the engine itself reported it; otherwise the line is "Run
 `wdva gate check` to see whether the graphics processor is used."
 
+Where the list holds a model of its own for questions in Polish that may answer and fits your
+Mac, the command then asks a second question, with the same lines about that file: "For
+questions in Polish, a model offered for Polish fits this Mac as well. Without it, the model
+above answers them." and "Download it too? [y/N]". Anything but `y` downloads nothing more, and
+the model above answers Polish questions too. Today no such model may answer yet, so the
+question is not asked: [Questions in Polish](#questions-in-polish) says why. `--reader` still
+names one model and asks about that one alone; `--yes` answers this question with yes as well.
+
 The model file lies in a folder of its own, `~/Library/Application Support/locktender-models`,
 outside the folder of every vault. It is a public file and is not sealed; it holds nothing of
 yours. [What leaves your computer and what does not](#what-leaves-your-computer-and-what-does-not)
@@ -462,6 +470,15 @@ The check writes what it found, without any text of a question or an answer, int
 to send; read it first, it is plain text. `wdva gate check --full` asks all 90 questions of the
 test instead of 30, three times the work.
 
+Where more than one model's file lies in the models folder, fits and may answer, the check takes
+each in turn, under a line with its name and the languages of its questions, and asks each the
+questions in its languages: a model for Polish alone is asked the 11 Polish questions of the 30
+(the 30 of the 90 with `--full`), and the bars shrink with them (at least 10 of 11 in the same
+class). The exit code is that of the worst model; `check.json` keeps the first model's record
+and the others' under `other_rows`. A model in the folder whose answers through the app are not
+marked yet is named on the error stream as not checked. `wdva gate check --reader ID` checks that
+one model alone.
+
 You can ask on Home without having run the check. Until it has passed, every answer says "Not
 yet checked on this computer." A check that fails also replaces the pass it found before: after
 you have put the fault right, run `wdva gate check` again, or the answers go on saying so.
@@ -514,6 +531,55 @@ What these numbers are, and what they are not:
   nothing about the rest of your documents.
 - **Polish is weaker**: 13 and 15 of 24 on two invented documents.
 - **Nothing here was measured on a Mac**, and nothing says how fast an answer comes there.
+
+### Questions in Polish
+
+Each model of the list is offered for the languages of its questions. The two models above are
+offered for English and Polish. The list holds a third, offered for Polish alone:
+Bielik-Minitron-7B-v3.0-Instruct (SpeakLeash, Apache-2.0 licence), as the 4-bit file its maker
+published, 4.5 GB (4,501,556,256 bytes), about 8.2 GB of memory while it answers, measured on
+Linux. It needs a Mac with 32 GB or more.
+
+**It does not answer yet.** It is on the list as measured: its run through the app's own path
+was made (on the Linux machine, with up to 160 new tokens an answer), but its answers have not
+been marked. Until they are, the app does not use it, `wdva gate setup` does not offer it, and
+`wdva gate check` names it as not checked; `--reader bielik-minitron-7b-v3.0-instruct.q4_k_m`
+fetches and checks it by hand, on a Mac where it fits.
+
+**It is offered because it is made for Polish, not because it measured better.** On the 24
+Polish questions of the test with an answer, its stored run was marked right on 16, against 13
+and 15 for the two models above: a difference within chance, and the test cannot show an
+advantage well, with 24 Polish questions and every good model near what the search lets it
+reach. Before its numbers are trusted, a second set of 55 Polish questions (45 with an answer,
+10 without, about the two Polish documents of the test and two new invented ones, a lease and a
+diabetes clinic's card) was written by an AI model that saw no model's answers. Every model
+offered for Polish is run on it through the app's path, and the answers are marked as the 90
+were. That set ships beside the test (`questions-pl2.jsonl`); its passages were found in a vault
+of its own, so the 90 and every count above stay as they were.
+
+How a question finds its model:
+
+- **The language of a question** is decided by a small rule of the app's own, with no model and
+  no download: words with the Polish letters ą ć ę ł ń ó ś ź ż, and a short list of Polish and
+  English function words ("jaki", "kiedy", "the", "which"). A question the rule cannot decide
+  takes the language of most of the three passages found for it; if they cannot decide it
+  either, English. On the 90 questions of the test and the 55 of the second set it decides every
+  one right.
+- **Which model answers it.** Among the models offered for that language that fit your Mac and
+  may answer, the list's rule takes one (the same rule that picks the model for English, each
+  model with its own memory figure). A Polish question goes to the model for English where no
+  model of its own for Polish fits, where its file is not in the models folder, or where its
+  program refused the file in this session. The card's foot names the model that answered.
+- **The model is told the language.** The instruction to it says "Answer in Polish, the
+  language of the question." (or English). Where it finds no answer, the card says so in the
+  page's own words and language, whatever words the model used: the Linux run saw Polish
+  questions declined with "NOT FOUND".
+- **One model at a time.** A question in the other language ends the model's program and waits
+  until it is gone before the other model's program starts, so that two never hold memory at
+  once. The box then says "Loading the model…", as for a first question; "Stop" and "Lock now"
+  work during it and never wait for the model.
+- **Settings** lists, on its card "Answers", each model that answers here with the language of
+  its questions: one model for English and Polish, or one for each.
 
 ### Later: an update, a Mac without a network, a pinned install
 

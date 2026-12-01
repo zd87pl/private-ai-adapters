@@ -933,7 +933,12 @@ replace already replaced, go through a pipe to the process that runs the
 model. That process is started by the path of one file, imports nothing of
 this package or of the cipher library, and is given no key and no path into
 the store. It stays for ten minutes after the last question and is ended
-when the vault locks. Positions 10 to 13 say what can go wrong around it.
+when the vault locks. Where the list has a model of its own for Polish
+questions and its file is there, a question in the other language ends
+that process, and the other model's process is started only once the first
+is gone: there is never more than one, and a lock or a stop during the
+change waits for neither. Each model's file is held to its own SHA-256 as
+the first is. Positions 10 to 13 say what can go wrong around it.
 
 This is written from the code and its tests. A walk-through drove the page
 with a stand-in in the model's place. No hostile review has attacked these
@@ -1582,7 +1587,7 @@ the graphics processor on a Mac leaves files in a cache is not known: the
 check looks at the folders for temporary files, caches and crash reports
 before and after and writes down what appeared, and no Mac has run it yet.
 On a Mac the limit on written files is off until a check has seen the model
-load with it.
+load with it, for each model on its own.
 
 **Left over.** Full-disk encryption covers swap and reports at rest. The
 result file of the first check on a Mac will say what appeared there.

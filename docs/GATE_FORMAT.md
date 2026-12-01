@@ -182,6 +182,7 @@ its tries and never a verdict:
 | `gpu_build`, `layers_gpu`, `layers_total` | Whether the engine's build can use a graphics processor, and the layers the engine itself reported there; `null` where it reported nothing |
 | `seconds` | How long the one answer took |
 | `line` | The `FAILED` line where the test did not work, else empty |
+| `other_rows` | Only where the command also fetched the model for another language: a list with that model's self-test, in the same keys |
 
 **`check`**, written by `wdva gate check`:
 
@@ -198,12 +199,14 @@ its tries and never a verdict:
 | `answers` | `asked`, `answered`, `passages` (which of the two tables of passages was read), `same_class`, `same_text`, `new_text`, `there` and `here` (each `{"right", "declined", "neither"}`), `absent_not_declined` (`there`, `here`), and `questions`: per question id `class`, `there`, `same_text`, `marks` (the marks the project's run has for this very text, else `null`), `seconds`, `cut` |
 | `disk` | `looked_in`, `named`, `others`, `complete`: which folders for temporary files, caches and crash reports were looked at before and after, the names of new or grown files that hold the engine's, Python's or the app's name, and how many others there were |
 | `verdict` | `{"line", "code"}`: the last line as printed, and the exit code |
+| `other_rows` | Only where the check also checked other models whose files lie in the models folder: a list with each one's record, in the same keys (without `other_rows`). The first record is that of the model for English questions |
 
 `null` stands for "not known" or "not looked at". The app reads three things from this file:
 whether a check passed here for the very row, file hash and engine version in use (only then
 does the page say "Checked"); whether the engine reported the graphics processor in use; and, on
 a Mac, whether the model loaded with the limit on written files, without which the app does not
-start it that way. A `check` whose memory did not fit makes the app pass over that row.
+start it that way. A `check` whose memory did not fit makes the app pass over that row. Each of
+these is read for every model: from the first record and from those under `other_rows`.
 
 ### The list of measured models
 
@@ -225,12 +228,13 @@ A row:
 | Key | Value |
 | --- | --- |
 | `id`, `role`, `name`, `maker`, `licence`, `parameters` | The id used on the command line; `reader`; what the page calls the model; who made it; its licence; its count of parameters |
+| `languages` | The languages of the questions the row is offered for: a list of `en` and `pl`, at least one, none twice. `["en", "pl"]` for the first two rows, `["pl"]` for Bielik's |
 | `original` | `hub` and `revision` of the model as its maker published it |
 | `file` | `hub`, `revision`, `name`, `bytes`, `sha256`, `bits`, `made_by` (a phrase), `maker`, and `by_maker`: whether the model's maker made this file |
 | `memory` | `peak_bytes`, the most the model's process took in the row's run through the app's own path; `measured_on`; `on_a_mac_bytes`, `null` until a Mac has measured it |
 | `tokens` | `markers` and `text`: every token of the file's vocabulary of the kinds control, user-defined or unknown, each as `[id, text]`, named as a marker or as text |
 | `prompt` | `id`, `system`, `user_form` (`passages-then-question-1` or `passages-then-question-1-trimmed`), `passage_label`, `worked_examples`, `passages`, `layout` (the prompt as pieces: `marker`, `text` or `slot`), `ends`, `thinking` |
-| `decoding` | `temperature` (0), `max_new_tokens` (80), `repeat_penalty`, `context_tokens` (4,096) |
+| `decoding` | `temperature` (0), `max_new_tokens` (80; 160 for Bielik's row, whose right answers ran into the limit at 80), `repeat_penalty`, `context_tokens` (4,096) |
 | `refuse_if_output_has` | Marker texts that make an output a failed one |
 | `adapter_form` | `null`: no adapter is loaded in this version |
 | `scores[]` | One entry per run of the 90 questions: `date`, `engine`, `path`, `search`, `by_rule` (`right`, `declined`, `open`, `absent_declined`, `absent_open`), `marked[]` (per marking: `by`, `right`, `wrong`, `declined`, `absent_declined`, `invented`, `polish_right_of_24`), `independently_checked`, `product_path` |
@@ -243,6 +247,13 @@ others are within two of it, a file its model's maker published comes first, the
 file. A computer counts as 32 GB from 30 GB of reported memory, as 16 GB from 15 and as 8 GB
 from 7.5. Today that is no row under 15 GB, `phi-4-mini-instruct.q4_k_m` from 15 GB and
 `gemma-4-e4b-it.q4_0` from 30 GB.
+
+The rule is applied for each language of a question on its own, among the rows offered for that
+language, each with its own `memory.peak_bytes`: one model runs at a time, so two that fit one by
+one fit. The row for English questions is the one above; another language gets a row of its own
+only where one fits, may answer and has its file in the models folder, and otherwise its
+questions go to the row for English. `bielik-minitron-7b-v3.0-instruct.q4_k_m` has the status
+`measured` today, so on every computer the row above answers both languages.
 
 `src/wdva/gate/data/checked_machines.json` is `{"format": 1, "machines": []}`. An entry is a
 result the project has on record from a real computer, with exactly the keys `name`, `system`,
@@ -257,8 +268,10 @@ check` and the setup's test question use. None of it is anybody's document.
 
 | File | Holds |
 | --- | --- |
-| `corpus/*.txt` | The six invented documents |
+| `corpus/*.txt` | The six invented documents of the 90 questions, and two more in Polish (`najem.txt`, a lease, and `poradnia.txt`, a diabetes clinic's card) for the second Polish set |
 | `questions.jsonl` | The 90 questions, one object a line: `id`, `doc`, `lang`, `kind`, `question`, `gold` (the strings a right answer has to hold) |
+| `questions-pl2.jsonl` | A second set of 55 Polish questions in the same form (45 with an answer, 10 without), about `najem`, `poradnia`, `umowa` and `wypis`. The check does not ask it; `tests/data/answers/make_reference.py --set pl2` runs a row on it |
+| `passages-pl2.json` | `format`, `cut`, `searches`, `texts` (the passages of the four Polish documents) and the table `product` for the second set, found in a store that holds those four documents and nothing else, so that the 90's passages stay as they were |
 | `draw30.json` | `format`, `from`, `composition`, `ids`: the 30 fixed questions of the check |
 | `passages.json` | `format`, `cut`, `searches`, `texts` (every passage by its name), and two tables that give each question its three passages: `benchmark` (at most two of one document) and `product` (what the app's own search returns in a store with the six documents) |
 | `reference/<row id>.json` | The project's own run of that row's file: `format`, `row`, `file_sha256`, `engine`, `passages`, `product_path`, `answer_text`, and per question id `sha256` (of the answer's text), `class` (`right`, `declined`, `neither`, by the rule), `marks` and `by_reading`. No answer's text is in it |
@@ -1484,7 +1497,7 @@ question is stopped while it works on it, and when a question takes more than 12
 | `source` | The sentence of a passage that shares most with the answer, chosen by the app by one rule, with the title of its document and the place of its passage; `null` where no sentence is close enough. The model did not quote it, and it proves nothing about the answer |
 | `marks` | What the app's checks found, one object each: `number` (with `value`: a number of the answer that is in no passage; one object per number), `nosource`, `quote` (quoted words that are in no passage), `cut` (stopped at the length limit), `both` (it answered and also said it found nothing), `two` (the question asks two things), `several` (the passages are of more than one document), `marker` (a passage or the question held a marker text of the model) |
 | `passages` | The passages the model really read, best first, each with the text as rendered and how many listed strings were replaced in it |
-| `reader` | The id and the name of the row that answered |
+| `reader` | The id and the name of the row that answered: the row for the question's language, which a rule of words decides (with the passages, then English, where the question's words cannot), or the row for English where that language has no row of its own here. The model is told the language to answer in; a decline is a decline in whatever words the model wrote it |
 | `checked_here` | Whether a check passed on this computer for this row, file and engine |
 | `trial_until` | Until when the permission holds |
 
@@ -1495,7 +1508,9 @@ while the session is being ended. The permission is not asked again here: a ques
 in the last seconds of the ten minutes is answered up to 120 seconds after them.
 
 **`POST /api/ask/stop` `{"id": text}`** answers 200 `{}`: the entry is dropped, and if the model
-was working on it its process is ended at once. An id that is not there is 200 `{}` as well.
+was working on it its process is ended at once. A question for another row than the one loaded
+ends the loaded process first and waits until it is gone; until the new one has loaded its file
+the state is `loading`. An id that is not there is 200 `{}` as well.
 409 `locked` while locked.
 
 **What a question leaves.** What a trial question leaves, and nothing more: no entry in the
@@ -1513,7 +1528,10 @@ none; else:
  "memory_bytes": 16868675584,
  "reader": {"id": "phi-4-mini-instruct.q4_k_m", "name": "Phi-4-mini", "size": 2491874272,
             "maker": "Microsoft", "licence": "MIT", "bits": 4, "own_file": false,
-            "counts": {"right": 46, "wrong": [16, 16], "invented": [2, 2]}},
+            "counts": {"right": 46, "wrong": [16, 16], "invented": [2, 2]},
+            "languages": ["en", "pl"]},
+ "readers": [{"id": "phi-4-mini-instruct.q4_k_m", …, "languages": ["en", "pl"],
+              "checked": null, "file_limit": true}],
  "checked": null, "gpu": null, "file_limit": true,
  "trial_until": "2026-11-27T18:10:00Z"}
 ```
@@ -1536,7 +1554,8 @@ none; else:
 | Member | Value |
 | --- | --- |
 | `command` | `"wdva gate setup"` in the states `no_engine`, `engine_withdrawn`, `engine_not_measured`, `no_file`, `unsafe_folder` and `wrong_file`, else `null`. It and `check_command` are the only command texts the page shows for answers; no answer holds an install line or an address |
-| `reader` | The row that answers, or would once its file is there; `null` when none is chosen. `own_file` is the row's `file.by_maker`. `counts` are from the marked run through the app's own path: `right`, and the smallest and largest `wrong` and `invented` over its markings |
+| `reader` | The row that answers English questions, or would once its file is there; `null` when none is chosen. `own_file` is the row's `file.by_maker`. `counts` are from the marked run through the app's own path: `right`, and the smallest and largest `wrong` and `invented` over its markings. `languages`: the languages of the questions it answers here |
+| `readers` | Each row that answers here, the one of `reader` first, in the same members and with its own `checked` and `file_limit`: one row for both languages, or one for each. Empty when none is chosen |
 | `checked` | `{"date", "same", "n", "seconds"}` when [`check.json`](#the-result-of-the-check) holds a passed verdict for the same row, file hash and engine version; else `null` |
 | `gpu` | `true` when the engine itself reported every layer on the graphics processor, `false` when it reported fewer or its build can use none, `null` when nothing was reported; from `check.json` |
 | `file_limit` | Whether the app starts the model's process with the limit on written files |
