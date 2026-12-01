@@ -171,7 +171,15 @@ changes only when the bytes on disk do.
   with two more invented Polish documents, ships beside the test. On it the
   three models, marked by an AI model, were right on 31, 32 and 33 of the 45
   with an answer (Phi, Gemma, Bielik), again within chance; Bielik declined
-  13 of them in English. It does not answer in this version.
+  13 of them in English. Run again with the app's instruction that names the
+  language, Bielik was right on 32 of the 45 and Gemma on 32, but Bielik still
+  declined 10 in English and invented an answer to 4 of the 10 without one
+  (Gemma: none in English, 1 invented); on the 90 it kept its counts (49
+  right, 7 wrong, 16 declined of 72; 18 declined of 18) yet declined all 9 of
+  its declined Polish questions in English. It did not meet the conditions to
+  answer and does not answer in this version. AI models marked every answer,
+  blind to the model. The runs and their marks are kept in
+  `tests/data/answers/` with their hashes pinned.
 - **"Connect" writes Locktender's entry into an AI app's settings file.**
   Three tiles on Home stand for a program whose settings file the app can
   write: "Claude" for Claude Desktop, "ChatGPT" for the ChatGPT desktop app

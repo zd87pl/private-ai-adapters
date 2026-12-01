@@ -1511,7 +1511,10 @@ def test_a_polish_row_fetched_by_its_id_answers_polish_as_the_guide_says(scene: 
     ]
     assert readers.default_for(present, "pl") == polish
     guide = " ".join((ROOT / "docs" / "GATE.md").read_text(encoding="utf-8").split())
-    assert "Where Bielik's file is in the models folder, it answers your Polish questions." in guide
+    assert (
+        "Where Bielik's file is in the models folder, it would answer your Polish questions."
+        in guide
+    )
     assert "The app does not ask how the file came there" in guide
     assert "If you say yes to Bielik at setup, it answers" not in guide
 

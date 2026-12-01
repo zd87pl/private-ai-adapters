@@ -545,27 +545,26 @@ Bielik-Minitron-7B-v3.0-Instruct (SpeakLeash, Apache-2.0 licence), as the 4-bit 
 published, 4.5 GB (4,501,556,256 bytes), about 8.2 GB of memory while it answers, measured on
 Linux. It needs a Mac with 32 GB or more.
 
-**It does not answer yet.** It is on the list as measured: its run of the 90 through the app's
-own path was made (on the Linux machine, with up to 160 new tokens an answer), but those answers
-have not been marked; its answers to the second set of Polish questions have been (below).
-Until it is set to answer, the app does not use it, `wdva gate setup` does not offer it, and
-`wdva gate check` names it as not checked; `--reader bielik-minitron-7b-v3.0-instruct.q4_k_m`
-fetches and checks it by hand, on a Mac where it fits.
+**It does not answer yet.** It is on the list as measured, and it stays so in this version: it
+did not meet the conditions it had to meet to answer (below). Until it is set to answer, the app
+does not use it, `wdva gate setup` does not offer it, and `wdva gate check` names it as not
+checked; `--reader bielik-minitron-7b-v3.0-instruct.q4_k_m` fetches and checks it by hand, on a
+Mac where it fits.
 
-**Where Bielik's file is in the models folder, it answers your Polish questions.** Once it is set
-to answer, `wdva gate setup` offers it on a Mac where it fits as a second question, after the model
-for English, and its answer is no unless you type y (or give `--with-polish`; `--yes` alone leaves
-it out). The app does not ask how the file came there: a yes at that question, `--with-polish`,
-`--reader bielik-minitron-7b-v3.0-instruct.q4_k_m`, `--from`, or a copy you put there yourself all
-count alike. However it came there, where its file is in the models folder, it fits your Mac and it
-may answer, every Polish question goes to it and every English question to the model for English,
-even where the list's rule of marks alone would keep the model for English on Polish questions as
-well. That is your choice,
-and it has a measured cost: on the second set of Polish questions below it gave 5 wrong or invented
-answers where gemma-4-E4B-it gave 1, and on a processor without a graphics processor it was three
-to four times slower; on the 90 questions of the test its answers measured as well as the others'.
-Say no and fetch it no other way, or remove its file from the models folder, and the model for
-English answers Polish questions again.
+**Where Bielik's file is in the models folder, it would answer your Polish questions.** Once it
+is set to answer, `wdva gate setup` offers it on a Mac where it fits as a second question, after
+the model for English, and its answer is no unless you type y (or give `--with-polish`; `--yes`
+alone leaves it out). The app does not ask how the file came there: a yes at that question,
+`--with-polish`, `--reader bielik-minitron-7b-v3.0-instruct.q4_k_m`, `--from`, or a copy you put
+there yourself all count alike. However it came there, where its file is in the models folder, it
+fits your Mac and it may answer, every Polish question goes to it and every English question to
+the model for English, even where the list's rule of marks alone would keep the model for English
+on Polish questions as well. That would be your choice, and it has a measured cost: with the
+instruction that names the language, on the second set of Polish questions below it gave 7 wrong
+or invented answers where gemma-4-E4B-it gave 1, and on a processor without a graphics processor
+it was about three times slower; on the 90 questions of the test its answers measured as well as
+the others'. Say no and fetch it no other way, or remove its file from the models folder, and the
+model for English answers Polish questions.
 
 **It is offered because it is made for Polish, not because it measured better.** On the 24
 Polish questions of the test with an answer, its stored run was marked right on 16, against 13
@@ -575,32 +574,46 @@ reach. So a second set of 55 Polish questions (45 with an answer, 10 without, ab
 Polish documents of the test and two new invented ones, a lease and a diabetes clinic's card)
 was written by an AI model that saw no model's answers. That set ships beside the test
 (`questions-pl2.jsonl`); its passages were found in a vault of its own, so the 90 and every
-count above stay as they were. Each of the three models answered it through the app's own path,
-on the Linux machine's processor:
+count above stay as they were. Each model answered it through the app's own path, on the Linux
+machine's processor, first with the instruction the measurements used, then (Gemma and Bielik)
+with the app's instruction, which names the language to answer in:
 
-| | Of the 45 with an answer | Of the 10 without | Answers not in Polish | Seconds an answer, median (slowest) |
-| --- | --- | --- | --- | --- |
-| Phi-4-mini-instruct | 31 right, 7 wrong, 7 declined | 6 declined, 4 invented | none | 18 (27) |
-| gemma-4-E4B-it | 32 right, 0 wrong, 13 declined | 9 declined, 1 invented | none | 22 (33) |
-| Bielik-Minitron-7B-v3.0-Instruct | 33 right, 2 wrong, 10 declined | 7 declined, 3 invented | 13, and 3 that mix in English | 73 (102) |
+| | Instruction | Of the 45 with an answer | Of the 10 without | Answers not in Polish | Seconds an answer, median (slowest) |
+| --- | --- | --- | --- | --- | --- |
+| Phi-4-mini-instruct | measured | 31 right, 7 wrong, 7 declined | 6 declined, 4 invented | none | 18 (27) |
+| gemma-4-E4B-it | measured | 32 right, 0 wrong, 13 declined | 9 declined, 1 invented | none | 22 (33) |
+| Bielik-Minitron-7B-v3.0-Instruct | measured | 33 right, 2 wrong, 10 declined | 7 declined, 3 invented | 13, and 3 that mix in English | 73 (102) |
+| gemma-4-E4B-it | names the language | 32 right, 0 wrong, 13 declined | 9 declined, 1 invented | none | 27 (38) |
+| Bielik-Minitron-7B-v3.0-Instruct | names the language | 32 right, 3 wrong, 10 declined | 6 declined, 4 invented | 10 | 85 (113) |
 
-- **On this set too Bielik did not measure better.** 33 right of 45 against 31 and 32 is within
-  chance. Gemma gave no wrong answer and declined more often; Phi was wrong on 7 and invented an
-  answer to 4 of the 10 questions without one. On one question (of the 45) the search found no
-  passage, so no model was asked; it counts as declined in every row.
-- **Bielik declined in English.** Its 13 answers not in Polish are all declines ("The answer is
-  NOT FOUND in the provided passages."), and 3 more answers put English words beside Polish ones.
-  These runs gave the model the instruction without the sentence that now names the language
-  (above), so they do not show whether that sentence cures it. The page says a decline in its
-  own words in any case.
-- **Bielik is slower**: three to four times as slow as the others here, and 6 of its answers took
-  over 90 seconds on this four-core Linux machine, though none reached the app's limit of two
-  minutes. Nothing here was measured on a Mac.
+With the app's instruction Bielik also answered the 90 questions of the test again: 49 right,
+7 wrong and 16 declined of the 72 with an answer, 18 declined and none invented of the 18
+without, and 15 of the 24 Polish questions right; its answers took 56 seconds (median), the
+slowest 119.
+
+- **Why it does not answer.** To be set to answer, Bielik had to decline in Polish, invent an
+  answer to no more than 3 of the 10 questions of the second set without one, and keep its
+  counts on the 90, all with the app's instruction. It kept its counts on the 90, but 10 of its
+  declines on the second set were whole English sentences ("The answer is not found."), and so
+  were all 9 of its declines of Polish questions on the 90; and it invented an answer to 4 of
+  the 10. The instruction that names the language did not cure the English declines.
+- **On this set too Bielik did not measure better.** 32 or 33 right of 45 against 31 and 32 is
+  within chance. Gemma gave no wrong answer and declined more often; Phi was wrong on 7 and
+  invented an answer to 4 of the 10 questions without one. On one question (of the 45) the search
+  found no passage, so no model was asked; it counts as declined in every row.
+- **A decline in English does not reach the page as English.** Where a model finds no answer, the
+  card says so in the page's own words and language, whatever words the model used.
+- **Bielik is slower**: about three times as slow as Gemma here. With the app's instruction its
+  slowest answers took 113 seconds on the second set and 119 on the 90 on this four-core Linux
+  machine, just under the app's limit of two minutes. Nothing here was measured on a Mac.
 - **AI models marked the answers, not people.** An AI model that built no part of this and made
-  none of the runs read all 165 answers against the four documents, by the same written rules as
-  the 90, without knowing which model wrote which answer. A second reading of 30 answers drawn
-  at random, without the first marks, gave all 30 the same mark, but only 2 of the 17 wrong or
-  invented answers were among them. No lawyer and no doctor took part.
+  none of the runs read the answers against the documents, by the same written rules as the 90,
+  without knowing which model wrote which answer: the 165 of the first three runs, then the 108
+  different texts of the two runs with the app's instruction and Bielik's 90 (of those, 25 kept a
+  mark given before: 2 from an earlier marking, 23 the same text as its earlier run where the
+  rule had settled it). A second reading of 30 answers of each batch, drawn at random, without the
+  first marks, gave all 30 the same mark both times; it was made by the same kind of AI model and
+  is not an independent marking. No lawyer and no doctor took part.
 
 How a question finds its model:
 
