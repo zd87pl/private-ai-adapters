@@ -2381,3 +2381,22 @@ def test_the_bars_shrink_with_the_questions_of_one_language() -> None:
     assert sum(data.questions[ident]["lang"] == "pl" for ident in data.draw) == 11
     assert check.bars(False, 11) == check.Bars(10, 1, None)
     assert check.bars(True, 30) == check.Bars(28, 1, 1)
+
+
+def test_the_self_test_of_a_row_for_polish_asks_a_polish_question(scene: Scene) -> None:
+    asked: list[Any] = []
+    real = reading.ReaderProcess.answer
+
+    def spy(self: reading.ReaderProcess, pieces: Any, **how: Any) -> dict[str, Any]:
+        asked.append(pieces)
+        return real(self, pieces, **how)
+
+    scene.monkeypatch.setattr(reading.ReaderProcess, "answer", spy)
+    polish = with_polish_row(scene)
+    data = check.bench()
+    first = next(ident for ident in data.draw if data.questions[ident]["lang"] == "pl")
+    assert data.questions[data.draw[0]]["lang"] == "en"
+    found = check.selftest(polish, listed=scene.listed, machine=scene.machine)
+    assert (found.line, found.code, found.row) == ("", 0, POLISH_ID)
+    (pieces,) = asked
+    assert pieces[-3][1].endswith(f"Question: {data.questions[first]['question']}")

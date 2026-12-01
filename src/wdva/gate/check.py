@@ -1553,7 +1553,8 @@ def selftest(
     data: Bench | None = None,
     now: datetime | None = None,
 ) -> SelfTest:
-    """Load the row's file in the model's process and ask the first of the fixed questions.
+    """Load the row's file in the model's process and ask the first of the fixed questions
+    that is in a language the row is offered for.
 
     It makes the tries of the check and never judges the answer. It fails
     only where a line of the check applies without the questions: the engine,
@@ -1565,7 +1566,11 @@ def selftest(
     result = replace(_begin(row, listed, machine, False, now), file="measured", asked=1)
     first: Asked | None = None
     if result.engine.state == "ready":
-        ident = data.draw[0]
+        # The first fixed question in a language the row is offered for.
+        ident = next(
+            (one for one in data.draw if data.questions[one]["lang"] in row.languages),
+            data.draw[0],
+        )
         result, child, first = _start(
             result, listed, row, data.questions[ident], data.passages("product", ident)
         )
