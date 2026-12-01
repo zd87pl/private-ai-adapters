@@ -32,6 +32,7 @@ from wdva.gate import brand, check, enginesetup, modelstore, readers, reading
 from wdva.gate.check import Machine
 from wdva.gate.enginesetup import Command, InstalledEngine, InstallResult
 from wdva.gate.errors import GateError
+from wdva.gate.language import ENGLISH
 from wdva.gate.modelstore import ModelStoreError
 from wdva.gate.readers import Readers, Row
 
@@ -52,6 +53,10 @@ __all__ = [
     "NO_MEMORY",
     "ON_GPU",
     "RUN_CHECK",
+    "SECOND_INTRO",
+    "SECOND_NOT",
+    "SECOND_QUESTION",
+    "SECOND_THERE",
     "Download",
     "Install",
     "engine_block",
@@ -100,6 +105,13 @@ ANSWERED = "It answered a test question in {n} seconds."
 ON_GPU = "The model runs on this {word}'s graphics processor."
 RUN_CHECK = "Run `wdva gate check` to see whether the graphics processor is used."
 NOT_SMALL_MAC = "Not yet run on a 32 GB Mac."
+SECOND_INTRO = (
+    "For questions in {language}, a model offered for {language} fits this {word} as well. "
+    "Without it, the model above answers them."
+)
+SECOND_QUESTION = "Download it too? [y/N] "
+SECOND_NOT = "Nothing more was downloaded. Questions in {language} are answered by the model above."
+SECOND_THERE = "The model for questions in {language} is there too: {name}."
 
 FETCH_SENTENCES = {
     "stopped": "The download stopped: {reason}. Run the command again to continue.",
@@ -215,9 +227,7 @@ def model_block(row: Row, machine: Machine, *, named: bool = False) -> list[str]
     Everything is read from the row: no text here carries a number of its
     own. ``named`` says that the owner asked for this row by its id.
     """
-    word, host = machine.word, readers.DOWNLOAD_HOSTS[0]
-    size = _size(row.file.bytes)
-    by = "its maker" if row.by_its_maker else f'a third party ("{row.file.maker}")'
+    word = machine.word
     counts = _counts(row)
     if not check.small_mac_on_record():
         counts[-1] += f" {NOT_SMALL_MAC}"
@@ -229,6 +239,16 @@ def model_block(row: Row, machine: Machine, *, named: bool = False) -> list[str]
         f"{brand.PRODUCT} can answer questions about your documents with a model that runs "
         f"on this {word}.",
         f"{has} {chosen}",
+        *_row_lines(row, counts),
+    ]
+
+
+def _row_lines(row: Row, counts: list[str]) -> list[str]:
+    """What a model file is, where it comes from, what it scored and what the site learns."""
+    host = readers.DOWNLOAD_HOSTS[0]
+    size = _size(row.file.bytes)
+    by = "its maker" if row.by_its_maker else f'a third party ("{row.file.maker}")'
+    return [
         f"  {row.full_name} ({row.maker}, {row.licence} licence), prepared as a "
         f"{row.file.bits}-bit file by {by}",
         f"  {size} to download from {host}, {size} on disk, about "
@@ -467,7 +487,8 @@ def run(
     asked), ``say`` (where lines go), ``listed`` and ``machine``.
 
     ``source`` is a file the owner brought (``--from``), ``verify`` only hashes
-    the model file that is there, ``yes`` answers both questions with yes,
+    the model file that is there, ``yes`` answers every question with yes (also the one
+    about a model for another language),
     ``no_model`` stops after the engine, ``reader`` names a row by its id.
     """
     listed = readers.load() if listed is None else listed
@@ -532,10 +553,88 @@ def run(
     say(COMPLETE)
 
     found = check.selftest(row, listed=listed, machine=machine)
-    check.save("selftest", check.selftest_record(found))
+    first = check.selftest_record(found)
+    check.save("selftest", first)
     if found.line:
         say(found.line)
         return found.code
     say(ANSWERED.format(n=f"{found.seconds or 0.0:.1f}"))
     say(ON_GPU.format(word=machine.word) if found.on_gpu else RUN_CHECK)
+    if reader is not None or source is not None:
+        return EXIT_DONE  # --reader names one row, and --from brings one file
+    for code, second in _second_rows(listed, machine, row):
+        stop = _second_step(
+            second,
+            code,
+            first,
+            listed=listed,
+            machine=machine,
+            download=download,
+            errors=errors,
+            yes=yes,
+            question=question,
+            say=say,
+        )
+        if stop is not None:
+            return stop
     return EXIT_DONE
+
+
+def _second_rows(listed: Readers, machine: Machine, first: Row) -> list[tuple[str, Row]]:
+    """For each language but English, the row of its own that fits here, if it is another."""
+    found = []
+    for code in readers.LANGUAGES:
+        if code == ENGLISH:
+            continue
+        row = readers.choose(machine.memory_bytes, readers=listed, language=code)
+        if row is not None and row.id != first.id:
+            found.append((code, row))
+    return found
+
+
+def _second_step(
+    row: Row,
+    code: str,
+    first: dict[str, Any],
+    *,
+    listed: Readers,
+    machine: Machine,
+    download: Download,
+    errors: type[Exception],
+    yes: bool,
+    question: Question,
+    say: Say,
+) -> int | None:
+    """Offer the row for one more language as a question of its own (decision P2.5).
+
+    A computer that only wants English downloads nothing more: the question
+    is ``[y/N]``. An exit code to stop with, or ``None``.
+    """
+    language = check.LANGUAGE_WORDS.get(code, code)
+    state = modelstore.state(row)
+    if state == modelstore.PRESENT and modelstore.verify(row):
+        say(SECOND_THERE.format(language=language, name=row.name))
+        return None
+    if state in (modelstore.PRESENT, modelstore.WRONG):
+        say(NOT_MEASURED)
+    say(SECOND_INTRO.format(language=language, word=machine.word))
+    counts = _counts(row)
+    if not check.small_mac_on_record():
+        counts[-1] += f" {NOT_SMALL_MAC}"
+    for line in _row_lines(row, counts):
+        say(line)
+    if not _yes(SECOND_QUESTION, yes=yes, question=question):
+        say(SECOND_NOT.format(language=language))
+        return None
+    stop = _fetch(row, download, errors, say, _Bar(sys.stdout, minutes=True))
+    if stop is not None:
+        return stop
+    say(COMPLETE)
+    found = check.selftest(row, listed=listed, machine=machine)
+    check.save("selftest", {**first, "other_rows": [check.selftest_record(found)]})
+    if found.line:
+        say(found.line)
+        return found.code
+    say(ANSWERED.format(n=f"{found.seconds or 0.0:.1f}"))
+    say(ON_GPU.format(word=machine.word) if found.on_gpu else RUN_CHECK)
+    return None

@@ -1186,3 +1186,102 @@ def test_the_listed_rows_can_be_set_up_by_their_ids() -> None:
         assert found is row
         assert word in ("", "unmarked")
         assert modelsetup.model_block(row, a_machine(None, mac=True, gib=128), named=True)
+
+
+# -- the row for Polish questions, as a second question (decision P2.5) ---------------------------
+
+
+def with_polish(scene: Scene) -> Row:
+    scene.listed = made_up_list(polish="product-path")
+    scene.row = scene.listed.rows[0]
+    polish = readers.row_by_id("made-up.polish", readers=scene.listed)
+    assert polish is not None
+    assert readers.choose(scene.machine.memory_bytes, readers=scene.listed, language="pl") == polish
+    assert readers.choose(scene.machine.memory_bytes, readers=scene.listed, language="en") == (
+        scene.row
+    )
+    return polish
+
+
+def test_where_a_polish_row_fits_it_is_offered_as_a_second_question(scene: Scene) -> None:
+    polish = with_polish(scene)
+    console, fetcher = Console("y", "y"), Fetcher()
+    assert setup(scene, console, fetcher=fetcher) == 0
+    assert console.asked == [modelsetup.MODEL_QUESTION, modelsetup.SECOND_QUESTION]
+    assert console.asked[-1] == "Download it too? [y/N] "
+    assert [call["dest"] for call in fetcher.calls] == [
+        modelstore.file_path(scene.row),
+        modelstore.file_path(polish),
+    ]
+    assert fetcher.calls[1]["url"] == readers.address(polish)
+    intro = modelsetup.SECOND_INTRO.format(language="Polish", word="computer")
+    assert intro in console.said
+    after = console.said[console.said.index(intro) :]
+    assert f"  Its address: {readers.address(polish)}" in after
+    assert after[-3:] == [
+        COMPLETE,
+        ANSWERED,
+        "The model runs on this computer's graphics processor.",
+    ]
+    # The self-test of each row is kept: the first as before, the second beside it.
+    held = check.load_saved()
+    assert held is not None
+    assert held["selftest"]["row"] == scene.row.id
+    (other,) = held["selftest"]["other_rows"]
+    assert other["row"] == polish.id
+    # A second run finds both files there and asks nothing.
+    console = Console()
+    assert setup(scene, console, fetcher=fetcher) == 0
+    assert console.asked == []
+    assert console.said[-1] == modelsetup.SECOND_THERE.format(language="Polish", name=polish.name)
+
+
+@pytest.mark.parametrize("reply", ["", "n", "no"])
+def test_a_computer_that_only_wants_english_downloads_nothing_more(
+    scene: Scene, reply: str
+) -> None:
+    polish = with_polish(scene)
+    console, fetcher = Console("y", reply), Fetcher()
+    assert setup(scene, console, fetcher=fetcher) == 0
+    assert [call["dest"] for call in fetcher.calls] == [modelstore.file_path(scene.row)]
+    assert console.said[-1] == (
+        "Nothing more was downloaded. Questions in Polish are answered by the model above."
+    )
+    assert modelstore.state(polish) == modelstore.MISSING
+    held = check.load_saved()
+    assert held is not None
+    assert "other_rows" not in held["selftest"]
+
+
+def test_without_a_row_of_its_own_for_polish_there_is_one_question(scene: Scene) -> None:
+    """The shipped list's case today: the English row answers Polish questions too."""
+    assert readers.choose(scene.machine.memory_bytes, readers=scene.listed, language="pl") == (
+        scene.row
+    )
+    console = Console("y")
+    assert setup(scene, console) == 0
+    assert console.asked == [modelsetup.MODEL_QUESTION]
+
+
+def test_a_named_row_or_a_brought_file_gets_no_second_question(scene: Scene) -> None:
+    with_polish(scene)
+    console = Console("y")
+    assert setup(scene, console, reader=scene.row.id) == 0
+    assert console.asked == [modelsetup.MODEL_QUESTION]
+    modelstore.file_path(scene.row).unlink()
+    brought = scene.home / "brought.gguf"
+    brought.write_bytes(BODY)
+    console = Console()
+    assert setup(scene, console, source=str(brought)) == 0
+    assert console.asked == []
+
+
+def test_yes_answers_the_second_question_too(scene: Scene) -> None:
+    polish = with_polish(scene)
+    console, fetcher = Console(), Fetcher()
+    assert setup(scene, console, fetcher=fetcher, yes=True) == 0
+    assert console.asked == []
+    assert [call["dest"] for call in fetcher.calls] == [
+        modelstore.file_path(scene.row),
+        modelstore.file_path(polish),
+    ]

@@ -42,6 +42,7 @@ import contextlib
 import functools
 import hashlib
 import json
+import math
 import os
 import platform
 import re
@@ -59,6 +60,7 @@ from typing import Any
 from wdva._util import atomic_write, strict_json_loads
 from wdva.gate import answer, benchrule, brand, enginesetup, modelstore, readers, reading
 from wdva.gate.errors import GateError
+from wdva.gate.language import ENGLISH
 from wdva.gate.readers import GIB, Readers, Row
 
 __all__ = [
@@ -464,7 +466,9 @@ def pick(listed: Readers, memory_bytes: int, row_id: str | None = None) -> tuple
     """The row a command works with, and one word about it.
 
     Without ``row_id`` it is the row the list's rule chooses for this much
-    memory, of the rows whose run through the app's own path is marked:
+    memory and for English questions, of the rows whose run through the app's
+    own path is marked (the app answers with it, and with it the questions of
+    a language that has no row of its own here; see :func:`further_rows`):
     ``(row, "")``, or ``(None, "no_fit")``, or ``(None, "no_memory")`` where
     the computer did not say how much memory it has (``memory_bytes`` 0).
 
@@ -478,7 +482,7 @@ def pick(listed: Readers, memory_bytes: int, row_id: str | None = None) -> tuple
     not fit.
     """
     if row_id is None:
-        row = readers.choose(memory_bytes, readers=listed)
+        row = readers.choose(memory_bytes, readers=listed, language=ENGLISH)
         if row is not None:
             return row, ""
         return None, "no_fit" if memory_bytes > 0 else "no_memory"
@@ -714,9 +718,24 @@ class Bars:
     """Questions without an answer that were not declined: at most this many more."""
 
 
-def bars(full: bool) -> Bars:
-    """The bars for the 30 fixed questions, or for all 90."""
-    return Bars(84, 3, 1) if full else Bars(28, 2, None)
+def bars(full: bool, asked: int | None = None) -> Bars:
+    """The bars for the 30 fixed questions, or for all 90.
+
+    ``asked`` is the number of them that were put: fewer for a row offered for
+    one language only, which is asked the questions in its language (11 of
+    the 30, 30 of the 90 for Polish). The answers that may fall in another
+    class and the distance of the right answers shrink with it, rounded up,
+    and the second is never below one.
+    """
+    whole = Bars(84, 3, 1) if full else Bars(28, 2, None)
+    of = 90 if full else 30
+    if asked is None or asked >= of:
+        return whole
+    return Bars(
+        same=asked - math.ceil((of - whole.same) * asked / of),
+        right_within=max(1, math.ceil(whole.right_within * asked / of)),
+        absent_more=whole.absent_more,
+    )
 
 
 @dataclass(frozen=True)
@@ -946,7 +965,7 @@ def _stopped_line(result: Result) -> Line | None:
 def _classes_line(result: Result) -> Line | None:
     if not result.complete:
         return None
-    bar = bars(result.full)
+    bar = bars(result.full, result.asked)
     apart = abs(result.count("right") - result.count("right", there=True))
     more = result.absent_not_declined() - result.absent_not_declined(there=True)
     if (
@@ -1414,7 +1433,12 @@ def run(
     if result.file != "measured":
         return result
 
-    ids = tuple(data.questions) if full else data.draw
+    # A row is asked the questions of the languages it is offered for, and no others.
+    ids = tuple(
+        ident
+        for ident in (tuple(data.questions) if full else data.draw)
+        if data.questions[ident]["lang"] in row.languages
+    )
     ask_without = held.passages == "benchmark"
     passages = {ident: data.passages(held.passages, ident) for ident in ids}
     put = [ident for ident in ids if passages[ident] or ask_without]
@@ -1486,7 +1510,12 @@ def run(
     )
     took, budget = result.took_bytes, result.budget_bytes
     if took is not None and budget is not None and took > budget:
-        other = readers.choose(machine.memory_bytes, without={row.id}, readers=listed)
+        other = readers.choose(
+            machine.memory_bytes,
+            without={row.id},
+            readers=listed,
+            language=ENGLISH if ENGLISH in row.languages else row.languages[0],
+        )
         result = replace(result, other_row=None if other is None else other.id)
     return result
 
@@ -1764,6 +1793,59 @@ def save(part: str, found: Mapping[str, Any]) -> bool:
 # ---------------------------------------------------------------------------
 
 UNKNOWN_ROW = "{id} is not on the list of measured models that can answer."
+NOT_CHECKED = (
+    "{name} lies in the models folder too, but its answers through the app itself are not "
+    "marked yet, so it is not checked and the app does not use it."
+)
+NO_REFERENCE = (
+    "{name} lies in the models folder too, but this version holds no run of it to compare "
+    "with, so it is not checked."
+)
+ROW_HEADING = "{name}, for questions in {languages}:"
+LANGUAGE_WORDS = {"en": "English", "pl": "Polish"}
+"""How the command names the languages of a row."""
+
+
+def further_rows(
+    listed: Readers, machine: Machine, first: Row | None
+) -> tuple[list[Row], list[Row]]:
+    """The other rows the command checks after ``first``, and those it says it does not check.
+
+    Checked: every reader row other than ``first`` whose file lies in the
+    folder of model files, that fits this computer and may answer in the app.
+    Not checked, and said so: such a row whose run through the app's own path
+    is not marked yet. A row whose file is not there is not named at all.
+    """
+    checked: list[Row] = []
+    unmarked: list[Row] = []
+    for row in listed.rows:
+        if first is not None and row.id == first.id:
+            continue
+        if not readers.can_be_named(row):
+            continue
+        try:
+            there = modelstore.state(row) == modelstore.PRESENT
+        except (ValueError, modelstore.ModelStoreError):
+            there = False
+        if not there:
+            continue
+        if readers.choose(machine.memory_bytes, reader=row.id, readers=listed) is None:
+            continue
+        (checked if readers.may_answer(row) else unmarked).append(row)
+    return checked, unmarked
+
+
+def _languages(row: Row) -> str:
+    return " and ".join(LANGUAGE_WORDS.get(code, code) for code in row.languages)
+
+
+def _worst(codes: Sequence[int]) -> int:
+    """The exit code of several rows: a failure, else a row not ready, else passed."""
+    if EXIT_FAILED in codes:
+        return EXIT_FAILED
+    return EXIT_NOT_READY if EXIT_NOT_READY in codes else EXIT_PASSED
+
+
 UNMARKED_ROW = (
     "{name} is on the list as measured, but its answers through the app itself are not "
     "marked yet. The app does not use it until they are."
@@ -1787,8 +1869,26 @@ def _counter(stream: Any) -> Callable[[int, int], None] | None:
     return show
 
 
+def _print_result(result: Result, listed: Readers) -> int:
+    for paragraph in paragraphs(result):
+        print(paragraph)
+    line, code = verdict(result)
+    print(line)
+    for more in after(result, listed):
+        print(more)
+    return code
+
+
 def main(*, full: bool = False, reader: str | None = None) -> int:
-    """``wdva gate check``: print the paragraphs and the last line, write ``check.json``."""
+    """``wdva gate check``: print the paragraphs and the last line, write ``check.json``.
+
+    Without ``--reader`` it checks the row that answers English questions here
+    and then every other row whose file lies in the models folder, each on the
+    questions of its languages (:func:`further_rows`), and ``check.json``
+    holds the first row's record with the others' under ``other_rows``. The
+    exit code is that of the worst row. With ``--reader`` it checks that row
+    alone, as before.
+    """
     listed = readers.load()
     machine = Machine.here()
     row, word = pick(listed, machine.memory_bytes, reader)
@@ -1799,13 +1899,29 @@ def main(*, full: bool = False, reader: str | None = None) -> int:
         print(UNMARKED_ROW.format(name=row.name), file=sys.stderr)
     if named_unheld(machine.memory_bytes, reader, row):
         print(NOT_HELD, file=sys.stderr)
+    # The others only beside a row that answers here: --reader names one row alone.
+    alone = reader is not None or row is None
+    others, unmarked = ([], []) if alone else further_rows(listed, machine, row)
     result = run(row, full=full, listed=listed, machine=machine, progress=_counter(sys.stderr))
-    for paragraph in paragraphs(result):
-        print(paragraph)
-    line, code = verdict(result)
-    print(line)
-    for more in after(result, listed):
-        print(more)
-    if not save("check", record(result)) and result.file == "measured":
+    several = bool(others)
+    if several and row is not None:
+        print(ROW_HEADING.format(name=row.name, languages=_languages(row)))
+    codes = [_print_result(result, listed)]
+    results = [result]
+    for other in others:
+        print()
+        if reference(other.id) is None:
+            print(NO_REFERENCE.format(name=other.name))
+            continue
+        print(ROW_HEADING.format(name=other.name, languages=_languages(other)))
+        found = run(other, full=full, listed=listed, machine=machine, progress=_counter(sys.stderr))
+        codes.append(_print_result(found, listed))
+        results.append(found)
+    for other in unmarked:
+        print(NOT_CHECKED.format(name=other.name), file=sys.stderr)
+    whole = record(result)
+    if len(results) > 1:
+        whole["other_rows"] = [record(found) for found in results[1:]]
+    if not save("check", whole) and result.file == "measured":
         print(f"{modelstore.check_json_path()} could not be written.", file=sys.stderr)
-    return code
+    return _worst(codes)

@@ -405,7 +405,8 @@ def facts(*, demo: bool) -> Facts:
 
 
 def _rows_checked(checked: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    """The record of each row of the saved check: the first, and the others of the same run."""
+    """The record of each row of a part of the saved check: the first, and the others of the
+    same run (``other_rows``), which the check and the setup's self-test write."""
     found = [checked] if checked else []
     others = checked.get("other_rows")
     if isinstance(others, list):
@@ -423,7 +424,7 @@ def _with_row(
     """The facts with ``row`` and what the saved check and self-test say about it."""
     checked, selftest = parts
     records = [one for one in _rows_checked(checked) if _about(one, row, version)]
-    about = [*records, *([selftest] if _about(selftest, row, version) else [])]
+    about = [*records, *(one for one in _rows_checked(selftest) if _about(one, row, version))]
     gpu: bool | None = None
     for part in about:
         gpu = _gpu(part)

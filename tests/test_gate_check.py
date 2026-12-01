@@ -78,11 +78,13 @@ def made_up_list(
     withdrawn: tuple[str, ...] = (),
     keys: tuple[str, ...] = readers.PLATFORM_KEYS,
     smaller: bool = False,
+    polish: str | None = None,
 ) -> Readers:
     """The shipped list with a made-up engine and a model file of a few kilobytes.
 
     The row keeps its id, so that the package's reference answers are its own.
-    ``smaller`` adds a second row that needs less memory.
+    ``smaller`` adds a second row that needs less memory. ``polish`` adds one,
+    with this status, offered for Polish only.
     """
     data = copy.deepcopy(SHIPPED)
     hashes = {name: hashlib.sha256(body).hexdigest() for name, body in ENGINE_FILES.items()}
@@ -118,6 +120,14 @@ def made_up_list(
         small["file"]["sha256"] = "cd" * 32
         small["memory"]["peak_bytes"] = GIB
         data["rows"].append(small)
+    if polish is not None:
+        other = copy.deepcopy(row)
+        other.update(id="made-up.polish", name="Polski", languages=["pl"], status=polish)
+        other["file"]["name"] = "made-up-polish.gguf"
+        other["file"]["by_maker"] = True  # so that the rule puts it first for Polish
+        if polish != "product-path":
+            other["scores"] = [one for one in other["scores"] if not one["product_path"]]
+        data["rows"].insert(1, other)
     return readers.parse(data)
 
 
@@ -2275,3 +2285,99 @@ def test_the_environment_is_named_without_a_path(
     monkeypatch.setattr(sys, "base_prefix", str(tmp_path))
     (tmp_path / "uv-receipt.toml").unlink()
     assert check._environment() == "system"
+
+
+# -- every row in the models folder, each on the questions of its languages (decision P2.5) -------
+
+
+POLISH_ID = "made-up.polish"
+
+
+def with_polish_row(scene: Scene, *, status: str = "product-path") -> Row:
+    """The scene's list with a second row, offered for Polish only, whose file is put too."""
+    scene.listed = made_up_list(polish=status)
+    scene.row = scene.listed.rows[0]
+    polish = readers.row_by_id(POLISH_ID, readers=scene.listed)
+    assert polish is not None
+    put_model(polish)
+    scene.monkeypatch.setattr(readers, "load", lambda: scene.listed)
+    scene.monkeypatch.setattr(Machine, "here", classmethod(lambda cls: scene.machine))
+    by_id = {row.id: reference_for(row) for row in (scene.row, polish)}
+    scene.monkeypatch.setattr(check, "reference", lambda row_id: by_id.get(row_id))
+    return polish
+
+
+def test_the_command_checks_every_row_in_the_folder_on_the_questions_of_its_languages(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    polish = with_polish_row(scene)
+    scene.table(info={"gpu_build": False}, load={"gpu_layers": "not known"})
+    assert cli.main(["gate", "check"]) == 0
+    out = capsys.readouterr().out
+    lines = out.splitlines()
+    assert lines[0] == f"{scene.row.name}, for questions in English and Polish:"
+    assert f"{polish.name}, for questions in Polish:" in lines
+    assert lines.count("PASSED on this computer, on the processor only.") == 2
+    assert lines[-1] == "PASSED on this computer, on the processor only."
+    held = check.load_saved()
+    assert held is not None
+    first = held["check"]
+    assert (first["row"], first["answers"]["asked"]) == (scene.row.id, 30)
+    (other,) = first["other_rows"]
+    assert (other["row"], other["file_sha256"]) == (polish.id, polish.file.sha256)
+    # The Polish row was asked the Polish questions of the fixed 30, and no others.
+    data = check.bench()
+    assert other["answers"]["asked"] == 11
+    assert {data.questions[ident]["lang"] for ident in other["answers"]["questions"]} == {"pl"}
+    assert "other_rows" not in other
+    assert len(scene.starts()) == 2
+    # The worst row decides the exit code; the first row's record stays first.
+    scene.table(
+        info={"gpu_build": False},
+        load={"gpu_layers": "not known"},
+        texts={ident: NEW_TEXT for ident in data.draw if data.questions[ident]["lang"] == "pl"},
+    )
+    # Six of the eleven Polish answers move to another class with that text.
+    assert cli.main(["gate", "check"]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert "FAILED: 6 of 30 answers fall in another class than the measured ones." in lines
+    assert lines[-1] == "FAILED: 6 of 11 answers fall in another class than the measured ones."
+    # With --reader, the named row alone.
+    assert cli.main(["gate", "check", "--reader", POLISH_ID]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-1] == "FAILED: 6 of 11 answers fall in another class than the measured ones."
+    assert not [line for line in lines if line.endswith("for questions in Polish:")]
+    held = check.load_saved()
+    assert held is not None
+    assert held["check"]["row"] == POLISH_ID
+    assert "other_rows" not in held["check"]
+
+
+def test_a_row_in_the_folder_that_is_not_marked_or_does_not_fit_is_not_checked(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    polish = with_polish_row(scene, status="measured")
+    scene.table(info={"gpu_build": False}, load={"gpu_layers": "not known"})
+    assert cli.main(["gate", "check"]) == 0
+    out, err = capsys.readouterr()
+    assert out.splitlines()[-1] == "PASSED on this computer, on the processor only."
+    assert err == check.NOT_CHECKED.format(name=polish.name) + "\n"
+    assert len(scene.starts()) == 1
+    held = check.load_saved()
+    assert held is not None
+    assert "other_rows" not in held["check"]
+    # Its file not there: not named at all.
+    modelstore.file_path(polish).unlink()
+    assert cli.main(["gate", "check"]) == 0
+    out, err = capsys.readouterr()
+    assert polish.name not in out + err
+
+
+def test_the_bars_shrink_with_the_questions_of_one_language() -> None:
+    assert check.bars(False, 30) == check.bars(False) == check.Bars(28, 2, None)
+    assert check.bars(True, 90) == check.bars(True) == check.Bars(84, 3, 1)
+    # The Polish questions: 11 of the fixed 30, and 30 of the 90.
+    data = check.bench()
+    assert sum(data.questions[ident]["lang"] == "pl" for ident in data.draw) == 11
+    assert check.bars(False, 11) == check.Bars(10, 1, None)
+    assert check.bars(True, 30) == check.Bars(28, 1, 1)
