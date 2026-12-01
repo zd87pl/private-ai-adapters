@@ -64,6 +64,16 @@ def test_every_question_of_the_package_comes_out_in_its_language(bench, count) -
         ("Jaki jest the rent of the flat?", ENGLISH),
         ("Kto is the landlord?", ENGLISH),
         ("Kto is?", None),
+        # Short English questions whose words Polish also writes ("ten", "kim", "mi", "po"...)
+        # are English: those words count for neither, and "in" and "at" count for English.
+        ("Rent due in ten days?", ENGLISH),
+        ("Ten days notice?", None),
+        ("Kim Lee's address?", None),
+        ("Distance in mi?", ENGLISH),
+        ("Rent at ten?", ENGLISH),
+        ("Pay ma or pa?", ENGLISH),
+        ("Co op rent?", None),
+        ("Fee per u?", None),
         # Words both languages write count for neither.
         ("a i to on do no", None),
         ("to do", None),
@@ -78,6 +88,14 @@ def test_every_question_of_the_package_comes_out_in_its_language(bench, count) -
 )
 def test_short_mixed_and_empty_questions(question: str, decided: str | None) -> None:
     assert language_of(question) == decided
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Rent due in ten days?", "Ten days notice?", "Kim Lee's address?", "Distance in mi?"],
+)
+def test_a_short_english_question_with_english_passages_is_english(question: str) -> None:
+    assert question_language(question, [LEASE, LEASE, LEASE]) == ENGLISH
 
 
 def test_a_question_the_rule_cannot_decide_takes_the_language_of_most_passages() -> None:
@@ -108,10 +126,14 @@ def test_the_two_lists_share_no_word_and_hold_only_lower_case_letters() -> None:
         assert word == word.lower()
         assert language._WORD.fullmatch(word), word
     # The words both languages write are on neither list.
-    for both in ("a", "i", "to", "on", "do", "no", "we"):
+    for both in ("a", "i", "to", "on", "do", "no", "we", "ten", "pod", "kim", "mi", "ma", "po"):
+        assert both not in polish | english
+    for both in ("co", "ale", "ta", "u"):
         assert both not in polish | english
     # "by" is far more often English than the Polish particle: it counts for English only.
     assert "by" in english
+    # So are "in" and "at", which Polish does not write as words.
+    assert {"in", "at"} <= english
     # No English function word holds a Polish letter.
     assert all(language.POLISH_LETTERS.isdisjoint(word) for word in english)
 

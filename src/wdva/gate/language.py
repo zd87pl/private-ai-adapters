@@ -6,8 +6,9 @@ A pure function over text. No model is asked and nothing is downloaded: the
 rule counts the words of a text that only Polish writes (a word with one of
 the letters ą ć ę ł ń ó ś ź ż, or one of a short list of Polish function
 words) against the words of a short list of English function words. Words
-that both languages write the same ("a", "i", "to", "on", "do", "no", "we")
-count for neither; "by", far more often English than Polish, counts as English.
+that both languages write the same ("a", "i", "to", "on", "do", "no", "we",
+"ten", "kim", "mi", "po") count for neither; "by", far more often English than
+Polish, counts as English, and so do "in" and "at".
 
 A question the rule cannot decide (as many words of one side as of the
 other, or no word at all) takes the language that most of the passages its
@@ -49,21 +50,26 @@ def _words(text: str) -> frozenset[str]:
 
 _POLISH_WORDS = _words(
     """
-    ale albo aby bez być był była było były będzie będą chce co czego czy czym
+    albo aby bez być był była było były będzie będą chce czego czy czym
     dla dlaczego dnia gdy gdzie ich ile ilu jak jaka jaki jakie jakiego jakiej jakim
-    jakimi jaką jego jej jest jeśli jeżeli już kiedy kim kogo komu kto która które
-    którego której którym którymi który którą lub ma mają mam mi mnie mogę może można
-    moja moje mój musi na nad nie niż od oraz po pod przed przez przy przeciwko się
-    są ta tak te tego tej ten też trzeba tym u w według z za ze zostanie został
+    jakimi jaką jego jej jest jeśli jeżeli już kiedy kogo komu kto która które
+    którego której którym którymi który którą lub mają mam mnie mogę może można
+    moja moje mój musi na nad nie niż od oraz przed przez przy przeciwko się
+    są tak te tego tej też trzeba tym w według z za ze zostanie został
     została zostało że żeby
     """
 )
-"""Polish function words. None is a word that English writes."""
+"""Polish function words. None is a word that English writes.
+
+Short Polish words that English also writes, in short questions above all
+("ten", "kim", "mi", "ma", "po", "pod", "co", "ale", "ta", "u": "ten days",
+"Kim Lee", "in mi"), are left out: they count for neither language.
+"""
 
 _ENGLISH_WORDS = _words(
     """
-    about after against all am an and any are as be been before being but by can
-    could did does done for from had has have he her hers him his how if into is it
+    about after against all am an and any are as at be been before being but by can
+    could did does done for from had has have he her hers him his how if in into is it
     its me must my not of off or our out should she so than that the their them then
     there these they this those under until upon was were what when where which
     while who whom whose why will with within would you your

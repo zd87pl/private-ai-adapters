@@ -1848,6 +1848,28 @@ def test_the_model_is_told_the_questions_language_and_a_decline_holds_none_of_it
         assert "NOT FOUND" not in json.dumps(card, ensure_ascii=False)
 
 
+@pytest.mark.parametrize("question", ["Rent due in ten days?", "Ten days notice?"])
+def test_a_short_english_question_is_answered_in_english_by_the_english_model(
+    unlocked: GateService, answers: Answers, monkeypatch: pytest.MonkeyPatch, question: str
+) -> None:
+    """Words Polish also writes ("ten") do not make an English question Polish."""
+    told: list[str | None] = []
+    build = answer_rules.build_prompt
+
+    def noted(*args: Any, **kwargs: Any) -> Any:
+        told.append(kwargs.get("language"))
+        return build(*args, **kwargs)
+
+    monkeypatch.setattr(answer_rules, "build_prompt", noted)
+    with_polish(answers)
+    answers.table(
+        {"answers": {"Answer in English": {"text": f"On the third day. {ONLY_ANSWERED}"}}}
+    )
+    card = ask(unlocked, question)
+    assert (card["kind"], card["reader"]["id"]) == ("answer", ROW.id)
+    assert told == ["en"]
+
+
 def test_the_page_says_a_decline_in_its_own_words() -> None:
     """The card of a decline shows the page's text in the page's language, never the reply's."""
     source = (Path(wdva.__file__).parent / "gate" / "app" / "static" / "home.js").read_text(
