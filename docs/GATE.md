@@ -346,7 +346,12 @@ Install it now? [y/N]
 ```
 
 On `y` it runs that line: uv where uv is on your PATH, else the pip of the Python that runs
-Locktender. Both compare the file with the SHA-256 and refuse another file. The engine goes into
+Locktender. Both compare the file with the SHA-256 and refuse another file. The line tells each
+installer to leave out settings files (`--no-config` for uv; `--isolated` for pip, which then
+reads only the system's and the environment's own `pip.conf`), and
+Locktender hands it none of the `UV_` or `PIP_` variables of your shell but the cache, timeout and
+certificate ones, so no setting can switch that comparison off or add a package to the run; your
+proxy and certificate settings still apply. The engine goes into
 the environment Locktender is installed in and nowhere else; the other packages the engine's file
 asks for are not installed, because the program that runs the model does not use them.
 Afterwards Locktender itself hashes the engine's files that run and compares them with its list;

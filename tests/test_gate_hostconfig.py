@@ -1085,7 +1085,7 @@ def test_the_answers_install_line_is_the_command_the_setup_runs(
     # A pasted line must not install into another Python: this one is named by its full path.
     python = tmp_path / "an environment" / "bin" / "python"
     monkeypatch.setattr(sys, "executable", str(python))
-    start = [str(uv), "pip", "install", "--python", str(python), "--no-deps"]
+    start = [str(uv), "pip", "install", "--no-config", "--python", str(python), "--no-deps"]
 
     line = hostconfig.answers_install_line()
 
@@ -1102,7 +1102,8 @@ def test_the_answers_install_line_is_the_command_the_setup_runs(
     # Without uv: this Python's own pip, where it has one. With neither: the line for uv.
     uv.unlink()
     if importlib.util.find_spec("pip") is not None:
-        expected = [str(python), "-m", "pip", "install", "--no-deps", requirement]
+        expected = [str(python), "-m", "pip", "install", "--isolated"]
+        expected += ["--disable-pip-version-check", "--no-input", "--no-deps", requirement]
     else:
         expected = ["uv", *start[1:], requirement]
     assert shlex.split(hostconfig.answers_install_line()) == expected

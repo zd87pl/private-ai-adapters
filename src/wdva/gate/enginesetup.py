@@ -327,11 +327,13 @@ def install_command(
     ``None`` where the list has no ready file for the platform (:func:`package`).
     With ``uv`` on the ``PATH``::
 
-        <uv> pip install --python <this Python> --no-deps "<name> @ <address>#sha256=<hash>"
+        <uv> pip install --no-config --python <this Python> --no-deps \\
+            "<name> @ <address>#sha256=<hash>"
 
     otherwise, where this Python has ``pip``::
 
-        <this Python> -m pip install --no-deps "<name> @ <address>#sha256=<hash>"
+        <this Python> -m pip install --isolated --disable-pip-version-check \\
+            --no-input --no-deps "<the same>"
 
     With neither, the first form with the bare word ``uv``, and no installer:
     a line to show, which :func:`install` does not run.
@@ -354,11 +356,18 @@ def install_command(
     if uv is not None or not _has_pip():
         # uv links an installed file to its cache, so the cache's copy may hold the wrong bytes too.
         again = ["--reinstall-package", wanted.name, "--no-cache"] if replace else []
-        argv = [uv or "uv", "pip", "install", "--python", sys.executable, "--no-deps", *again]
+        # --no-config: no uv.toml or pyproject.toml above the environment's
+        # folder, and no user's config, can switch the hash comparison off.
+        argv = [uv or "uv", "pip", "install", "--no-config", "--python", sys.executable]
+        argv += ["--no-deps", *again]
         installer = None if uv is None else "uv"
     else:
         again = ["--force-reinstall"] if replace else []
-        argv = [sys.executable, "-m", "pip", "install", "--no-deps", *again]
+        # --isolated: pip reads no PIP_* variable and no user's config file,
+        # so none can add a package to this run. The two settings it would
+        # otherwise take from the environment are given as words.
+        argv = [sys.executable, "-m", "pip", "install", "--isolated"]
+        argv += ["--disable-pip-version-check", "--no-input", "--no-deps", *again]
         installer = "pip"
     return Command(installer, (*argv, wanted.requirement), wanted)
 
@@ -386,16 +395,43 @@ class InstallResult:
         return self.result == "installed"
 
 
-def _installer_environment() -> dict[str, str]:
-    """What the installer inherits: the owner's environment, with three things fixed.
+# The uv settings an installer keeps: where its cache is, its timeouts and the
+# system's certificates. Every other UV_* variable is left out, because some
+# change what is installed or whether its hash is compared (UV_NO_VERIFY_HASHES,
+# UV_REQUIREMENT, UV_CONSTRAINT, UV_OVERRIDE, UV_INDEX*, UV_FIND_LINKS, ...).
+_UV_KEPT = frozenset(
+    {
+        "UV_CACHE_DIR",
+        "UV_HTTP_TIMEOUT",
+        "UV_REQUEST_TIMEOUT",
+        "UV_HTTP_RETRIES",
+        "UV_NATIVE_TLS",
+        "UV_SYSTEM_CERTS",
+        "UV_NO_PROGRESS",
+        "UV_CONCURRENT_DOWNLOADS",
+    }
+)
 
-    A proxy, certificates and the installers' own settings stay as the owner
-    set them. This package's own variables are left out, because two of them
-    can hold a key or a passphrase. pip is kept from asking the public index
-    for news of itself, which would be a connection nobody announced, and from
-    asking a question nobody would see.
+
+def _installer_environment() -> dict[str, str]:
+    """What the installer inherits: the owner's environment, with some things fixed.
+
+    A proxy and certificates (``HTTPS_PROXY``, ``SSL_CERT_FILE``,
+    ``REQUESTS_CA_BUNDLE`` and the like) stay as the owner set them. This
+    package's own variables are left out, because two of them can hold a key
+    or a passphrase. The installers' own variables are left out (for uv, all
+    but :data:`_UV_KEPT`), because they can add packages to the run or switch
+    the hash comparison off, and the owner was shown the command, not them.
+    pip is kept from asking the public index for news of itself, which would
+    be a connection nobody announced, and from asking a question nobody would
+    see.
     """
-    kept = {name: value for name, value in os.environ.items() if not name.startswith("WDVA_")}
+    kept = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith(("WDVA_", "PIP_"))
+        and (not name.startswith("UV_") or name in _UV_KEPT)
+    }
     kept["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
     kept["PIP_NO_INPUT"] = "1"
     return kept

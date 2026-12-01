@@ -318,6 +318,18 @@ def put_program(folder: Path, name: str = "uv") -> str:
     return str(program)
 
 
+# How the pip command starts: --isolated keeps PIP_* variables and user config out of it.
+PIP_START = (
+    sys.executable,
+    "-m",
+    "pip",
+    "install",
+    "--isolated",
+    "--disable-pip-version-check",
+    "--no-input",
+)
+
+
 def pip_is(there: bool, monkeypatch: pytest.MonkeyPatch) -> None:
     real = importlib.util.find_spec
 
@@ -341,7 +353,16 @@ def test_with_uv_on_the_path_the_command_is_uvs(
 
     assert command == Command(
         "uv",
-        (uv, "pip", "install", "--python", sys.executable, "--no-deps", wanted.requirement),
+        (
+            uv,
+            "pip",
+            "install",
+            "--no-config",
+            "--python",
+            sys.executable,
+            "--no-deps",
+            wanted.requirement,
+        ),
         wanted,
     )
     assert shlex.split(command.line) == list(command.argv)
@@ -357,9 +378,7 @@ def test_without_uv_the_command_is_this_pythons_pip(
 
     command = enginesetup.install_command(key=LINUX)
 
-    assert command == Command(
-        "pip", (sys.executable, "-m", "pip", "install", "--no-deps", wanted.requirement), wanted
-    )
+    assert command == Command("pip", (*PIP_START, "--no-deps", wanted.requirement), wanted)
     assert shlex.split(command.line) == list(command.argv)
 
 
@@ -378,6 +397,7 @@ def test_with_neither_there_is_a_line_to_show_and_no_installer(
         "uv",
         "pip",
         "install",
+        "--no-config",
         "--python",
         sys.executable,
         "--no-deps",
@@ -406,10 +426,7 @@ def test_replacing_adds_each_installers_words_for_it(
     with_pip = enginesetup.install_command(replace=True, key=LINUX)
     assert with_pip is not None
     assert with_pip.argv == (
-        sys.executable,
-        "-m",
-        "pip",
-        "install",
+        *PIP_START,
         "--no-deps",
         "--force-reinstall",
         wanted.requirement,
@@ -422,6 +439,7 @@ def test_replacing_adds_each_installers_words_for_it(
         uv,
         "pip",
         "install",
+        "--no-config",
         "--python",
         sys.executable,
         "--no-deps",
@@ -633,6 +651,52 @@ def test_the_installer_gets_the_owners_environment_without_this_packages_own(
     # Not the folder the owner stands in, and nothing to read a question from.
     assert os.path.samefile(seen["cwd"], sys.prefix)
     assert seen["stdin"] is True
+
+
+def test_the_installers_own_variables_cannot_change_what_is_installed(
+    place: Path, no_uv: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Each of these would install a file of another hash, or more packages, in
+    # the same run as the shown command: they are not handed to the installer.
+    weakening = {
+        "UV_NO_VERIFY_HASHES": "1",
+        "UV_REQUIREMENT": "/somewhere/req.txt",
+        "UV_CONSTRAINT": "/somewhere/c.txt",
+        "UV_OVERRIDE": "/somewhere/o.txt",
+        "UV_INDEX_URL": "http://127.0.0.1:9/simple",
+        "UV_EXTRA_INDEX_URL": "http://127.0.0.1:9/simple",
+        "UV_FIND_LINKS": "/somewhere",
+        "UV_NO_BINARY": "1",
+        "UV_CONFIG_FILE": "/somewhere/uv.toml",
+        "PIP_REQUIREMENT": "/somewhere/req.txt",
+        "PIP_CONFIG_FILE": "/somewhere/pip.conf",
+        "PIP_EXTRA_INDEX_URL": "http://127.0.0.1:9/simple",
+    }
+    for name, value in weakening.items():
+        monkeypatch.setenv(name, value)
+    # A proxy, certificates and uv's cache stay as the owner set them.
+    monkeypatch.setenv("SSL_CERT_FILE", "/etc/ssl/certs/x.pem")
+    monkeypatch.setenv("REQUESTS_CA_BUNDLE", "/etc/ssl/certs/x.pem")
+    monkeypatch.setenv("UV_CACHE_DIR", "/somewhere/cache")
+    monkeypatch.setenv("UV_NATIVE_TLS", "1")
+    code = "import json, os\nprint(json.dumps(dict(os.environ)))"
+    seen = json.loads(enginesetup.install(stand_in(code), readers=made_up_list()).output)
+    assert not set(weakening) & set(seen)
+    assert seen["SSL_CERT_FILE"] == seen["REQUESTS_CA_BUNDLE"] == "/etc/ssl/certs/x.pem"
+    assert seen["UV_CACHE_DIR"] == "/somewhere/cache"
+    assert seen["UV_NATIVE_TLS"] == "1"
+
+    # And the commands read no config file that could switch the hash comparison off.
+    pip_is(True, monkeypatch)
+    with_pip = enginesetup.install_command(key=LINUX)
+    assert with_pip is not None
+    assert with_pip.installer == "pip"
+    assert "--isolated" in with_pip.argv
+    put_program(no_uv)
+    with_uv = enginesetup.install_command(key=LINUX)
+    assert with_uv is not None
+    assert with_uv.installer == "uv"
+    assert "--no-config" in with_uv.argv
 
 
 def test_after_a_run_the_models_process_is_asked_again(

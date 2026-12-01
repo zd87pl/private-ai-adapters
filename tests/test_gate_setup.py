@@ -367,7 +367,7 @@ def test_where_neither_installer_can_be_run_the_line_is_printed(
     assert setup(scene, console, installer=installer) == 2
     command = the_command(scene)
     assert command.installer is None
-    assert command.line.startswith("uv pip install --python ")
+    assert command.line.startswith("uv pip install --no-config --python ")
     assert console.said == [
         "Neither uv nor pip can be run for this Python, so nothing was installed. "
         "Once uv is installed, this line installs the engine:",
