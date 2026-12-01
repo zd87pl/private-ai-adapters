@@ -359,6 +359,15 @@ def test_the_checks_come_in_their_order(
 ) -> None:
     asked = count_passage_searches(monkeypatch)
     answers.table(slow(1.5))
+    # Looking at readiness can start the model's process with --check: it comes after 3 and 4.
+    looked: list[object] = []
+    real_facts = unlocked._answer_facts
+
+    def facts_spy(session: Any) -> Any:
+        looked.append(session)
+        return real_facts(session)
+
+    monkeypatch.setattr(unlocked, "_answer_facts", facts_spy)
 
     def counted() -> int:
         return int(unlocked.state()["trial"]["questions"])
@@ -391,8 +400,10 @@ def test_the_checks_come_in_their_order(
     assert counted() == TRIAL_PER_MINUTE
     for word in (answering.READY, "no_engine"):
         answers.facts = made_up(answers.folder, word)
+        del looked[:]
         with refused(429, "too_many") as caught:
             unlocked.ask_question(question=RENT)
+        assert looked == []
         assert caught[0].message == "Wait a moment before the next question."
     assert counted() == TRIAL_PER_MINUTE
     # 3. Ten minutes after the passphrase: for a vault with documents and one without,
@@ -411,8 +422,10 @@ def test_the_checks_come_in_their_order(
             answers.facts = made_up(answers.folder, word)
             for vault in (unlocked, empty):
                 for question in (RENT, "zzzabsent", "1450", "?!", gs.LEASE_MARKER, "x" * 600):
+                    del looked[:]
                     with refused(403, "trial_reauth_required") as caught:
                         vault.ask_question(question=question)
+                    assert looked == []
                     said.add(caught[0].message)
         assert said == {"Enter your passphrase again."}
         assert asked == []

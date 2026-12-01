@@ -2499,6 +2499,11 @@ class GateService:
         if not asked:
             raise _invalid("Ask a question.")
         session = self._unlocked()
+        # The permission and the count come before readiness is looked at,
+        # which can start the model's process with --check; they are asked
+        # again below, under the same lock as the count.
+        with self._lock:
+            self._trial_allowed(session, self._clock())
         found = self._answer_facts(session)
         row, file = found.row, found.file
         ask_id = secrets.token_hex(8)
