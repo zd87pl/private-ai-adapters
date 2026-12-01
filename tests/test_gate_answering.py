@@ -76,7 +76,19 @@ class Answers:
         self.folder = folder
         self.facts = made_up(folder)
         self.looks = 0
+        self.started: list[int] = []
         self.table({})
+        # Every child a session starts is noted as it starts. A child that fails at once
+        # is taken out of the session again within milliseconds, sooner than a look at
+        # the session can be sure to see it (on a fast Mac it often was).
+        start = reading.ReaderProcess.start
+
+        def noted(process: reading.ReaderProcess) -> None:
+            start(process)
+            if process.pid is not None and process.pid not in self.started:
+                self.started.append(process.pid)
+
+        monkeypatch.setattr(reading.ReaderProcess, "start", noted)
 
     def table(self, table: dict[str, Any]) -> None:
         command = reader_stand_in.write_table(self.folder, table)
@@ -664,7 +676,9 @@ def test_every_failure_is_one_word_and_ends_the_child(
     session = unlocked._session
     assert session is not None
     ask_id = unlocked.ask_question(question=RENT)["id"]
-    pid = child_of(unlocked)
+    # Not child_of: the session may have ended this child before a look at it.
+    assert until(lambda: bool(answers.started))
+    (pid,) = answers.started
     result = wait(unlocked, ask_id)
     assert result == {
         "state": "done",
@@ -1182,7 +1196,9 @@ def test_what_the_saved_check_adds(computer: Computer, monkeypatch: pytest.Monke
     computer.put(computer.large)
     row = computer.large
     plain = computer.facts()
-    assert (plain.state, plain.checked, plain.gpu, plain.file_limit) == ("ready", None, None, True)
+    # On a Mac the limit waits for a check that saw a load with it (the end of this test).
+    limit = sys.platform != "darwin"
+    assert (plain.state, plain.checked, plain.gpu, plain.file_limit) == ("ready", None, None, limit)
     # Passed, for this row, this file and this engine.
     computer.checked("check", row)
     found = computer.facts()
