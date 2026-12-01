@@ -1001,7 +1001,7 @@ The last four came with the model that answers the owner's own question.
 | 7 | The provider of a hosted AI app | Receives everything released to that app. |
 | 8 | Somebody with a copy of the store directory | Has sealed files, their sizes and times, and unlimited tries at the passphrase. |
 | 9 | Somebody at the unlocked computer with a shell | Not protected. |
-| 10 | The maker of the engine, and whoever can change the file it is fetched as | The file is taken by its SHA-256, and its files that run are hashed before they run. What the measured file itself does is trusted. On a Mac nothing but its own code keeps it from the network. |
+| 10 | The maker of the engine, and whoever can change the file it is fetched as | The file is taken by its SHA-256, and its files that run are hashed before they run. What the measured file itself does is trusted. On Linux and on a Mac nothing but its own code keeps it from the network. |
 | 11 | The maker of the model file | The file is taken by its SHA-256 and cannot run code by being loaded, as far as the engine is sound. What the model was trained to say cannot be checked. It gets passages, never the key. |
 | 12 | Whoever wrote a line in a document that the owner's own model reads | Can make the model write a wrong answer on the owner's screen. Cannot release, send or record anything through it. |
 | 13 | Somebody who reads what the model's process left behind | The process writes no file where its limit works. The system's swap and its crash reports are not under Locktender's control, and on a Mac they were not looked at. |
@@ -1496,11 +1496,15 @@ release page on the day of a new version, decides what a later listed version
 does. The engine parses the model file and the prompt in native code, in a
 process of the owner's account that holds passages of the vault: a flaw there
 that runs code runs it as the owner (position 9), and a new list reaches an
-owner only as an update of this package. On Linux the process is started
-unable to write to a file. **On a Mac nothing but the process's own code keeps
-it from the network**, and it is started with the limit on written files only
-after a check on that Mac saw the model load with it; a tool of macOS that
-would confine it is not used yet. A program of the owner's account can change
+owner only as an update of this package. On Linux, and on a Mac once a check
+there saw the model load with it, the process is started unable to write a
+byte to a file. That limit does not stop it from creating, renaming or
+deleting files, the vault's included, or from opening network connections.
+**On Linux and on a Mac nothing but the process's own code keeps it from the
+network or from those changes to files**; on Linux a system-call trace saw it
+do neither, and on a Mac that was not looked at. A tool of the system that
+would confine it (seccomp or Landlock on Linux, the sandbox of macOS) is not
+used yet. A program of the owner's account can change
 the installed files between the hash and the load.
 
 **Left over.** Running `wdva gate setup` is a decision to trust that file.
