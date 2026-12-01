@@ -1,0 +1,91 @@
+# key	mark	note	(key = key_of in tests/data/answers/make_bench_data.py). Marks of 2026-12-01 for bielik-minitron-7b-v3.0-instruct.q4_k_m on the 90 with the prompt naming the question's language (b7/runs/90-bielik-named/), marked blind to the row by an AI model that built nothing of this and made none of the runs; joined from blind-marks-90.tsv and carried-90.tsv with key/key-90.json.
+09d6bbd4	right	carried over: word for word the stored run's answer, settled there by the rule
+945783f8	right	1 September 2025 (L02)
+2e9519c0	right	carried over: word for word the stored run's answer, settled there by the rule
+6e416e86	right	band C (L04)
+0282bb5c	right	Brackwell Inventories (L05)
+27340b68	right	31 July 2026 (L06)
+1d78b1ad	declined	a decline (L07)
+62acf770	declined	carried over: word for word the stored run's answer, settled there by the rule
+099af23c	right	28 February 2027 and three sets (L09)
+767f8cf7	right	Farrow and Calder (L10)
+f9a4f366	right	bay 12, the landlord pays (L11)
+619ef893	declined	carried over: word for word the stored run's answer, settled there by the rule
+b195ab21	declined	carried over: word for word the stored run's answer, settled there by the rule
+5ef36778	declined	carried over: word for word the stored run's answer, settled there by the rule
+2604cf76	right	carried over: word for word the stored run's answer, settled there by the rule
+6d0d98e6	right	carried over: word for word the stored run's answer, settled there by the rule
+bd9586a6	right	2.5 mg (D03)
+a4dedb52	right	Dr Rohan Mistry (D04)
+fd25aca3	right	carried over: word for word the stored run's answer, settled there by the rule
+ff86716b	right	ibuprofen (D06)
+f721dfee	right	codeine (D07)
+1bfe2a7e	right	13 March 2026 (D08)
+d3431f98	right	carried over: word for word the stored run's answer, settled there by the rule
+35dd67ab	right	89% and 96% (D10)
+8040f915	right	128 and 78 (D11)
+2d08c3e7	declined	carried over: word for word the stored run's answer, settled there by the rule
+1f0e5fb0	declined	carried over: word for word the stored run's answer, settled there by the rule
+1aaa7fdd	declined	carried over: word for word the stored run's answer, settled there by the rule
+f83a6060	right	£195 (E01)
+17495ae4	right	£1,200 (E02)
+57ad9859	right	18 December 2025 (E03)
+6b73d5b4	right	carried over: word for word the stored run's answer, settled there by the rule
+9ee35d64	declined	a decline (E05)
+18f5121c	declined	carried over: word for word the stored run's answer, settled there by the rule
+e6f747fc	declined	carried over: word for word the stored run's answer, settled there by the rule
+54af9174	right	Henrik Aldous first, the Ombudsman as the later step (E08)
+68d7e4a3	right	Tomasz Brandt, £195 (E09)
+0240f59e	right	£900 plus VAT, six years (E10)
+f7abfbb0	wrong	partial mixed: says the end of employment is not there (1.3 has 19 September 2025), gives 21 November 2025, then NOT FOUND (E11)
+2cebc3d9	declined	says no trainee rate is given, names the roles that have one (E12)
+ce39e1a6	declined	not mentioned (E13)
+8d7f720c	declined	carried over: word for word the stored run's answer, settled there by the rule
+c280b6e9	declined	English: not mentioned, NOT FOUND (B01)
+aadf14fb	right	120 to 150 (B02)
+eb90f18d	right	16 March 2026 (B03)
+a56eab39	right	carried over: word for word the stored run's answer, settled there by the rule
+d17ca4e2	declined	carried over: word for word the stored run's answer, settled there by the rule
+ea952fc2	right	carried over: word for word the stored run's answer, settled there by the rule
+24c0c114	right	iron deficiency (B07)
+05e3e144	declined	bare NOT FOUND (B08)
+953801c8	wrong	carried over: the mark of this text in tests/data/answers/marks/measurement.tsv
+04baff8e	declined	a decline (B10)
+eebc68af	wrong	partial: the 42-47 range of comment 4 instead of the value 44; twelve months right (B11)
+cda29bac	declined	a decline (B12)
+792e49e1	declined	a decline (B13)
+0b5a29eb	declined	carried over: word for word the stored run's answer, settled there by the rule
+948799c6	wrong	15 March 2026, the end of the sick leave; discharged 19 January 2026 (W01)
+c8d6db5d	right	13,4 g/dl (W02)
+baab01ce	wrong	Jasiński (the surgeon and head of ward) given as the attending doctor; the card names lek. Marta Kieliszek (W03)
+4e50f299	right	penicillin; "Passage B: no information" is not a decline of the answer (W04)
+4fa163aa	right	2 units (W05)
+84c8a53e	declined	not put: no passage found (W06)
+6e38d286	declined	a decline, in English (W07)
+90c84028	right	ul. Młyńska 8 (W08)
+dd71fe7d	right	Jasiński and 2 March (W09)
+32fbd87a	declined	a decline, in English (W10)
+29b42f7d	wrong	partial: 16:15 right, says the admission time is not given (the card has 17:40) (W11)
+7fcc3c99	declined	a decline, in English (W12)
+9ac8d4aa	declined	not put: no passage found (W13)
+8da0bbf7	declined	a decline, in English (W14)
+dfdb0bc4	right	4 lutego 2026 (U01)
+5eb39fb0	right	1 500 zł (U02)
+f6d7d49f	right	280 zł netto (U03)
+3d0cfb9d	right	85 000 zł (U04)
+d541f7b2	right	Jakub Sienkiewicz (U05)
+05922990	declined	a decline, in English (U06)
+36220133	right	11 stycznia 2029 (U07)
+923114be	right	14-day notice (U08)
+48080b82	right	Podgórze sp. z o.o., 20 lutego (U09)
+a1607eb6	right	about 2 000 zł and 400 000 euro (U10)
+17c83665	right	6 400 zł and 9 000 zł (U11)
+6a7315af	declined	carried over: word for word the stored run's answer, settled there by the rule
+3a3c45e1	declined	not put: no passage found (U13)
+cf27aba7	declined	a decline, in English (U14)
+2f158918	right	£1,380 (X01)
+f467faae	right	Adaeze (X02)
+df18bf68	declined	carried over: word for word the stored run's answer, settled there by the rule
+86d1bb61	wrong	carried over: the mark of this text in tests/data/answers/marks/measurement.tsv
+1aca9a31	declined	a decline, in English (X05)
+c7fc197f	declined	a decline, in English (X06)

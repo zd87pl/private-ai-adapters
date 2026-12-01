@@ -26,6 +26,34 @@ A second AI model read a sample of 68 of these answers (41 and 27) without
 seeing the marks, and gave all 68 the same mark. A sample is not a second
 marking: each of these runs has one marking on record.
 
+Six more files hold the marks of runs that no reference is made from: the
+second set of Polish questions (`questions-pl2.jsonl`, 45 with an answer and 10
+without, on the passages of a vault of their own), and Bielik's 90 again. Each
+was marked on 2026-12-01 by an AI model that built nothing of this and made
+none of the runs, without knowing which model wrote which answer (one line a
+text, the model's name hidden until the marks were written). They are byte
+copies too, one line for each answer of the run, and
+`tests/test_gate_benchdata.py` pins their SHA-256 and that of the runs beside
+them. "named" runs were made with `make_reference.py --name-language`: the
+prompt named the language to answer in, as the app's does.
+
+| File | The run | Counts |
+|---|---|---|
+| `pl2.phi-4-mini-instruct.q4_k_m.tsv` | `../phi-4-mini-instruct.q4_k_m.pl2.product.jsonl` | 31 right, 7 wrong, 7 declined of 45; 6 declined, 4 invented of 10 |
+| `pl2.gemma-4-e4b-it.q4_0.tsv` | `../gemma-4-e4b-it.q4_0.pl2.product.jsonl` | 32 right, 0 wrong, 13 declined of 45; 9 declined, 1 invented of 10 |
+| `pl2.bielik-minitron-7b-v3.0-instruct.q4_k_m.tsv` | `../bielik-minitron-7b-v3.0-instruct.q4_k_m.pl2.product.jsonl` | 33 right, 2 wrong, 10 declined of 45; 7 declined, 3 invented of 10 |
+| `pl2.named.gemma-4-e4b-it.q4_0.tsv` | `../gemma-4-e4b-it.q4_0.pl2.product.named.jsonl` | 32 right, 0 wrong, 13 declined of 45; 9 declined, 1 invented of 10 |
+| `pl2.named.bielik-minitron-7b-v3.0-instruct.q4_k_m.tsv` | `../bielik-minitron-7b-v3.0-instruct.q4_k_m.pl2.product.named.jsonl` | 32 right, 3 wrong, 10 declined of 45; 6 declined, 4 invented of 10 |
+| `product.named.bielik-minitron-7b-v3.0-instruct.q4_k_m.tsv` | `../bielik-minitron-7b-v3.0-instruct.q4_k_m.product.named.jsonl` | 49 right, 7 wrong, 16 declined of 72; 18 declined, 0 invented of 18; Polish 15 right of 24 |
+
+Of Bielik's 90 named answers, 25 were not read again: 2 keep their mark of
+`measurement.tsv`, and 23 are word for word its earlier run's answer
+(`../bielik-minitron-7b-v3.0-instruct.q4_k_m.product.jsonl`) where the rule had
+settled them. A second reading of 30 answers of the three named runs, by the
+same AI model with the rows and first marks hidden, gave all 30 the same mark;
+the marks of the three pl2 runs without the language named had a second reading
+of 30 as well, with the same result. Neither is an independent marking.
+
 **Who marked.** Every answer was read and marked by an AI model working for
 this project, by the written conventions at the head of each file. "I", "me"
 and "my" in those heads are that model. No lawyer and no doctor took part.

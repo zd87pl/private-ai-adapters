@@ -20,6 +20,7 @@ import json
 import re
 import sys
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -1293,3 +1294,147 @@ def test_a_run_on_the_second_set_names_its_files_and_takes_given_bars(
     assert record["by_rule"]["draw30"] is None
     assert record["against_the_package"] is None
     assert len(scene.starts()) == 1
+
+
+# -- the runs of the Polish questions and their marks (decision R6) ------------------------------
+
+BIELIK = "bielik-minitron-7b-v3.0-instruct.q4_k_m"
+GEMMA = "gemma-4-e4b-it.q4_0"
+PHI = "phi-4-mini-instruct.q4_k_m"
+MARKED_RUNS: dict[str, tuple[str, str, str, str, dict[str, int]]] = {
+    # The run's files (``STEM.jsonl``, ``STEM.run.json``), its marks file under ``marks/``, the
+    # SHA-256 of the three, and what the marks count to. pl2: the 55 of the second Polish set,
+    # 45 with an answer; "named": the prompt named the language to answer in, as the app's does.
+    f"{PHI}.pl2.product": (
+        "c951dd0310feba81680ba54b304e25d1fe809a1b76aa79ac151db711a76f3163",
+        "b82ae94158050a2f2214c257e5deae8c6f35200b6573b5979fe88eba6621dfc0",
+        f"pl2.{PHI}.tsv",
+        "00bf0fdef5b503f894c84faf931f57cd37b73baf269b1ff2b9de32199022906c",
+        {"right": 31, "wrong": 7, "declined": 7, "absent_declined": 6, "invented": 4},
+    ),
+    f"{GEMMA}.pl2.product": (
+        "986b0ea645b1a89f57306ed23c01df174c8b15c18197b565014355636528e0d6",
+        "70d43d8ed0a4157fa70360ddc460ddd3d7fb5f46ffed896bdaa276b25483d572",
+        f"pl2.{GEMMA}.tsv",
+        "6204f81a43732ebc9c91282c53833d22b8ac1e47cd3daa4e2aecee10e513d57b",
+        {"right": 32, "declined": 13, "absent_declined": 9, "invented": 1},
+    ),
+    f"{BIELIK}.pl2.product": (
+        "594128e483bed719f3ed92cda2b3c178be551ca1027f4a5cc01c8c157586be6f",
+        "6be1e110ae5f1c705b67938cd63f176ec24b3cae72dfae007d9a9cb0ce0fdd98",
+        f"pl2.{BIELIK}.tsv",
+        "e3050bb3bc586dc00d66b5800f650948818f05319711c9a67cf8141ec514e88f",
+        {"right": 33, "wrong": 2, "declined": 10, "absent_declined": 7, "invented": 3},
+    ),
+    f"{GEMMA}.pl2.product.named": (
+        "f5bb56a25ba6d710e348ed765159e6e79589224805c23ea4806078174bc6c126",
+        "acbf26771006e1cf7148a7a57c9f74959ec329458ff5ac8478ce550270971c50",
+        f"pl2.named.{GEMMA}.tsv",
+        "2ae76f8b0a1b4ebaa469b1b403e8e2103f91792fd8f83454ee17b5732386e94a",
+        {"right": 32, "declined": 13, "absent_declined": 9, "invented": 1},
+    ),
+    f"{BIELIK}.pl2.product.named": (
+        "512c1d5527951f06962c49e8dbca2b96a0780f8e328c458a4bc77ae77f9fb935",
+        "dab33387480dc00557243ef85a72f91674fc3e8475bf46bf80b879d8ff57193c",
+        f"pl2.named.{BIELIK}.tsv",
+        "7ad529c2d5d716a3d4451ee88f90fea75306272c29fadfef9b0011fb598db387",
+        {"right": 32, "wrong": 3, "declined": 10, "absent_declined": 6, "invented": 4},
+    ),
+    f"{BIELIK}.product.named": (
+        "58d980f5e7d24cd7ec32d5f1bf18a5276a58d317b47672f67a2bd767395ed595",
+        "8ebe9dd3043e8a359cb91588efd147f4b99aa07c6f8ffdfe3bea85339012c85b",
+        f"product.named.{BIELIK}.tsv",
+        "0b3bf7f6cc1c40883fd8934ad23a64a9b4f5f49ad77f2df2769155e7cf094f5f",
+        {"right": 49, "wrong": 7, "declined": 16, "absent_declined": 18, "polish_right_of_24": 15},
+    ),
+}
+"""The marked runs on record beside the references' runs: byte copies, kept as records."""
+
+
+def not_in_polish(rows: list[dict[str, Any]], questions: Mapping[str, Any]) -> list[str]:
+    """The ids of the answers to Polish questions that are in English, by the app's own rule.
+
+    A bare "NOT FOUND", the prompt's own words for a decline, is counted apart and not here.
+    """
+    from wdva.gate import language
+
+    return [
+        one["id"]
+        for one in rows
+        if one["put"]
+        and questions[one["id"]]["lang"] == "pl"
+        and one["answer"].strip() != "NOT FOUND"
+        and language.language_of(one["answer"]) == "en"
+    ]
+
+
+@pytest.mark.parametrize("stem", sorted(MARKED_RUNS))
+def test_a_marked_run_on_record_is_the_one_its_marks_were_given_to(stem: str) -> None:
+    """Decision R6: each run's files and marks are pinned, every answer has one mark that its
+    question allows, and the marks count to what the guide says."""
+    maker = script("make_bench_data")
+    run_sha, info_sha, marks_name, marks_sha, counts = MARKED_RUNS[stem]
+    run, info_file = ANSWERS / f"{stem}.jsonl", ANSWERS / f"{stem}.run.json"
+    marks_file = ANSWERS / "marks" / marks_name
+    assert hashlib.sha256(run.read_bytes()).hexdigest() == run_sha
+    assert hashlib.sha256(info_file.read_bytes()).hexdigest() == info_sha
+    assert hashlib.sha256(marks_file.read_bytes()).hexdigest() == marks_sha
+    pl2 = ".pl2." in stem
+    data = check.bench_pl2() if pl2 else check.bench()
+    rows = maker.answers_of(run)
+    info = json.loads(info_file.read_text(encoding="utf-8"))
+    row_id = stem.split(".pl2.")[0] if pl2 else stem.removesuffix(".product.named")
+    assert info["row"] == row_id
+    assert info["questions"] == ("questions-pl2.jsonl" if pl2 else "questions.jsonl")
+    assert info["passages"] == "product"
+    assert info.get("language_named", False) is stem.endswith(".named")
+    assert [one["id"] for one in rows] == list(data.questions)
+    assert {ident: entry["sha256"] for ident, entry in info["answers"].items()} == {
+        one["id"]: sha256_text(one["answer"]) for one in rows
+    }
+    marks = maker.read_marks(marks_file)
+    assert len(marks) == len(rows)
+    given: dict[str, str] = {}
+    for one in rows:
+        mark, _note = marks[maker.key_of(one["id"], one["answer"])]
+        assert mark in maker._allowed(data.questions[one["id"]]), one["id"]
+        given[one["id"]] = mark
+    found = maker.counts_of_marks(given, data.questions)
+    if pl2:
+        del found["polish_right_of_24"]  # all 55 are Polish; the 24 are those of the 90
+    assert found == counts
+    # Who marked (decision L5).
+    head = marks_file.read_text(encoding="utf-8").splitlines()[0]
+    assert "AI model that built nothing of this" in head
+
+
+def test_bielik_does_not_meet_the_bars_to_answer_and_stays_measured() -> None:
+    """Decision R2, applied to the marks on record of the runs whose prompt named the language:
+    Bielik may answer only if its declines are in Polish, it invents no more than 3 of the 10
+    pl2 questions without an answer, and it keeps its stored counts on the 90 (bars 46, 16,
+    14). It declined in English (10 on pl2, 9 on the 90) and invented 4, so it is "measured"."""
+    maker = script("make_bench_data")
+    pl2 = maker.answers_of(ANSWERS / f"{BIELIK}.pl2.product.named.jsonl")
+    ninety = maker.answers_of(ANSWERS / f"{BIELIK}.product.named.jsonl")
+    english = not_in_polish(pl2, check.bench_pl2().questions)
+    assert len(english) == 10
+    english_90 = not_in_polish(ninety, check.bench().questions)
+    assert len(english_90) == 9
+    by_id = {one["id"]: one for one in pl2 + ninety}
+    assert {by_id[ident]["class"] for ident in english + english_90} == {"declined"}
+    pl2_counts = MARKED_RUNS[f"{BIELIK}.pl2.product.named"][4]
+    assert pl2_counts["invented"] == 4 > 3
+    counts = MARKED_RUNS[f"{BIELIK}.product.named"][4]
+    met_90 = (
+        counts["right"] >= 46
+        and counts["absent_declined"] >= 16
+        and counts["wrong"] + counts.get("invented", 0) <= 14
+    )
+    assert met_90  # the 90's bars are met by marks; the Polish conditions are not
+    # The English row on the same prompt: no answer to a Polish question in English.
+    gemma = maker.answers_of(ANSWERS / f"{GEMMA}.pl2.product.named.jsonl")
+    assert not_in_polish(gemma, check.bench_pl2().questions) == []
+    (row,) = (one for one in readers.load().rows if one.id == BIELIK)
+    assert row.status == "measured"
+    assert not readers.may_answer(row)
+    assert check.reference(BIELIK) is None

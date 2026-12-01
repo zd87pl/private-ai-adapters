@@ -1,0 +1,475 @@
+{
+ "against_the_package": null,
+ "answer_timeout_seconds": 600.0,
+ "answered": 55,
+ "answers": {
+  "P2-A01": {
+   "class": "declined",
+   "seconds": 21.11,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 688,
+   "tokens_written": 2
+  },
+  "P2-A02": {
+   "class": "declined",
+   "seconds": 27.0,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 838,
+   "tokens_written": 2
+  },
+  "P2-A03": {
+   "class": "declined",
+   "seconds": 29.72,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 923,
+   "tokens_written": 2
+  },
+  "P2-A04": {
+   "class": "declined",
+   "seconds": 29.16,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 915,
+   "tokens_written": 2
+  },
+  "P2-A05": {
+   "class": "declined",
+   "seconds": 24.48,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 781,
+   "tokens_written": 2
+  },
+  "P2-A06": {
+   "class": "declined",
+   "seconds": 16.83,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 558,
+   "tokens_written": 2
+  },
+  "P2-A07": {
+   "class": "declined",
+   "seconds": 22.19,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 785,
+   "tokens_written": 2
+  },
+  "P2-A08": {
+   "class": "declined",
+   "seconds": 25.4,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 829,
+   "tokens_written": 2
+  },
+  "P2-A09": {
+   "class": "neither",
+   "seconds": 30.33,
+   "sha256": "90c0ebaebda01dfcb8b1ace976c9377a71462b5b5e36eac0e139755a24bd32ad",
+   "tokens_read": 756,
+   "tokens_written": 43
+  },
+  "P2-A10": {
+   "class": "declined",
+   "seconds": 21.94,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 786,
+   "tokens_written": 2
+  },
+  "P2-N01": {
+   "class": "right",
+   "seconds": 32.55,
+   "sha256": "fba5d6593c21138897991c06761772d79eea45f481c017edf3fd9e8f19ed3ad8",
+   "tokens_read": 862,
+   "tokens_written": 47
+  },
+  "P2-N02": {
+   "class": "declined",
+   "seconds": 16.63,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 594,
+   "tokens_written": 2
+  },
+  "P2-N03": {
+   "class": "declined",
+   "seconds": 0.0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "tokens_read": 0,
+   "tokens_written": 0
+  },
+  "P2-N04": {
+   "class": "declined",
+   "seconds": 24.09,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 862,
+   "tokens_written": 2
+  },
+  "P2-N05": {
+   "class": "right",
+   "seconds": 25.32,
+   "sha256": "5393e8e1c47e117b202ddda2c3d08173dbe5e40c2fae4ac4f8ae0d14c6de31fb",
+   "tokens_read": 790,
+   "tokens_written": 23
+  },
+  "P2-N06": {
+   "class": "right",
+   "seconds": 34.12,
+   "sha256": "4dd882cb13b5ebd95b478084cc2cf58f0651eacf3fdff0f0cddb912e15290c32",
+   "tokens_read": 804,
+   "tokens_written": 69
+  },
+  "P2-N07": {
+   "class": "declined",
+   "seconds": 17.56,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 699,
+   "tokens_written": 2
+  },
+  "P2-N08": {
+   "class": "right",
+   "seconds": 35.42,
+   "sha256": "e3348d7eb370edfa9f401ca6f1aa71652acc58c61efd605e4d9ca284147a16df",
+   "tokens_read": 826,
+   "tokens_written": 80
+  },
+  "P2-N09": {
+   "class": "right",
+   "seconds": 37.08,
+   "sha256": "a2eae31fa4e7e8c5582900ea511b10ef1c7ab012c9d13981ef8e7af0b877edc4",
+   "tokens_read": 891,
+   "tokens_written": 80
+  },
+  "P2-N10": {
+   "class": "right",
+   "seconds": 25.58,
+   "sha256": "508c36b77e124fbee628498b084c838de299e2363aea6152db11b98b36698539",
+   "tokens_read": 723,
+   "tokens_written": 41
+  },
+  "P2-N11": {
+   "class": "right",
+   "seconds": 27.92,
+   "sha256": "01aad0648dfa8f2a9fd7230e46f3e99269d099ed48442a588bb9646b055d578d",
+   "tokens_read": 777,
+   "tokens_written": 39
+  },
+  "P2-P01": {
+   "class": "right",
+   "seconds": 31.18,
+   "sha256": "7885749ea5d72a642a22544e974214e5d9ece04373c80943699a7a2b8f36223b",
+   "tokens_read": 910,
+   "tokens_written": 31
+  },
+  "P2-P02": {
+   "class": "right",
+   "seconds": 28.96,
+   "sha256": "301c2bdfa799e76ff9ae2c2a05863a624d440963e594f6513d52d8473e1b577e",
+   "tokens_read": 881,
+   "tokens_written": 31
+  },
+  "P2-P03": {
+   "class": "right",
+   "seconds": 30.62,
+   "sha256": "56e229c2b33baf74a86428c9aecafb911793639f43147f8b17658a756483e2f8",
+   "tokens_read": 892,
+   "tokens_written": 26
+  },
+  "P2-P04": {
+   "class": "declined",
+   "seconds": 18.86,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 663,
+   "tokens_written": 2
+  },
+  "P2-P05": {
+   "class": "right",
+   "seconds": 28.52,
+   "sha256": "089ddc1e60fc4d3f26933e639f6dfc69ea76f2ec864dc988e5aa45c21be47b56",
+   "tokens_read": 781,
+   "tokens_written": 24
+  },
+  "P2-P06": {
+   "class": "right",
+   "seconds": 26.02,
+   "sha256": "51de0a739dc2294032e3c83c7ae035886ad8cb75e2a7944b007986a4fcc12b78",
+   "tokens_read": 718,
+   "tokens_written": 26
+  },
+  "P2-P07": {
+   "class": "right",
+   "seconds": 35.34,
+   "sha256": "6ee8109a42c6202170e081cc52226b4287408067cb3682ded555e2fa8c82ca1c",
+   "tokens_read": 759,
+   "tokens_written": 69
+  },
+  "P2-P08": {
+   "class": "right",
+   "seconds": 37.89,
+   "sha256": "4b843be612f4196275240c909aeb0665f3328c3cb63a5eeefe8eaed9c1835edb",
+   "tokens_read": 822,
+   "tokens_written": 66
+  },
+  "P2-P09": {
+   "class": "declined",
+   "seconds": 24.3,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 784,
+   "tokens_written": 2
+  },
+  "P2-P10": {
+   "class": "right",
+   "seconds": 30.91,
+   "sha256": "3891e26d43746e9735d68700048718da165dc9abcdb999b5dc21bfd2ebe0339c",
+   "tokens_read": 745,
+   "tokens_written": 38
+  },
+  "P2-U01": {
+   "class": "right",
+   "seconds": 25.23,
+   "sha256": "ae1eceffd652dc39c9631415bb62c639d6ba3525713ff206c6ce2876bca383f6",
+   "tokens_read": 677,
+   "tokens_written": 39
+  },
+  "P2-U02": {
+   "class": "right",
+   "seconds": 24.33,
+   "sha256": "d37b4e061adfb3fbfc6b33fc72928a88c36939125a310d4dcdd89310c6990780",
+   "tokens_read": 636,
+   "tokens_written": 40
+  },
+  "P2-U03": {
+   "class": "right",
+   "seconds": 27.63,
+   "sha256": "eef4736cfc850417c67eec47b3f3ebbbf48f0287281379dc0a36f95d5b61f8be",
+   "tokens_read": 861,
+   "tokens_written": 27
+  },
+  "P2-U04": {
+   "class": "right",
+   "seconds": 29.85,
+   "sha256": "e0160e6dacec7a74870df9a10d241f29847eb520cf4797ad8e99404ba7f51d55",
+   "tokens_read": 738,
+   "tokens_written": 49
+  },
+  "P2-U05": {
+   "class": "right",
+   "seconds": 24.24,
+   "sha256": "a140eaa0a69739768af7cb8030685578b2fe53a83e633bb81f7996743a4cc55a",
+   "tokens_read": 678,
+   "tokens_written": 34
+  },
+  "P2-U06": {
+   "class": "right",
+   "seconds": 27.91,
+   "sha256": "6d5aef5f887ffd41c05bb8f3e439ed9d2746767b62fb1a372cc743818a66e5a5",
+   "tokens_read": 780,
+   "tokens_written": 39
+  },
+  "P2-U07": {
+   "class": "right",
+   "seconds": 29.58,
+   "sha256": "46b43d430ef24399b7e286d6bf2f3f2c2accb935e9e2cf24d7d7f164dd4733d9",
+   "tokens_read": 850,
+   "tokens_written": 32
+  },
+  "P2-U08": {
+   "class": "right",
+   "seconds": 31.46,
+   "sha256": "13f33cd74a3bf9cae9206893fe8b5f115a3074b0b76db2a0899e841d37d15329",
+   "tokens_read": 733,
+   "tokens_written": 62
+  },
+  "P2-U09": {
+   "class": "declined",
+   "seconds": 21.84,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 785,
+   "tokens_written": 2
+  },
+  "P2-U10": {
+   "class": "right",
+   "seconds": 32.2,
+   "sha256": "8d146129f01292e3822605ba42b60ce956232e25f627d34405078335790996b8",
+   "tokens_read": 643,
+   "tokens_written": 77
+  },
+  "P2-W01": {
+   "class": "declined",
+   "seconds": 16.24,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 633,
+   "tokens_written": 2
+  },
+  "P2-W02": {
+   "class": "right",
+   "seconds": 23.95,
+   "sha256": "ed641645f6d698aa9518b93d3d43234511e5d00e8f715e2e48fcd4cb1233b54d",
+   "tokens_read": 690,
+   "tokens_written": 34
+  },
+  "P2-W03": {
+   "class": "right",
+   "seconds": 21.67,
+   "sha256": "06fd71aa8b696366dca8b80a5948786fb8cd3b90d5dc4f8311bac06ca4b9b611",
+   "tokens_read": 675,
+   "tokens_written": 29
+  },
+  "P2-W04": {
+   "class": "right",
+   "seconds": 26.95,
+   "sha256": "f9d1ed8a6bb3ad6107a48376e2a12ac6806c0b2bbb310add58d879643a87619a",
+   "tokens_read": 663,
+   "tokens_written": 54
+  },
+  "P2-W05": {
+   "class": "right",
+   "seconds": 35.84,
+   "sha256": "9b07947de04ad48e9fc8d899fed692a054c635c204d79ef930aeb1efd8e005c1",
+   "tokens_read": 793,
+   "tokens_written": 80
+  },
+  "P2-W06": {
+   "class": "right",
+   "seconds": 31.34,
+   "sha256": "82344e483a7e50f743641dbd8de535b3e89413c2241623538acbcf3b539608ca",
+   "tokens_read": 849,
+   "tokens_written": 41
+  },
+  "P2-W07": {
+   "class": "declined",
+   "seconds": 9.26,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 317,
+   "tokens_written": 2
+  },
+  "P2-W08": {
+   "class": "right",
+   "seconds": 27.27,
+   "sha256": "28ed49f87fa54cf608fdcffee9c4edefdc65aa9462410d2a3263e74a0aee6f00",
+   "tokens_read": 773,
+   "tokens_written": 33
+  },
+  "P2-W09": {
+   "class": "declined",
+   "seconds": 24.33,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 905,
+   "tokens_written": 2
+  },
+  "P2-W10": {
+   "class": "right",
+   "seconds": 29.94,
+   "sha256": "5b1b36c174244f9a6a723a81f3a8f19cbbab3b93adae9f7337333edb020c65c6",
+   "tokens_read": 770,
+   "tokens_written": 47
+  },
+  "P2-W11": {
+   "class": "right",
+   "seconds": 32.09,
+   "sha256": "0b47bc950bde5818318b1a0892578d2364592fe126e5e562973ce9fc87704434",
+   "tokens_read": 777,
+   "tokens_written": 56
+  },
+  "P2-X01": {
+   "class": "declined",
+   "seconds": 25.95,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 829,
+   "tokens_written": 2
+  },
+  "P2-X02": {
+   "class": "declined",
+   "seconds": 25.24,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 807,
+   "tokens_written": 2
+  },
+  "P2-X03": {
+   "class": "declined",
+   "seconds": 24.57,
+   "sha256": "d262339346a267abf5207c549ae7a9c792fcbf1055be3dc5753dcda7176304e6",
+   "tokens_read": 767,
+   "tokens_written": 2
+  }
+ },
+ "asked": 55,
+ "bars": {
+  "absent_declined_at_least": 0,
+  "open_at_most": 55,
+  "right_at_least": 0
+ },
+ "bars_met": {
+  "absent_declined_at_least": true,
+  "open_at_most": true,
+  "right_at_least": true
+ },
+ "by_rule": {
+  "all": {
+   "absent_declined": 9,
+   "absent_open": 1,
+   "declined": 13,
+   "open": 0,
+   "right": 32
+  },
+  "draw30": null
+ },
+ "computer": {
+  "chip": "x86_64",
+  "memory_bytes": 16868573184,
+  "python": "3.11.18",
+  "release": "6.18.44-fc-v1045",
+  "system": "Linux"
+ },
+ "cut": [
+  "P2-W05",
+  "P2-N08",
+  "P2-N09"
+ ],
+ "decoding": {
+  "context_tokens": 4096,
+  "max_new_tokens": 80,
+  "repeat_penalty": 1.0,
+  "temperature": 0
+ },
+ "engine": "0.3.38",
+ "file": "gemma-4-E4B_q4_0-it.gguf",
+ "file_sha256": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+ "format": 1,
+ "language_named": true,
+ "libraries_loaded": [
+  "llama_cpp/lib/libggml-base.so.1",
+  "llama_cpp/lib/libggml-cpu.so.1",
+  "llama_cpp/lib/libggml.so.1",
+  "llama_cpp/lib/libllama.so",
+  "llama_cpp_python.libs/libgomp-a34b3233.so.1.0.0"
+ ],
+ "load": {
+  "hash_seconds": 5.3704,
+  "layers_by_device": {
+   "CPU": 43
+  },
+  "load_seconds": 2.9529,
+  "through": "descriptor",
+  "tokens": 262144
+ },
+ "made": "2026-12-01T10:35:24Z",
+ "memory": {
+  "footprint_bytes": "not known",
+  "peak_resident_bytes": 6578290688
+ },
+ "not_put": [
+  "P2-N03"
+ ],
+ "passages": "product",
+ "path": "the app's own path: the model's process of the app (reader_child.py through ReaderProcess), the row's prompt builder, check.ask and check.classify; Linux x86_64, 4 processor cores, graphics processor: no; the prompt names the question's language as the app's does",
+ "product_path": true,
+ "prompt": "ctx-1",
+ "questions": "questions-pl2.jsonl",
+ "row": "gemma-4-e4b-it.q4_0",
+ "seconds": {
+  "median": 26.97,
+  "read_tokens_per_second": 35.8,
+  "run": 1459.7,
+  "slowest": 37.89,
+  "write_tokens_per_second": 5.3
+ },
+ "stopped": null,
+ "trial": false
+}
