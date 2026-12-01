@@ -1470,17 +1470,27 @@ gate setup` starts an installer for it after a question.
 
 **Holds.** The list that ships with the package names the file by its address
 and SHA-256, and both installers that the command uses were seen to refuse the
-file with one digit of the hash changed. Because an installer may take a file
-from a store of its own, Locktender does not rely on that: at every start the
-process that runs the model hashes the binding's two Python files and every
-native library against the list before any of them runs, and loads only
-listed libraries. With one byte of an installed library changed, the two
-commands and that process all refused in a test. The other packages the
+file with one digit of the hash changed. The command gives each installer
+none of its own settings files or variables (`--no-config` for uv, `--isolated`
+for pip, and no `UV_` or `PIP_` variable but those of the cache, the timeouts
+and the certificates), so none can switch that comparison off or add a package
+to the run. After the install, and at every start of the process that runs the
+model, Locktender hashes the binding's two Python files and every native
+library against the list before any of them runs, and that process loads only
+listed libraries. It is started with `-S`, so no `.pth` file of the
+environment runs in it before its first line. With one byte of an installed
+library changed, the two commands and that process all refused in a test. The other packages the
 engine's file names are not installed. A version on which a flaw becomes
 known is taken off the list, and the app then answers no question with it.
 The process is given no key and opens no file of the store.
 
-**Does not hold.** The measured file is trusted as it is. Nobody in this
+**Does not hold.** The hash after the install and at each start catches other
+bytes in the files it lists; it does not keep out a hostile file that was
+installed without a comparison of its hash (by another installer, or by hand).
+Such a file can bring files of its own that run in every Python of that
+environment, the app's included, which holds the key. What keeps a hostile file
+out is the installer's own comparison of the hash. The measured file is trusted
+as it is. Nobody in this
 project has read the engine's code, and its maker, or whoever controls that
 release page on the day of a new version, decides what a later listed version
 does. The engine parses the model file and the prompt in native code, in a

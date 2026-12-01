@@ -90,10 +90,14 @@ def child_argv() -> list[str]:
     handles keys and the cipher library, into the process that runs the model.
     Started by its path the child holds nothing of this package but its own
     file. ``-I`` keeps the environment, the current directory and the folder
-    of that file from adding to the child's import path; ``-X utf8`` fixes its
+    of that file from adding to the child's import path. ``-S`` keeps the
+    ``site`` module from running the ``import`` lines of the ``.pth`` files in
+    the environment's package folders, code no one hashed, before the child's
+    first line; the child puts those folders on its path itself
+    (:func:`wdva.gate.reader_child.package_folders`). ``-X utf8`` fixes its
     encoding.
     """
-    return [sys.executable, "-I", "-X", "utf8", _CHILD_FILE]
+    return [sys.executable, "-I", "-S", "-X", "utf8", _CHILD_FILE]
 
 
 def child_environment() -> dict[str, str]:

@@ -30,7 +30,7 @@ from typing import Any
 
 import pytest
 
-from wdva.gate import reader_child, reading
+from wdva.gate import enginesetup, reader_child, reading
 from wdva.gate.reading import ReaderDied, ReaderProcess, ReaderRefused, ReaderTimeout
 
 from . import reader_stand_in
@@ -104,23 +104,23 @@ NOT_FOR_THE_CHILD = {"wdva", "Crypto", "Cryptodome"}
 
 def test_the_real_command_is_isolated_and_names_the_childs_file_by_its_path() -> None:
     argv = reading.child_argv()
-    assert argv[:4] == [sys.executable, "-I", "-X", "utf8"]
-    assert len(argv) == 5
+    assert argv[:5] == [sys.executable, "-I", "-S", "-X", "utf8"]
+    assert len(argv) == 6
     assert "-m" not in argv
-    assert os.path.isabs(argv[4])
-    assert Path(argv[4]).resolve() == CHILD_FILE
+    assert os.path.isabs(argv[5])
+    assert Path(argv[5]).resolve() == CHILD_FILE
     assert CHILD_FILE.name == "reader_child.py"
     assert CHILD_FILE.parent == Path(reading.__file__).resolve().parent
     # The stand-in is started with the same words.
     stand_in = reader_stand_in.command("table.json")
-    assert stand_in[:4] == argv[:4]
-    assert stand_in[5:] == ["table.json"]
+    assert stand_in[:5] == argv[:5]
+    assert stand_in[6:] == ["table.json"]
 
 
 def imported_by(command: list[str]) -> list[str]:
     """Every module a Python has imported when ``command --check`` ends, by Python's own listing."""
     done = subprocess.run(
-        [*command[:4], "-X", "importtime", *command[4:], "--check"],
+        [command[0], "-X", "importtime", *command[1:], "--check"],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         env=reading.child_environment(),
@@ -162,6 +162,75 @@ def test_started_by_its_module_name_the_child_would_hold_the_package() -> None:
     assert {"wdva", "wdva.gate"} <= set(names)
 
 
+def a_venv(folder: Path) -> tuple[Path, Path]:
+    """A fresh environment of this Python without pip: its interpreter and its package folder."""
+    subprocess.run(
+        [sys.executable, "-m", "venv", "--without-pip", str(folder)], check=True, timeout=120
+    )
+    python = folder / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    found = subprocess.run(
+        [str(python), "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=120,
+    )
+    return python, Path(found.stdout.strip())
+
+
+def test_no_pth_file_of_the_environment_runs_in_the_child(tmp_path: Path) -> None:
+    """A .pth file's import lines run before a program's first line, unless -S says no.
+
+    A package that an installer took without comparing its hash could bring
+    such a file; the child hashes the engine's files, but that code would have
+    run before the hashing, and so is kept from running at all.
+    """
+    python, packages = a_venv(tmp_path / "env")
+    ran = tmp_path / "ran"
+    line = f"import pathlib; pathlib.Path({str(ran)!r}).write_text('ran')\n"
+    (packages / "zz_planted.pth").write_text(line, encoding="utf-8")
+    # The planted file does run in an isolated Python of that environment...
+    subprocess.run([str(python), "-I", "-c", "pass"], check=True, timeout=120)
+    assert ran.exists()
+    ran.unlink()
+
+    done = subprocess.run(
+        [str(python), *reading.child_argv()[1:], "--check"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        env=reading.child_environment(),
+        timeout=120,
+        check=False,
+    )
+    # ...and not in the child, which still ran to its end: no engine in that environment.
+    assert done.returncode == 1, done.stderr[-2000:]
+    assert reader_child.frame_object(done.stdout[4:])["installed"] is False
+    assert not ran.exists()
+
+
+def test_the_child_looks_for_packages_where_the_installer_puts_them() -> None:
+    """Without the site module the child finds the folders itself: the same ones."""
+    code = (
+        "import importlib.util, json, sys\n"
+        "spec = importlib.util.spec_from_file_location('child', sys.argv[1])\n"
+        "child = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(child)\n"
+        "print(json.dumps(child.package_folders()))\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-I", "-S", "-c", code, str(CHILD_FILE)],
+        capture_output=True,
+        text=True,
+        env=reading.child_environment(),
+        timeout=120,
+        check=True,
+    )
+    seen = json.loads(done.stdout)
+    wanted = [folder for folder in enginesetup.package_folders() if os.path.isdir(folder)]
+    assert wanted
+    assert [folder for folder in wanted if folder not in seen] == []
+
+
 def test_the_folder_of_the_childs_file_is_not_on_its_import_path(tmp_path: Path) -> None:
     """So no file that lies beside the child is imported in the place of a module it asks for."""
     script = tmp_path / "folder" / "script.py"
@@ -170,7 +239,7 @@ def test_the_folder_of_the_childs_file_is_not_on_its_import_path(tmp_path: Path)
     (script.parent / "json.py").write_text("raise SystemExit(9)\n", encoding="utf-8")
     argv = reading.child_argv()
     done = subprocess.run(
-        [*argv[:4], str(script)],
+        [*argv[:-1], str(script)],
         capture_output=True,
         text=True,
         cwd=script.parent,

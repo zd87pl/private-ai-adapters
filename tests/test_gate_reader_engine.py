@@ -42,7 +42,7 @@ REFERENCE: dict[str, Any] = json.loads((DATA / "tiny-reference.json").read_text(
 CASES: list[dict[str, Any]] = REFERENCE["cases"]
 MARKER_IDS = {token for token, _ in ROW["tokens"]["markers"]}
 # The child's file as the app names it when it starts the child.
-CHILD_FILE = reading.child_argv()[4]
+CHILD_FILE = reading.child_argv()[-1]
 END, PAD = 2, 3
 
 Engine = dict[str, dict[str, str]]
@@ -637,7 +637,7 @@ def test_under_a_trace_the_child_opens_no_socket_and_writes_no_file(
     assert found[0][1] == "execve"
     # The trace cuts a long word of the command short, so the child's file is
     # looked for among the opened files further down.
-    assert '"-I", "-X", "utf8", "' in found[0][2]
+    assert '"-I", "-S", "-X", "utf8", "' in found[0][2]
     assert '"-m"' not in found[0][2]
     # A program the child started would be another process that runs another file.
     others = {pid for pid, name, _ in found[1:] if name == "execve"}
@@ -688,6 +688,8 @@ def test_under_a_trace_the_child_opens_no_socket_and_writes_no_file(
     package = os.path.dirname(os.path.dirname(CHILD_FILE))
     assert {path for path in paths if (path + os.sep).startswith(package + os.sep)} == {CHILD_FILE}
     assert [path for path in paths if "/Crypto/" in path or "/Cryptodome/" in path] == []
+    # Started with -S, the child reads no .pth file, whose import lines would run unhashed code.
+    assert [path for path in paths if path.endswith(".pth")] == []
 
 
 # -- the script that makes the file, and the script that proves a row --------------------------

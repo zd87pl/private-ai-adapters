@@ -356,7 +356,11 @@ the environment Locktender is installed in and nowhere else; the other packages 
 asks for are not installed, because the program that runs the model does not use them.
 Afterwards Locktender itself hashes the engine's files that run and compares them with its list;
 it does that again every time the model's program starts. It then says "The engine is installed:
-llama-cpp-python 0.3.38, and its files are the ones that were measured."
+llama-cpp-python 0.3.38, and its files are the ones that were measured." That hash catches
+other bytes in the files it lists. It does not keep out a hostile file installed some other way,
+without a comparison of its hash: such a file can add files of its own that run in every Python
+of that environment, Locktender's included. So install the engine with `wdva gate setup` (or the
+pinned file with `--require-hashes`) and not by hand.
 
 *The model file* is chosen by how much memory your Mac has, from a list of measured models that
 ships with Locktender:

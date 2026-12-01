@@ -1,6 +1,6 @@
 """A stand-in for the child process that runs the answering model: it answers from a table.
 
-    python -I -X utf8 reader_stand_in.py TABLE.json [...]
+    python -I -S -X utf8 reader_stand_in.py TABLE.json [...]
 
 It is started as the real child is, by the path of its file and with the same
 switches, and speaks the frames of ``wdva.gate.reader_child`` (four bytes of
@@ -109,7 +109,8 @@ def command(table: str | os.PathLike[str]) -> list[str]:
     The words before the table are the real child's (``reading.child_argv``),
     with this file's path in the place of the child's.
     """
-    return [sys.executable, "-I", "-X", "utf8", str(Path(__file__).resolve()), os.fspath(table)]
+    here = str(Path(__file__).resolve())
+    return [sys.executable, "-I", "-S", "-X", "utf8", here, os.fspath(table)]
 
 
 def write_table(folder: str | os.PathLike[str], table: dict[str, Any]) -> list[str]:

@@ -6,7 +6,7 @@ A model file is a third party's, and the engine that reads it is a large piece
 of native code. The app holds the store key in memory while it runs, so it
 never loads either: it starts this file as a child process, by its path,
 
-    python -I -X utf8 <the path of this file> [--no-fsize-limit]
+    python -I -S -X utf8 <the path of this file> [--no-fsize-limit]
 
 and talks to it in frames over the child's standard input and a duplicate of its
 standard output (the parent's side is :mod:`wdva.gate.reading`). A frame is four
@@ -1178,12 +1178,58 @@ def _serve(out: int) -> int:
             engine.close()
 
 
+def package_folders() -> list[str]:
+    """The folders of this Python's installed packages, found without the ``site`` module.
+
+    The child is started with ``-S``: the ``site`` module would run every
+    ``import`` line of every ``.pth`` file in those folders before the child's
+    first line, and so code that a package brought with it, hashed by no one.
+    These are the folders :func:`wdva.gate.enginesetup.package_folders` names
+    in the app: the environment's own (where ``pyvenv.cfg`` lies beside or
+    above this Python) and, where that file lets it or there is none, the
+    installation's. A folder that only a ``.pth`` file adds is not among them.
+    """
+    import site
+
+    exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+    prefixes = [sys.prefix]
+    beside, above = (
+        os.path.join(exe_dir, "pyvenv.cfg"),
+        os.path.join(os.path.dirname(exe_dir), "pyvenv.cfg"),
+    )
+    for conf in (beside, above):
+        if not os.path.isfile(conf):
+            continue
+        with_system = True
+        with contextlib.suppress(OSError, UnicodeDecodeError), open(conf, encoding="utf-8") as f:
+            for line in f:
+                key, equals, value = line.partition("=")
+                if equals and key.strip().lower() == "include-system-site-packages":
+                    with_system = value.strip().lower() == "true"
+        environment = os.path.dirname(exe_dir)
+        prefixes = [environment, sys.prefix] if with_system else [environment]
+        # As the site module's own venv() does, without its next step, which
+        # runs the .pth files: the environment is this Python's prefix.
+        sys.prefix = sys.exec_prefix = environment
+        break
+    getsitepackages = getattr(site, "getsitepackages", None)
+    return list(getsitepackages(prefixes)) if getsitepackages is not None else []
+
+
+def _add_package_folders() -> None:
+    """Put :func:`package_folders` on the import path, after the standard library's."""
+    for folder in package_folders():
+        if folder not in sys.path and os.path.isdir(folder):
+            sys.path.append(folder)
+
+
 def main(argv: list[str] | None = None) -> int:
     """The child process. See the module's documentation for what it speaks."""
     arguments = sys.argv[1:] if argv is None else argv
     if arguments not in ([], [_NO_FILE_LIMIT_FLAG], [_CHECK_FLAG]):
         return 2
     sys.dont_write_bytecode = True
+    _add_package_folders()
     # The engine starts a debugger on itself when one of its assertions fails.
     os.environ["GGML_NO_BACKTRACE"] = "1"
     if arguments == [_CHECK_FLAG]:

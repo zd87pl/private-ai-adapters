@@ -1443,8 +1443,10 @@ nothing is finished at once (kind `none`) and starts no process. A prompt that i
 the model's context is made again with one passage fewer, down to one; the result says how many
 were really read.
 
-**The process that runs the model.** The app starts it as `python -I -X utf8 <path of
-reader_child.py>`, the Python that runs the app, with a fixed environment of six names. It
+**The process that runs the model.** The app starts it as `python -I -S -X utf8 <path of
+reader_child.py>`, the Python that runs the app, with a fixed environment of six names. With
+`-S` no `.pth` file of the environment runs in it; it puts the environment's package folders on
+its import path itself. It
 imports nothing of this package and nothing of the cipher library, and it is given no key and
 no path into a store. Before any native code runs it hashes the engine's files that run, the
 libraries and the binding's two Python files, against the list, and every library it then
