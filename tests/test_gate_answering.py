@@ -1794,3 +1794,59 @@ def test_never_two_children_whatever_the_order_of_questions_stops_and_idle_ends(
     assert starts.count > 10
     assert starts.overlaps == []
     assert until(lambda: not workers(), 5.0)
+
+
+# -- the decline in the question's language (decision Q4) ------------------------------------------
+
+
+def test_the_model_is_told_the_questions_language_and_a_decline_holds_none_of_its_words(
+    unlocked: GateService, answers: Answers
+) -> None:
+    # The stand-in answers by what the prompt holds (the longest text it finds wins): the
+    # instruction decides its words, and three Polish questions get declines in other words.
+    declines = {
+        "Kiedy jest rent?": "NOT FOUND",
+        "Czy jest rent?": "The answer is NOT FOUND in the provided passages.",
+        "Gdzie jest rent?": "Brak danych.",
+    }
+    table = {
+        "Answer in Polish": {"text": f"Czynsz wynosi 1450 EUR. {ONLY_ANSWERED}"},
+        "Answer in English": {"text": f"The rent is 1450 EUR. {ONLY_ANSWERED}"},
+    }
+    table |= {f"Question: {asked}": {"text": text} for asked, text in declines.items()}
+    answers.table({"answers": table})
+    assert ask(unlocked, CZYNSZ)["answer"].startswith("Czynsz wynosi")
+    assert ask(unlocked, RENT)["answer"].startswith("The rent is")
+    # A Polish question answered by the English row (no Polish row here): still in Polish.
+    assert ask(unlocked, CZYNSZ)["reader"]["id"] == ROW.id
+    with_polish(answers)
+    assert ask(unlocked, CZYNSZ)["answer"].startswith("Czynsz wynosi")
+    # A Polish question declined in English, as the measurement saw seven times: the card is
+    # a decline and holds none of the model's words; the page says it in its own words.
+    for asked, text in declines.items():
+        card = ask(unlocked, asked)
+        assert card["reader"]["id"] == POLISH_ROW.id
+        assert (card["kind"], card["answer"], card["source"], card["marks"]) == (
+            "declined",
+            None,
+            None,
+            [],
+        )
+        assert text not in json.dumps(card, ensure_ascii=False)
+        assert "NOT FOUND" not in json.dumps(card, ensure_ascii=False)
+
+
+def test_the_page_says_a_decline_in_its_own_words() -> None:
+    """The card of a decline shows the page's text in the page's language, never the reply's."""
+    source = (Path(wdva.__file__).parent / "gate" / "app" / "static" / "home.js").read_text(
+        encoding="utf-8"
+    )
+    start = source.index("function answerCard(")
+    card = source[start : source.index("\nfunction ", start + 1)]
+    assert 'const declined = reply.kind === "declined";' in card
+    assert 't("answer.result.declined")' in card
+    # The model's text is drawn only where the reply is no decline.
+    assert card.count("reply.answer") == 1
+    drawn = card.index("reply.answer")
+    branch = card.rindex("declined\n      ?", 0, drawn)
+    assert 't("answer.result.declined")' in card[branch:drawn]

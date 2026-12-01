@@ -2432,16 +2432,18 @@ class GateService:
 
     def _for_language(
         self, session: _Session, found: answering.Facts, asked: str, bodies: list[str]
-    ) -> answering.Facts:
-        """The facts with the row that answers this question, by the language it is in.
+    ) -> tuple[answering.Facts, str]:
+        """The question's language, and the facts with the row that answers it in that language.
 
         A row of the question's own language whose file the model's process
-        refused in this session does not answer; the row for English does.
+        refused in this session does not answer; the row for English does. The
+        model is told to answer in the question's language either way.
         """
-        chosen = found.for_language(language.question_language(asked, bodies))
+        spoken = language.question_language(asked, bodies)
+        chosen = found.for_language(spoken)
         if chosen is found or chosen.file is None or self._file_refused(session, chosen.file):
-            return found
-        return chosen
+            return found, spoken
+        return chosen, spoken
 
     def _look_at_answers(self, now: float) -> tuple[float, answering.Facts]:
         kept = self._answers
@@ -2582,7 +2584,9 @@ class GateService:
             passages, reason, rarity = session.gate.owner_passages(asked)
             listed = session.gate.owner_listed()
             # The question's language decides which model answers it (decision P2).
-            found = self._for_language(session, found, asked, [one.body for one in passages])
+            found, spoken = self._for_language(
+                session, found, asked, [one.body for one in passages]
+            )
             row, file = found.row, found.file
             if row is None or file is None:  # cannot be: a row for a language has its file
                 raise ServiceError(
@@ -2605,7 +2609,19 @@ class GateService:
             return {"id": ask_id}
         work = threading.Thread(
             target=self._answer,
-            args=(session, ask_id, entry, found, row, file, asked, passages, listed, rarity),
+            args=(
+                session,
+                ask_id,
+                entry,
+                found,
+                row,
+                file,
+                asked,
+                spoken,
+                passages,
+                listed,
+                rarity,
+            ),
             name="answer-work",
             daemon=True,
         )
@@ -2628,6 +2644,7 @@ class GateService:
         row: Row,
         file: Path,
         asked: str,
+        spoken: str,
         passages: list[OwnerPassage],
         listed: ListedStrings,
         rarity: Rarity | None,
@@ -2648,7 +2665,17 @@ class GateService:
             if reader is None:
                 return  # the session ended or the question was stopped
             result = self._written(
-                session, reader, entry, found, row, asked, passages, listed, rarity, deadline
+                session,
+                reader,
+                entry,
+                found,
+                row,
+                asked,
+                spoken,
+                passages,
+                listed,
+                rarity,
+                deadline,
             )
         except reading.ReaderTimeout:
             why = "slow"
@@ -2746,16 +2773,22 @@ class GateService:
         found: answering.Facts,
         row: Row,
         asked: str,
+        spoken: str,
         passages: list[OwnerPassage],
         listed: ListedStrings,
         rarity: Rarity | None,
         deadline: float,
     ) -> JSONObject | None:
-        """Ask the model and look at what it wrote: the card's data, or ``None`` for no answer."""
+        """Ask the model and look at what it wrote: the card's data, or ``None`` for no answer.
+
+        The model is told to answer in ``spoken``, the question's language
+        (decision Q4). Whatever words it declines in, the card of a decline
+        holds none of them: the page says it in its own words and language.
+        """
         read = list(passages)
         while True:
             pieces = answer_rules.build_prompt(
-                row, asked, [one.body for one in read], listed=listed
+                row, asked, [one.body for one in read], listed=listed, language=spoken
             )
             try:
                 reply = reader.answer(

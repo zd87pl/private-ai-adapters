@@ -1090,3 +1090,33 @@ def test_the_module_imports_the_text_functions_and_the_rule_and_nothing_else() -
     # It opens nothing and starts nothing.
     names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
     assert not names & {"open", "exec", "eval", "compile", "__import__", "print", "input"}
+
+
+# -- the language to answer in (decision Q4) ----------------------------------------------------
+
+
+@pytest.mark.parametrize("row", readers.load().rows, ids=lambda row: row.id)
+def test_the_instruction_names_the_language_the_app_decided(row: readers.Row) -> None:
+    asked, passages = "Ile wynosi czynsz?", ["Czynsz wynosi 10 zł."]
+    unnamed = build_prompt(row, asked, passages)
+    assert answer.ANSWER_IN in row.prompt.system
+    for code, name in (("pl", "Polish"), ("en", "English")):
+        named = row.prompt.system.replace(
+            answer.ANSWER_IN, f"Answer in {name}, the language of the question."
+        )
+        assert answer.ANSWER_IN not in named
+        # Only the system text changes: every other piece, the user text and every marker
+        # among them, is the same.
+        assert build_prompt(row, asked, passages, language=code) == [
+            ["text", named] if piece == ["text", row.prompt.system] else piece for piece in unnamed
+        ]
+        assert ["text", row.prompt.system] in unnamed
+    assert answer.LANGUAGE_NAMES == {"en": "English", "pl": "Polish"}
+
+
+def test_a_system_text_without_the_sentence_gets_the_language_at_its_end() -> None:
+    other = edited(system="Answer from the passages only. ")
+    system, _ = texts_of(build_prompt(other, "Kto?", ["Jan."], language="pl"))
+    assert system == "Answer from the passages only. Answer in Polish."
+    with pytest.raises(ValueError, match="language"):
+        build_prompt(ROW, "Kto?", ["Jan."], language="de")

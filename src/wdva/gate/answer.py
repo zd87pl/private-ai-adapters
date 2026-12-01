@@ -52,8 +52,10 @@ from wdva.gate.textproc import (
 
 __all__ = [
     "ANSWER_CHARS",
+    "ANSWER_IN",
     "HOLD_BACK",
     "KINDS",
+    "LANGUAGE_NAMES",
     "MARKS",
     "MARK_BOTH",
     "MARK_CUT",
@@ -83,6 +85,11 @@ MAX_PASSAGES = 8
 
 ANSWER_CHARS = 600
 """The longest answer that is shown; a longer one is cut at a sentence end and marked."""
+
+LANGUAGE_NAMES = {"en": "English", "pl": "Polish"}
+"""The name the instruction to a model gives each language of :mod:`wdva.gate.language`."""
+ANSWER_IN = "Answer in the language of the question."
+"""The sentence of a row's system text that the named language takes the place of."""
 
 KINDS = ("answer", "declined", "failed")
 """What :func:`examine` can make of a model's output."""
@@ -247,6 +254,7 @@ def build_prompt(
     *,
     listed: ListedStrings | Iterable[str] = (),
     no_passage_ok: bool = False,
+    language: str | None = None,
 ) -> list[list[str]]:
     """The prompt for one question as pieces: ``["marker", name]`` and ``["text", text]``.
 
@@ -258,6 +266,13 @@ def build_prompt(
     stripped and gets a letter. The question is made :func:`question_line`.
     A row whose ``user_form`` ends in ``-trimmed`` gets the user text without
     white space at its ends, as its model's own template would leave it.
+
+    ``language``, a code of :data:`LANGUAGE_NAMES`, names the language the
+    model is to answer in, as the app decided it for the question (decision
+    Q4): the sentence :data:`ANSWER_IN` of the system text becomes "Answer in
+    Polish, the language of the question." (or English), and a system text
+    without that sentence gets "Answer in Polish." at its end. Left out, the
+    system text is the row's own, as every measured run was made.
 
     A model is not asked without a passage: when a search found nothing, that
     is the answer. The benchmark did ask three of its questions that way, so
@@ -291,8 +306,17 @@ def build_prompt(
         for place, passage in enumerate(passages)
     )
     user = f"{body}\n\nQuestion: {asked}"
+    system = str(_part(row, "prompt", "system"))
+    if language is not None:
+        name = LANGUAGE_NAMES.get(language)
+        if name is None:
+            raise ValueError("the language is not one a model can be told to answer in")
+        if ANSWER_IN in system:
+            system = system.replace(ANSWER_IN, f"Answer in {name}, the language of the question.")
+        else:
+            system = f"{system.rstrip()} Answer in {name}."
     slots = {
-        "system": str(_part(row, "prompt", "system")),
+        "system": system,
         "user": user.strip() if form == _USER_FORM_TRIMMED else user,
     }
     pieces: list[list[str]] = []
