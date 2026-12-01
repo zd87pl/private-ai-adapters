@@ -15,7 +15,6 @@ import hashlib
 import importlib.util
 import json
 import os
-import pwd
 import re
 import shutil
 import subprocess
@@ -596,6 +595,8 @@ def tracer(folder: Path) -> list[str]:
         sudo = shutil.which("sudo")
         if sudo is None:
             pytest.skip("a non-dumpable child is traced by root, and sudo is not installed here")
+        import pwd  # not on Windows, where the gate does not run and this file is skipped
+
         user = pwd.getpwuid(os.geteuid()).pw_name
         command = [sudo, "-n", "--preserve-env", strace, "-u", user, *command[1:]]
     tried = subprocess.run(
