@@ -127,7 +127,7 @@ used, and those the app's own search finds. A reference names the one it was mad
 ANSWER_SECONDS = 120.0
 """How long one answer may take before the model's process is ended."""
 LOAD_SECONDS = 600.0
-INFO_SECONDS = 60.0
+INFO_SECONDS = reading.INFO_SECONDS
 
 EXIT_PASSED = 0
 EXIT_FAILED = 1

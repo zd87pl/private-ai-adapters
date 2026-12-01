@@ -15,6 +15,7 @@ import copy
 import hashlib
 import importlib.metadata
 import importlib.util
+import inspect
 import json
 import os
 import re
@@ -418,6 +419,19 @@ def test_a_slow_answer_inside_its_deadline_arrives(start: Start) -> None:
     began = time.monotonic()
     assert ask(reader, timeout=30.0)["text"] == "late but there"
     assert time.monotonic() - began >= 0.5
+
+
+def test_a_first_start_on_a_mac_is_given_a_minute() -> None:
+    # On the CI's Mac runners a fresh child took more than 20 s to answer its first
+    # info (the engine's files are hashed and its GPU code is started first): the
+    # default, the check's own deadline and the app's question all leave room for it.
+    from wdva.gate import check
+    from wdva.gate.app import answering
+
+    default = inspect.signature(ReaderProcess.info).parameters["timeout"].default
+    assert default == reading.INFO_SECONDS >= 60.0
+    assert check.INFO_SECONDS == reading.INFO_SECONDS
+    assert answering.ASK_SECONDS > reading.INFO_SECONDS
 
 
 def test_a_child_that_dies_is_not_started_again(start: Start) -> None:

@@ -38,6 +38,7 @@ from wdva.gate.reader_child import CODES, NOT_KNOWN
 
 __all__ = [
     "CODES",
+    "INFO_SECONDS",
     "NOT_KNOWN",
     "ReaderDied",
     "ReaderError",
@@ -58,6 +59,18 @@ _CHECK_FLAG = "--check"
 _NO_FILE_LIMIT_FLAG = "--no-fsize-limit"
 _CHECK_TIMEOUT_SECONDS = 60.0
 _CLOSE_SECONDS = 2.0
+INFO_SECONDS = 60.0
+"""How long the first request to a fresh child may take, ``info`` most of all.
+
+Before it answers, the child holds every listed engine file against its digest,
+loads the engine's libraries and, on a Mac, starts the engine's GPU code (Metal)
+when the process first asks for its devices. On the CI's Mac runners that first
+start was slow: a run whose answers were all right lost three tests to an
+``info`` deadline of 20 s, and the file of those tests took 272 s for about
+twenty children on one run and 395 s on a run an hour later. Three times the
+old deadline is given; ``tests/answers_engine_report.py`` shows the time the
+first ``info`` took.
+"""
 _WRITE_BYTES = 65536
 
 # The selector the standard library's own process module waits with: it has no
@@ -304,7 +317,7 @@ class ReaderProcess:
 
     # -- the operations
 
-    def info(self, *, timeout: float = 20.0) -> dict[str, Any]:
+    def info(self, *, timeout: float = INFO_SECONDS) -> dict[str, Any]:
         """What the engine in the child is: version, platform, loaded libraries and modules."""
         return self._call(self._with_engine({"op": "info"}), timeout)
 

@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import platform
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -75,8 +76,11 @@ def main() -> int:
     reader = ReaderProcess(engine=engine)
     different = 0
     try:
+        began = time.monotonic()
         reader.start()
         info = reader.info()
+        # How long a fresh child took to its first answer: see reading.INFO_SECONDS.
+        print(f"--- the first info came {time.monotonic() - began:.1f} s after the start")
         show("info", info)
         version = listed.engine(info["version"])
         loaded = reader.load(
