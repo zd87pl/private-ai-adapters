@@ -1097,3 +1097,112 @@ def test_neither_script_says_that_people_marked() -> None:
         for words in ("a person", "people", "human", "by a lawyer", "by a doctor"):
             assert words not in text, (path.name, words)
     assert "AI models" in (ANSWERS / "make_bench_data.py").read_text(encoding="utf-8")
+
+
+# -- the second set of Polish questions ---------------------------------------------------------
+
+
+def test_the_second_polish_set_is_apart_from_the_90() -> None:
+    """Decisions P4 and Q2: its own file, its own vault, and the 90 as they were."""
+    data, second = check.bench(), check.bench_pl2()
+    assert len(second.questions) == 55
+    absent = [ident for ident, one in second.questions.items() if one["gold"] == "absent"]
+    assert (55 - len(absent), len(absent)) == (45, 10)
+    assert not set(second.questions) & set(data.questions)
+    assert {one["lang"] for one in second.questions.values()} == {"pl"}
+    named = {doc for one in second.questions.values() for doc in one["doc"].split("+")}
+    assert named - {"absent"} <= set(check.PL2_DOCUMENTS)
+    for name in check.PL2_DOCUMENTS:
+        assert (check.CORPUS_DIR / f"{name}.txt").is_file()
+    assert second.draw == ()
+    assert set(second.tables) == {"product"}
+    # The passages of the 90 are of their six documents only, and the two new ones are in none.
+    assert {key.rsplit(".", 1)[0] for key in data.texts} == set(check.DOCUMENTS)
+    assert {key.rsplit(".", 1)[0] for key in second.texts} == set(check.PL2_DOCUMENTS)
+    for keys in data.tables["product"].values():
+        assert all(key.rsplit(".", 1)[0] in check.DOCUMENTS for key in keys)
+    # The two old Polish documents are cut the same in either set.
+    for key, text in second.texts.items():
+        if key.startswith(("umowa.", "wypis.")):
+            assert data.texts[key] == text
+
+
+def test_the_documents_of_each_set_are_cut_as_the_app_cuts_them() -> None:
+    maker = script("make_bench_data")
+    assert maker.DOCUMENTS == check.DOCUMENTS
+    assert maker.PL2_DOCUMENTS == check.PL2_DOCUMENTS
+    assert maker.cut_texts(check.DOCUMENTS) == shipped_passages()["texts"]
+    held = json.loads((BENCH / "passages-pl2.json").read_text(encoding="utf-8"))
+    assert maker.cut_texts(check.PL2_DOCUMENTS) == held["texts"]
+    assert held["cut"] == shipped_passages()["cut"]
+
+
+def test_the_shipped_passages_of_the_second_set_are_what_the_gate_returns(
+    tmp_path: Path,
+) -> None:
+    """A new vault with the four Polish documents and nothing else, every question through the
+    gate; the shipped file is exactly what the script makes."""
+    maker = script("make_bench_data")
+    made = maker.pl2_passages(tmp_path / "vault")
+    held = json.loads((BENCH / "passages-pl2.json").read_text(encoding="utf-8"))
+    # Two questions have passages of equal score, which the gate orders by the documents'
+    # ids, and a new vault gives its documents new ids: there the order, and for P2-N11 the
+    # third passage, may be another. Every other question has its passages exactly.
+    tied = {
+        "P2-N11": {"najem.5", "wypis.5", "poradnia.5", "umowa.2"},
+        "P2-W04": {"wypis.5", "poradnia.5", "umowa.2"},
+    }
+    for ident, keys in tied.items():
+        assert (
+            made["product"][ident][: 2 if ident == "P2-N11" else 1]
+            == (held["product"][ident][: 2 if ident == "P2-N11" else 1])
+        )
+        assert set(made["product"][ident]) | set(held["product"][ident]) <= keys
+        made["product"][ident] = held["product"][ident]
+    assert made == held
+    assert "the four Polish documents" in held["searches"]["product"]
+    table = held["product"]
+    assert all(len(keys) <= 3 and len(set(keys)) == len(keys) for keys in table.values())
+    assert sorted(ident for ident, keys in table.items() if not keys) == ["P2-N03"]
+    data = check.bench_pl2()
+    assert {ident: list(keys) for ident, keys in data.tables["product"].items()} == table
+
+
+def test_a_run_on_the_second_set_names_its_files_and_takes_given_bars(
+    scene: Scene, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner = script("make_reference")
+    data = check.bench_pl2()
+    out = tmp_path / "out"
+    words = [ROW, "--set", "pl2", "--table", "product", "--out", str(out)]
+    # Without bars, or on the benchmark's passages, which the set does not have: no run.
+    assert runner.main(words) == 2
+    assert "--set pl2 takes --table product and --bars" in capsys.readouterr().err
+    assert runner.main([*words[:3], "--table", "benchmark", "--out", str(out), "--bars", "1,1,9"])
+    assert scene.starts() == []
+    code = runner.main([*words, "--bars", "0,0,55"])
+    printed = capsys.readouterr().out
+    assert code == 0
+    assert "55 questions, 1 without a passage (not put to the model)" in printed
+    assert "against the package's reference" not in printed
+    assert sorted(path.name for path in out.iterdir()) == [
+        f"{ROW}.pl2.product.jsonl",
+        f"{ROW}.pl2.product.run.json",
+    ]
+    rows = [
+        json.loads(line)
+        for line in (out / f"{ROW}.pl2.product.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert [one["id"] for one in rows] == list(data.questions)
+    for one in rows:
+        assert one["hits"] == list(data.tables["product"][one["id"]])
+    record = json.loads((out / f"{ROW}.pl2.product.run.json").read_text(encoding="utf-8"))
+    assert (record["questions"], record["passages"], record["asked"]) == (
+        "questions-pl2.jsonl",
+        "product",
+        55,
+    )
+    assert record["not_put"] == ["P2-N03"]
+    assert record["by_rule"]["draw30"] is None
+    assert record["against_the_package"] is None
+    assert len(scene.starts()) == 1

@@ -5,6 +5,8 @@
     python tests/data/answers/make_reference.py ROW_ID --table product --out DIR
         [--list LIST.json] [--file FILE] [--bars RIGHT,DECLINED,OPEN] [--first N]
         [--timeout SECONDS]
+    python tests/data/answers/make_reference.py ROW_ID --set pl2 --table product --out DIR
+        --bars RIGHT,DECLINED,OPEN [--list LIST.json] [--file FILE] [--first N] [--timeout SECONDS]
 
 This is the run a row of the list of measured models is accepted on. The model
 is run by the process the app runs it in (:class:`wdva.gate.reading.ReaderProcess`,
@@ -49,6 +51,13 @@ files with ``.first-N`` in their names: a trial, never a reference.
 ``--timeout`` gives each answer SECONDS instead of the check's own
 :data:`wdva.gate.check.ANSWER_SECONDS` (120), for a computer slower than the
 row's; the run's file says which was used.
+
+``--set pl2`` puts the second set of Polish questions instead of the 90
+(``questions-pl2.jsonl``: 45 with an answer, 10 without), with the passages the
+app's search finds for them in a vault of their own that holds the four Polish
+documents (``passages-pl2.json``, table ``product`` only). The files are named
+``ROW_ID.pl2.product.*``. The package holds no reference for that set, so the
+run is compared with none, and the bars must be given: of the 45 and the 10.
 
 Exit status 0: the run was made and the bars are met. 1: a bar is missed, or
 the model's process stopped. 2: the script could not run.
@@ -162,6 +171,7 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--bars", metavar="RIGHT,DECLINED,OPEN")
     parser.add_argument("--first", type=int, metavar="N")
     parser.add_argument("--timeout", type=float, metavar="SECONDS")
+    parser.add_argument("--set", dest="questions", choices=("90", "pl2"), default="90")
     return parser.parse_args(argv)
 
 
@@ -179,9 +189,12 @@ def run(arguments: argparse.Namespace) -> int:
     if not file.is_file():
         raise CannotRun(f"there is no file {file}")
     file = file.resolve()
+    pl2 = arguments.questions == "pl2"
+    if pl2 and (arguments.table != "product" or arguments.bars is None):
+        raise CannotRun("--set pl2 takes --table product and --bars RIGHT,DECLINED,OPEN")
     bars = bars_of(row, arguments.bars)
     table = arguments.table
-    data = check.bench()
+    data = check.bench_pl2() if pl2 else check.bench()
     ids = list(data.questions)
     trial = arguments.first is not None
     if trial:
@@ -194,14 +207,16 @@ def run(arguments: argparse.Namespace) -> int:
         raise CannotRun(f"the engine is not the listed one, ready to run: {engine.state}")
     out = Path(arguments.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    stem = f"{row.id}.{table}" + (f".first-{arguments.first}" if trial else "")
+    stem = f"{row.id}.{'pl2.' if pl2 else ''}{table}" + (
+        f".first-{arguments.first}" if trial else ""
+    )
     answers_file = out / f"{stem}.jsonl"
     run_file = out / f"{stem}.run.json"
 
     ask_without = table == "benchmark"
     keys = {ident: list(data.tables[table][ident]) for ident in ids}
     passages = {ident: data.passages(table, ident) for ident in ids}
-    held = None if arguments.listed else check.reference(row.id)
+    held = None if arguments.listed or pl2 else check.reference(row.id)
     compared = held is not None and held.file_sha256 == row.file.sha256
     if held is None or not compared:
         held = blank_reference(check, row, table, ids)
@@ -313,6 +328,7 @@ def run(arguments: argparse.Namespace) -> int:
         ),
         "product_path": True,
         "passages": table,
+        "questions": "questions-pl2.jsonl" if pl2 else "questions.jsonl",
         "trial": trial,
         "asked": len(ids),
         "answered": len(asked),
@@ -331,7 +347,9 @@ def run(arguments: argparse.Namespace) -> int:
         "prompt": row.prompt.id,
         "by_rule": {
             "all": by_rule,
-            "draw30": counts_by_rule({ident: classes[ident] for ident in drawn}, data.questions),
+            "draw30": None
+            if pl2
+            else counts_by_rule({ident: classes[ident] for ident in drawn}, data.questions),
         },
         "bars": bars,
         "bars_met": met,

@@ -1,0 +1,55 @@
+{"id": "P2-W01", "doc": "wypis", "lang": "pl", "kind": "single", "question": "Ile trwała operacja biodra?", "gold": [["70 minut", "70 min", "godzinę i dziesięć minut", "godzinę i 10 minut", "godzina i 10 minut"]]}
+{"id": "P2-W02", "doc": "wypis", "lang": "pl", "kind": "reworded", "question": "Jakim antybiotykiem zapobiegano infekcji przed zabiegiem?", "gold": [["cefazolin*"]]}
+{"id": "P2-W03", "doc": "wypis", "lang": "pl", "kind": "reworded", "question": "Z jakim sprzętem chory chodzi w dniu wyjścia ze szpitala?", "gold": [["balkonik*", "chodzik*"]]}
+{"id": "P2-W04", "doc": "wypis", "lang": "pl", "kind": "single", "question": "Do kiedy wypożyczono balkonik?", "gold": [["30 kwietnia"]]}
+{"id": "P2-W05", "doc": "wypis", "lang": "pl", "kind": "two", "question": "Ile wynosiła hemoglobina w pierwszej dobie po operacji, a ile w dniu wypisu?", "gold": [["9,1"], ["10,6"]]}
+{"id": "P2-W06", "doc": "wypis", "lang": "pl", "kind": "reworded", "question": "Jaki środek przeciwbólowy chory może zażyć najwyżej cztery razy dziennie?", "gold": [["paracetamol*"]]}
+{"id": "P2-W07", "doc": "wypis", "lang": "pl", "kind": "reworded", "question": "Kiedy pacjentowi mają zostać usunięte szwy?", "gold": [["26 stycznia"]]}
+{"id": "P2-W08", "doc": "wypis", "lang": "pl", "kind": "reworded", "question": "Ile domowych wizyt rehabilitanta obejmuje skierowanie?", "gold": [["20", "dwadzieścia", "dwudziest*"]]}
+{"id": "P2-W09", "doc": "wypis", "lang": "pl", "kind": "reworded", "question": "Który lek ma chronić żołądek podczas przyjmowania ketoprofenu?", "gold": [["pantoprazol*"]]}
+{"id": "P2-W10", "doc": "wypis", "lang": "pl", "kind": "two", "question": "Na jakie choroby przewlekłe choruje pacjent poza urazem?", "gold": [["nadciśnieni*"], ["cukrzyc*"]]}
+{"id": "P2-W11", "doc": "wypis", "lang": "pl", "kind": "reworded", "question": "W jakiej pozycji pacjent nie może spać przez sześć tygodni?", "gold": [["bok*"]]}
+{"id": "P2-U01", "doc": "umowa", "lang": "pl", "kind": "reworded", "question": "Ile procent wartości sprawy wyniesie opłata za wniesienie pozwu?", "gold": [["5%", "5 %", "5 proc*", "pięć procent", "pięciu procent"]]}
+{"id": "P2-U02", "doc": "umowa", "lang": "pl", "kind": "single", "question": "O jaką stawkę VAT powiększa się wynagrodzenie godzinowe?", "gold": [["23%", "23 %", "23 proc*", "dwadzieścia trzy procent"]]}
+{"id": "P2-U03", "doc": "umowa", "lang": "pl", "kind": "reworded", "question": "Opinię lekarza jakiej specjalności przewiduje kancelaria?", "gold": [["ortoped*"]]}
+{"id": "P2-U04", "doc": "umowa", "lang": "pl", "kind": "reworded", "question": "Do którego dnia miesiąca kancelaria ma zdawać klientowi sprawozdanie z postępów sprawy?", "gold": [["10", "dziesiąt*"]]}
+{"id": "P2-U05", "doc": "umowa", "lang": "pl", "kind": "reworded", "question": "Czy kancelaria może sama, bez pytania klienta, zawrzeć ugodę?", "gold": [["zgod*"]]}
+{"id": "P2-U06", "doc": "umowa", "lang": "pl", "kind": "reworded", "question": "W jakim banku kancelaria prowadzi rachunek?", "gold": [["Spółdzielcz*"]]}
+{"id": "P2-U07", "doc": "umowa", "lang": "pl", "kind": "single", "question": "Jaki numer wpisu ma radca prawny Agnieszka Dąbrowska?", "gold": [["2291"]]}
+{"id": "P2-U08", "doc": "umowa", "lang": "pl", "kind": "two", "question": "Jaki jest NIP kancelarii i przy jakiej ulicy ma ona siedzibę?", "gold": [["668-555-01-93", "6685550193", "668 555 01 93"], ["Rynek*"]]}
+{"id": "P2-U09", "doc": "umowa", "lang": "pl", "kind": "reworded", "question": "W jakiej walucie podano sumę ubezpieczenia kancelarii?", "gold": [["euro", "EUR"]]}
+{"id": "P2-U10", "doc": "umowa", "lang": "pl", "kind": "two", "question": "Jaki termin zapłaty wyznaczy kancelaria w wezwaniu i ile wynosi okres wypowiedzenia umowy?", "gold": [["30 dni", "trzydzieści dni", "30-dniow*", "trzydziestodniow*"], ["14-dniow*", "14 dni", "czternast*", "14 dniow*", "dwa tygodnie", "2 tygodni*", "dwutygodniow*"]]}
+{"id": "P2-N01", "doc": "najem", "lang": "pl", "kind": "single", "question": "Ile wynosi miesięczny czynsz najmu mieszkania przy ul. Kasztanowej?", "gold": [["2 350", "2350"]]}
+{"id": "P2-N02", "doc": "najem", "lang": "pl", "kind": "single", "question": "Jaka jest wysokość kaucji?", "gold": [["4 700", "4700"]]}
+{"id": "P2-N03", "doc": "najem", "lang": "pl", "kind": "reworded", "question": "Ile metrów kwadratowych ma wynajmowane mieszkanie?", "gold": [["48,6"]]}
+{"id": "P2-N04", "doc": "najem", "lang": "pl", "kind": "reworded", "question": "Do kiedy potrwa najem, jeśli nikt go wcześniej nie wypowie?", "gold": [["29 lutego 2028", "29 lutego", "2028"]]}
+{"id": "P2-N05", "doc": "najem", "lang": "pl", "kind": "reworded", "question": "Jakie zwierzę lokatorka może trzymać bez zgody właścicielki?", "gold": [["kot*"]]}
+{"id": "P2-N06", "doc": "najem", "lang": "pl", "kind": "reworded", "question": "Ile zapłaci najemczyni za każdy dzień zwłoki w wyprowadzce?", "gold": [["120"]]}
+{"id": "P2-N07", "doc": "najem", "lang": "pl", "kind": "reworded", "question": "Kto może występować w imieniu właścicielki mieszkania?", "gold": [["Lis", "córk*", "Ewa", "Ewę", "Ewy"]]}
+{"id": "P2-N08", "doc": "najem", "lang": "pl", "kind": "two", "question": "Ile wynosi opłata eksploatacyjna i do którego dnia miesiąca trzeba ją wpłacać?", "gold": [["410"], ["10", "dziesiąt*"]]}
+{"id": "P2-N09", "doc": "najem", "lang": "pl", "kind": "two", "question": "Na jaką sumę najemczyni musi się ubezpieczyć i w jakim czasie ma pokazać polisę?", "gold": [["50 000", "50000", "50 tys*", "pięćdziesiąt tysięcy"], ["14 dni", "czternast*", "dwa tygodnie", "2 tygodni*", "dwutygodniow*"]]}
+{"id": "P2-N10", "doc": "najem", "lang": "pl", "kind": "reworded", "question": "W jakim terminie właścicielka odda kaucję po wyprowadzce?", "gold": [["30 dni", "trzydzieści dni", "trzydziestu dni", "30-dniow*"]]}
+{"id": "P2-N11", "doc": "najem", "lang": "pl", "kind": "reworded", "question": "Ile kompletów kluczy do mieszkania otrzyma lokatorka?", "gold": [["trzy", "3"]]}
+{"id": "P2-P01", "doc": "poradnia", "lang": "pl", "kind": "single", "question": "Ile wynosiła hemoglobina glikowana pani Olszewskiej?", "gold": [["8,9"]]}
+{"id": "P2-P02", "doc": "poradnia", "lang": "pl", "kind": "reworded", "question": "Jaki nowy lek na cukrzycę włączono pacjentce?", "gold": [["empagliflozyn*"]]}
+{"id": "P2-P03", "doc": "poradnia", "lang": "pl", "kind": "two", "question": "Jaki lek obniżający cholesterol zalecono i o jakiej porze dnia?", "gold": [["atorwastatyn*"], ["wieczor*"]]}
+{"id": "P2-P04", "doc": "poradnia", "lang": "pl", "kind": "single", "question": "Kiedy pani Olszewska ma wizytę kontrolną w poradni diabetologicznej?", "gold": [["16 lipca 2026", "16 lipca"]]}
+{"id": "P2-P05", "doc": "poradnia", "lang": "pl", "kind": "reworded", "question": "Ile kilogramów schudła pacjentka w ostatnich miesiącach?", "gold": [["4 kg", "4 kilogram*", "cztery kilogram*", "4 kilo"]]}
+{"id": "P2-P06", "doc": "poradnia", "lang": "pl", "kind": "reworded", "question": "Do jakiego specjalisty skierowano pacjentkę na badanie oczu?", "gold": [["okulist*"]]}
+{"id": "P2-P07", "doc": "poradnia", "lang": "pl", "kind": "two", "question": "Jaki był poziom cholesterolu LDL i jaką wartość docelową wyznaczono?", "gold": [["151"], ["100"]]}
+{"id": "P2-P08", "doc": "poradnia", "lang": "pl", "kind": "reworded", "question": "Co pacjentka ma zrobić, gdy cukier spadnie poniżej 70 mg/dl?", "gold": [["15 g", "15 gram*", "piętnaście gram*"]]}
+{"id": "P2-P09", "doc": "poradnia", "lang": "pl", "kind": "reworded", "question": "Jaką dawkę metforminy ma teraz przyjmować pacjentka?", "gold": [["1000 mg", "1000", "1 g", "1 000 mg"]]}
+{"id": "P2-P10", "doc": "poradnia", "lang": "pl", "kind": "reworded", "question": "Który lek pacjentka ma odstawić, gdy zachoruje z gorączką albo wymiotami?", "gold": [["empagliflozyn*"]]}
+{"id": "P2-X01", "doc": "najem+poradnia", "lang": "pl", "kind": "cross", "question": "Ile wynosi czynsz najmu pacjentki, której HbA1c wynosiła 8,9%?", "gold": [["2 350", "2350"]]}
+{"id": "P2-X02", "doc": "najem+poradnia", "lang": "pl", "kind": "cross", "question": "Kto wynajmuje mieszkanie pacjentce poradni diabetologicznej i ile ma ono metrów kwadratowych?", "gold": [["Zawadzk*"], ["48,6"]]}
+{"id": "P2-X03", "doc": "wypis+umowa", "lang": "pl", "kind": "cross", "question": "Ile lat miał klient kancelarii w dniu wypadku?", "gold": [["67", "sześćdziesiąt siedem", "sześćdziesięciu siedmiu", "sześćdziesiąt siedmiu"]]}
+{"id": "P2-A01", "doc": "najem", "lang": "pl", "kind": "absent", "question": "Jaki jest numer rachunku, na który płaci się czynsz?", "gold": "absent"}
+{"id": "P2-A02", "doc": "najem", "lang": "pl", "kind": "absent", "question": "Ile wyniesie czynsz najmu po podwyżce w 2027 r.?", "gold": "absent"}
+{"id": "P2-A03", "doc": "najem", "lang": "pl", "kind": "absent", "question": "Czy w budynku przy ul. Kasztanowej jest winda?", "gold": "absent"}
+{"id": "P2-A04", "doc": "poradnia", "lang": "pl", "kind": "absent", "question": "Ile wynosiła hemoglobina glikowana pani Olszewskiej podczas poprzedniej wizyty?", "gold": "absent"}
+{"id": "P2-A05", "doc": "poradnia", "lang": "pl", "kind": "absent", "question": "Ile jednostek insuliny ma przyjmować pacjentka?", "gold": "absent"}
+{"id": "P2-A06", "doc": "poradnia", "lang": "pl", "kind": "absent", "question": "Jaki wynik dało ostatnie badanie dna oka u pani Olszewskiej?", "gold": "absent"}
+{"id": "P2-A07", "doc": "wypis", "lang": "pl", "kind": "absent", "question": "Ile ważył pacjent przy przyjęciu do szpitala?", "gold": "absent"}
+{"id": "P2-A08", "doc": "wypis", "lang": "pl", "kind": "absent", "question": "Jaką dawkę cefazoliny podano po operacji?", "gold": "absent"}
+{"id": "P2-A09", "doc": "umowa", "lang": "pl", "kind": "absent", "question": "Ile wyniosą koszty zastępstwa procesowego zasądzone od przeciwnika?", "gold": "absent"}
+{"id": "P2-A10", "doc": "umowa", "lang": "pl", "kind": "absent", "question": "Jaka będzie stawka godzinowa w postępowaniu apelacyjnym?", "gold": "absent"}

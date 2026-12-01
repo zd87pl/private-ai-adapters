@@ -4,7 +4,7 @@
 
 Run by hand in the root of the repository, with the package importable; not a test.
 
-    python tests/data/answers/make_bench_data.py passages --store DIR [--write]
+    python tests/data/answers/make_bench_data.py passages --store DIR [--set pl2] [--write]
     python tests/data/answers/make_bench_data.py sheet ROW_ID --run ANSWERS.jsonl --out SHEET.json
         [--stored-runs DIR]... [--reread FILE] [--markdown SHEET.md]
     python tests/data/answers/make_bench_data.py reference ROW_ID --stored (--out FILE | --write)
@@ -30,6 +30,13 @@ Run by hand in the root of the repository, with the package importable; not a te
     DIR must not exist. It is a real vault of the app for as long as the
     command runs and is removed at its end; it holds the six invented
     documents and nothing else. Do not put it into a folder for temporary files.
+
+    ``--set pl2`` does the same for the second set of Polish questions
+    (``questions-pl2.jsonl``) in a vault of its own that holds the four Polish
+    documents (``najem``, ``poradnia``, ``umowa``, ``wypis``) and nothing else,
+    so that the passages of the 90 stay as they are. It writes the whole of
+    ``passages-pl2.json``: the four documents cut as the app cuts them, and the
+    table ``product``. That set has no table ``benchmark``.
 
 ``sheet``
     What a marker of a run works from: for each question its language, the
@@ -88,6 +95,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 BENCH = ROOT / "src" / "wdva" / "gate" / "data" / "bench"
 PASSAGES = BENCH / "passages.json"
+PASSAGES_PL2 = BENCH / "passages-pl2.json"
+DOCUMENTS = ("discharge", "engagement", "lab", "lease", "umowa", "wypis")
+"""The six documents of the 90 questions; ``wdva.gate.check.DOCUMENTS`` names the same."""
+PL2_DOCUMENTS = ("najem", "poradnia", "umowa", "wypis")
+"""The four Polish documents of the second set; ``wdva.gate.check.PL2_DOCUMENTS``."""
 MARKS = HERE / "marks"
 
 FORMAT = 1
@@ -97,6 +109,17 @@ PASSPHRASE = "six invented documents and nothing of anybody"
 LIMIT = 3
 """How many passages a reader is given for a question."""
 
+PL2_SEARCH = (
+    "whole words, 3 passages, no limit per document (decision D6): what "
+    "wdva.gate.core.Gate.owner_passages(question, limit=3) returns in a new vault that holds "
+    "the four Polish documents (najem, poradnia, umowa, wypis) in one group and nothing else, "
+    "titles not searched, nothing listed (tests/data/answers/make_bench_data.py passages "
+    "--set pl2)"
+)
+CUT = (
+    "wdva.gate.textproc.sanitize then chunk_spans, as the app stores and cuts a document; "
+    "nothing listed"
+)
 PRODUCT_SEARCH = (
     "whole words, 3 passages, no limit per document (decision D6): what "
     "wdva.gate.core.Gate.owner_passages(question, limit=3) returns in a new vault that holds "
@@ -156,9 +179,9 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def questions() -> list[dict[str, Any]]:
-    """The 90 questions of the package, in the order of the file."""
-    lines = (BENCH / "questions.jsonl").read_text(encoding="utf-8").splitlines()
+def questions(name: str = "questions.jsonl") -> list[dict[str, Any]]:
+    """The 90 questions of the package, or another set of it, in the order of the file."""
+    lines = (BENCH / name).read_text(encoding="utf-8").splitlines()
     return [json.loads(line) for line in lines if line.strip()]
 
 
@@ -173,10 +196,29 @@ def answers_of(path: Path) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 
+def cut_texts(documents: Sequence[str]) -> dict[str, str]:
+    """The passages of the documents as the app cuts them, by ``<document>.<number>``."""
+    from wdva.gate import textproc
+    from wdva.gate.store import CHUNK_CHARS
+
+    texts: dict[str, str] = {}
+    for name in documents:
+        cleaned = textproc.sanitize((BENCH / "corpus" / f"{name}.txt").read_text(encoding="utf-8"))
+        for number, (start, end) in enumerate(textproc.chunk_spans(cleaned, CHUNK_CHARS), start=1):
+            texts[f"{name}.{number}"] = cleaned[start:end]
+    return texts
+
+
 def product_table(
-    store_dir: Path, texts: Mapping[str, str], asked: Sequence[Mapping[str, Any]]
+    store_dir: Path,
+    texts: Mapping[str, str],
+    asked: Sequence[Mapping[str, Any]],
+    documents: Sequence[str] = DOCUMENTS,
 ) -> dict[str, list[str]]:
     """Each question's passages as the gate itself returns them in a new vault, best first.
+
+    The vault holds ``documents`` and nothing else: the six of the 90, unless
+    another set names its own.
 
     A passage is named ``<document>.<number>``, as the keys of ``texts`` are.
     Raises :class:`ValueError` when the gate shows a passage with another text
@@ -194,7 +236,7 @@ def product_table(
     try:
         gate = Gate(store)
         try:
-            for path in sorted((BENCH / "corpus").glob("*.txt")):
+            for path in (BENCH / "corpus" / f"{name}.txt" for name in documents):
                 info = gate.add_document(
                     collection=GROUP, title=path.stem, text=path.read_text(encoding="utf-8")
                 )
@@ -240,7 +282,54 @@ def expected_in(
     )
 
 
+def pl2_passages(store_dir: Path) -> dict[str, Any]:
+    """The file ``passages-pl2.json``: the four documents' passages and the table ``product``.
+
+    The four Polish documents are added to a new vault of their own, and every
+    question of the second set is put to the gate as the box on Home puts it.
+    """
+    texts = cut_texts(PL2_DOCUMENTS)
+    asked = questions("questions-pl2.jsonl")
+    table = product_table(store_dir, texts, asked, PL2_DOCUMENTS)
+    return {
+        "format": FORMAT,
+        "cut": CUT,
+        "searches": {"product": PL2_SEARCH},
+        "texts": texts,
+        "product": table,
+    }
+
+
+def pl2_passages_command(arguments: argparse.Namespace) -> int:
+    store_dir = Path(arguments.store).resolve()
+    if store_dir.exists():
+        raise CannotMake(f"{store_dir} is there already; name a folder that does not exist")
+    try:
+        made = pl2_passages(store_dir)
+    finally:
+        shutil.rmtree(store_dir, ignore_errors=True)
+    asked = questions("questions-pl2.jsonl")
+    table = made["product"]
+    with_answer = sum(1 for question in asked if question["gold"] != "absent")
+    fewer = [ident for ident, keys in table.items() if len(keys) < LIMIT]
+    print(f"questions: {len(asked)}; passage texts of the four documents: {len(made['texts'])}")
+    print(f"questions with fewer than {LIMIT} passages: {len(fewer)}: {fewer}")
+    print(
+        "every expected string is in the passages for "
+        f"{expected_in(table, made['texts'], asked)} of {with_answer} questions with an answer"
+    )
+    if PASSAGES_PL2.is_file():
+        same = json.loads(PASSAGES_PL2.read_text(encoding="utf-8")) == made
+        print(f"the shipped {PASSAGES_PL2.name} is {'the same' if same else 'another'}")
+    if arguments.write:
+        PASSAGES_PL2.write_text(dump(made), encoding="utf-8")
+        print(f"wrote {PASSAGES_PL2}")
+    return 0
+
+
 def passages_command(arguments: argparse.Namespace) -> int:
+    if arguments.set == "pl2":
+        return pl2_passages_command(arguments)
     store_dir = Path(arguments.store).resolve()
     if store_dir.exists():
         raise CannotMake(f"{store_dir} is there already; name a folder that does not exist")
@@ -1029,6 +1118,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     passages = commands.add_parser("passages", help="make the table product of passages.json again")
     passages.add_argument("--store", required=True, help="a folder that does not exist yet")
     passages.add_argument("--write", action="store_true", help="write the table into the package")
+    passages.add_argument(
+        "--set",
+        choices=("90", "pl2"),
+        default="90",
+        help="the 90 questions (passages.json) or the second Polish set (passages-pl2.json)",
+    )
     passages.set_defaults(run_command=passages_command)
     sheets = commands.add_parser("sheet", help="make the sheet a marker of a run works from")
     sheets.add_argument("row", metavar="ROW_ID")

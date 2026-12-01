@@ -58,7 +58,9 @@ from wdva.gate import benchrule, check
 
 PASSPHRASE = "a passphrase for the run of the questions"
 GROUP = "documents"
-CORPUS = check.BENCH_DIR / "corpus"
+CORPUS = check.CORPUS_DIR
+DOCUMENTS = [CORPUS / f"{name}.txt" for name in check.DOCUMENTS]
+"""The six documents of the 90 questions; the corpus also holds those of the second Polish set."""
 APP_WORDS = ("-X", "utf8", "-m", "wdva", "gate", "app", "--no-browser", "--port", "0")
 START_SECONDS = 120.0
 CARD_SECONDS = 300.0
@@ -413,7 +415,7 @@ def run_one(arguments: argparse.Namespace, asked: list[dict[str, Any]]) -> int:
     app = new_vault(arguments.python, store)
     out = open(arguments.out, "w", encoding="utf-8") if arguments.out else None  # noqa: SIM115
     try:
-        for path in sorted(CORPUS.glob("*.txt")):
+        for path in DOCUMENTS:
             document = app.add(path.name, path.read_bytes())
             print(f"added {document['title']}: {document['passages']} passages")
         block = app.must("GET", "/api/state").get("answers") or {}
@@ -480,7 +482,7 @@ def run_each(arguments: argparse.Namespace, asked: list[dict[str, Any]]) -> int:
     waited = 0.0
     out = open(arguments.out, "w", encoding="utf-8") if arguments.out else None  # noqa: SIM115
     try:
-        for path in sorted(CORPUS.glob("*.txt")):
+        for path in DOCUMENTS:
             mine = [question for question in asked if path.stem in question["doc"].split("+")]
             if not mine:
                 continue
@@ -532,7 +534,7 @@ def run_look(arguments: argparse.Namespace, asked: list[dict[str, Any]]) -> int:
     store = Path(arguments.folder)
     app = new_vault(arguments.python, store)
     try:
-        path = sorted(CORPUS.glob("*.txt"))[0]
+        path = DOCUMENTS[0]
         app.add(path.name, path.read_bytes())
         block = app.must("GET", "/api/state").get("answers")
         print("answers of the state: " + json.dumps(block, ensure_ascii=False, sort_keys=True))

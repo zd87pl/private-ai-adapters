@@ -1,0 +1,300 @@
+{
+ "cut": "wdva.gate.textproc.sanitize then chunk_spans, as the app stores and cuts a document; nothing listed",
+ "format": 1,
+ "product": {
+  "P2-A01": [
+   "umowa.6",
+   "najem.2",
+   "umowa.5"
+  ],
+  "P2-A02": [
+   "najem.3",
+   "najem.2",
+   "najem.5"
+  ],
+  "P2-A03": [
+   "najem.1",
+   "wypis.2",
+   "umowa.1"
+  ],
+  "P2-A04": [
+   "wypis.2",
+   "poradnia.3",
+   "wypis.5"
+  ],
+  "P2-A05": [
+   "poradnia.1",
+   "poradnia.2",
+   "poradnia.4"
+  ],
+  "P2-A06": [
+   "poradnia.4",
+   "poradnia.2"
+  ],
+  "P2-A07": [
+   "wypis.2",
+   "wypis.5",
+   "wypis.3"
+  ],
+  "P2-A08": [
+   "wypis.3",
+   "wypis.2",
+   "wypis.4"
+  ],
+  "P2-A09": [
+   "umowa.4",
+   "umowa.6",
+   "umowa.3"
+  ],
+  "P2-A10": [
+   "umowa.3",
+   "najem.4",
+   "umowa.4"
+  ],
+  "P2-N01": [
+   "najem.1",
+   "najem.3",
+   "najem.2"
+  ],
+  "P2-N02": [
+   "umowa.2",
+   "umowa.6",
+   "umowa.5"
+  ],
+  "P2-N03": [],
+  "P2-N04": [
+   "najem.3",
+   "najem.1",
+   "wypis.2"
+  ],
+  "P2-N05": [
+   "najem.4",
+   "umowa.3",
+   "umowa.4"
+  ],
+  "P2-N06": [
+   "najem.5",
+   "umowa.3",
+   "najem.2"
+  ],
+  "P2-N07": [
+   "umowa.5",
+   "najem.3",
+   "najem.4"
+  ],
+  "P2-N08": [
+   "najem.3",
+   "najem.2",
+   "umowa.4"
+  ],
+  "P2-N09": [
+   "najem.4",
+   "najem.1",
+   "najem.2"
+  ],
+  "P2-N10": [
+   "najem.3",
+   "umowa.6",
+   "umowa.3"
+  ],
+  "P2-N11": [
+   "najem.5",
+   "wypis.5",
+   "poradnia.5"
+  ],
+  "P2-P01": [
+   "wypis.2",
+   "poradnia.3",
+   "wypis.5"
+  ],
+  "P2-P02": [
+   "poradnia.2",
+   "poradnia.3",
+   "wypis.5"
+  ],
+  "P2-P03": [
+   "poradnia.3",
+   "wypis.5",
+   "poradnia.1"
+  ],
+  "P2-P04": [
+   "poradnia.4",
+   "najem.6",
+   "wypis.4"
+  ],
+  "P2-P05": [
+   "poradnia.1",
+   "poradnia.2",
+   "poradnia.4"
+  ],
+  "P2-P06": [
+   "poradnia.4",
+   "poradnia.5",
+   "poradnia.2"
+  ],
+  "P2-P07": [
+   "poradnia.3",
+   "wypis.3",
+   "poradnia.5"
+  ],
+  "P2-P08": [
+   "poradnia.3",
+   "poradnia.5",
+   "wypis.2"
+  ],
+  "P2-P09": [
+   "poradnia.1",
+   "poradnia.2",
+   "poradnia.4"
+  ],
+  "P2-P10": [
+   "poradnia.5",
+   "wypis.5",
+   "poradnia.1"
+  ],
+  "P2-U01": [
+   "umowa.4",
+   "umowa.3",
+   "umowa.5"
+  ],
+  "P2-U02": [
+   "umowa.3",
+   "umowa.5",
+   "umowa.6"
+  ],
+  "P2-U03": [
+   "umowa.4",
+   "poradnia.1",
+   "umowa.1"
+  ],
+  "P2-U04": [
+   "umowa.4",
+   "umowa.2",
+   "najem.3"
+  ],
+  "P2-U05": [
+   "umowa.4",
+   "umowa.3",
+   "umowa.5"
+  ],
+  "P2-U06": [
+   "umowa.6",
+   "umowa.4",
+   "najem.3"
+  ],
+  "P2-U07": [
+   "umowa.6",
+   "umowa.4",
+   "umowa.1"
+  ],
+  "P2-U08": [
+   "umowa.1",
+   "umowa.6",
+   "umowa.5"
+  ],
+  "P2-U09": [
+   "najem.4",
+   "wypis.3",
+   "umowa.4"
+  ],
+  "P2-U10": [
+   "umowa.2",
+   "umowa.5",
+   "najem.2"
+  ],
+  "P2-W01": [
+   "wypis.2",
+   "wypis.4"
+  ],
+  "P2-W02": [
+   "wypis.3",
+   "umowa.2",
+   "najem.2"
+  ],
+  "P2-W03": [
+   "wypis.3",
+   "umowa.5",
+   "wypis.5"
+  ],
+  "P2-W04": [
+   "wypis.5",
+   "poradnia.5",
+   "umowa.2"
+  ],
+  "P2-W05": [
+   "wypis.2",
+   "wypis.3",
+   "wypis.5"
+  ],
+  "P2-W06": [
+   "wypis.4",
+   "poradnia.3",
+   "umowa.5"
+  ],
+  "P2-W07": [
+   "poradnia.1"
+  ],
+  "P2-W08": [
+   "wypis.4",
+   "umowa.2",
+   "poradnia.1"
+  ],
+  "P2-W09": [
+   "poradnia.3",
+   "poradnia.1",
+   "wypis.1"
+  ],
+  "P2-W10": [
+   "wypis.1",
+   "poradnia.5",
+   "wypis.2"
+  ],
+  "P2-W11": [
+   "wypis.4",
+   "wypis.2",
+   "umowa.5"
+  ],
+  "P2-X01": [
+   "wypis.2",
+   "wypis.5",
+   "najem.3"
+  ],
+  "P2-X02": [
+   "poradnia.4",
+   "poradnia.5",
+   "wypis.4"
+  ],
+  "P2-X03": [
+   "umowa.5",
+   "umowa.4",
+   "umowa.1"
+  ]
+ },
+ "searches": {
+  "product": "whole words, 3 passages, no limit per document (decision D6): what wdva.gate.core.Gate.owner_passages(question, limit=3) returns in a new vault that holds the four Polish documents (najem, poradnia, umowa, wypis) in one group and nothing else, titles not searched, nothing listed (tests/data/answers/make_bench_data.py passages --set pl2)"
+ },
+ "texts": {
+  "najem.1": "UMOWA NAJMU LOKALU MIESZKALNEGO nr 3/2026\n\nzawarta w dniu 18 lutego 2026 r. w Brzezinach Dolnych pomiędzy:\n\nPanią Haliną Zawadzką, zamieszkałą w Brzezinach Dolnych przy ul. Ogrodowej 21, zwaną dalej Wynajmującą,\n\na\n\nPanią Krystyną Olszewską, zamieszkałą dotychczas w Brzezinach Dolnych przy ul. Polnej 6, zwaną dalej Najemczynią.\n\n§ 1. Przedmiot najmu\n1. Wynajmująca oddaje Najemczyni w najem lokal mieszkalny nr 12, położony na trzecim piętrze budynku przy ul. Kasztanowej 9 w Brzezinach Dolnych, o powierzchni 48,6 m², składający się z dwóch pokoi, kuchni, łazienki i przedpokoju, wraz z piwnicą nr 5.\n2. Lokal zostanie wydany Najemczyni w dniu 1 marca 2026 r. na podstawie protokołu zdawczo-odbiorczego, w którym strony zapiszą stany liczników wody, gazu i energii elektrycznej.\n\n",
+  "najem.2": "§ 2. Czas trwania umowy\n1. Umowa zostaje zawarta na czas oznaczony 24 miesięcy, od dnia 1 marca 2026 r. do dnia 29 lutego 2028 r.\n2. Każda ze stron może wypowiedzieć umowę przed upływem tego terminu z zachowaniem trzymiesięcznego okresu wypowiedzenia, ze skutkiem na koniec miesiąca kalendarzowego.\n\n§ 3. Czynsz i opłaty\n1. Najemczyni płaci Wynajmującej czynsz najmu w kwocie 2 350 zł miesięcznie.\n2. Niezależnie od czynszu najmu Najemczyni pokrywa opłatę eksploatacyjną na rzecz wspólnoty mieszkaniowej w kwocie 410 zł miesięcznie, obejmującą zaliczki na ogrzewanie, wodę i wywóz odpadów.\n3. Opłaty za energię elektryczną i gaz Najemczyni uiszcza bezpośrednio dostawcom według wskazań liczników.\n",
+  "najem.3": "4. Czynsz i opłata eksploatacyjna są płatne z góry do 10. dnia każdego miesiąca przelewem na rachunek wskazany przez Wynajmującą.\n5. Czynsz najmu może być podwyższony raz w roku, nie wcześniej niż od 1 marca 2027 r., o średnioroczny wskaźnik wzrostu cen towarów i usług konsumpcyjnych za rok poprzedni.\n\n§ 4. Kaucja\n1. Najemczyni wpłaci kaucję zabezpieczającą w kwocie 4 700 zł, równą dwukrotności miesięcznego czynszu najmu, najpóźniej w dniu podpisania protokołu zdawczo-odbiorczego.\n2. Kaucja podlega zwrotowi w terminie 30 dni od dnia opróżnienia lokalu, po potrąceniu należności Wynajmującej z tytułu najmu.\n\n",
+  "najem.4": "§ 5. Używanie lokalu\n1. Najemczyni będzie używać lokalu wyłącznie na cele mieszkalne. W lokalu będą mieszkać Najemczyni i jej syn, Michał Olszewski.\n2. Najemczyni może trzymać w lokalu jednego kota. Trzymanie psa wymaga pisemnej zgody Wynajmującej.\n3. W lokalu obowiązuje zakaz palenia tytoniu.\n4. Oddanie lokalu w podnajem lub do bezpłatnego używania osobom trzecim wymaga pisemnej zgody Wynajmującej.\n5. Drobne naprawy, takie jak wymiana żarówek, uszczelek i baterii w zamkach, obciążają Najemczynię. Naprawy instalacji i urządzeń technicznych budynku obciążają Wynajmującą.\n6. Najemczyni zawrze umowę ubezpieczenia odpowiedzialności cywilnej w życiu prywatnym na sumę nie niższą niż 50 000 zł i przedstawi polisę w terminie 14 dni od wydania lokalu.\n\n",
+  "najem.5": "§ 6. Wyposażenie\nLokal jest wydawany z wyposażeniem kuchni (lodówka, kuchenka gazowa, zmywarka), pralką oraz szafą w przedpokoju. Wynajmująca przekaże Najemczyni trzy komplety kluczy do lokalu i jeden klucz do piwnicy.\n\n§ 7. Zwrot lokalu\n1. Po zakończeniu najmu Najemczyni zwróci lokal w stanie niepogorszonym, z uwzględnieniem zużycia wynikającego z prawidłowego używania.\n2. Za każdy dzień opóźnienia w opróżnieniu lokalu Najemczyni zapłaci karę umowną w wysokości 120 zł.\n\n§ 8. Postanowienia końcowe\n1. W sprawach związanych z umową Wynajmującą może reprezentować jej córka, Ewa Zawadzka-Lis, na podstawie pisemnego pełnomocnictwa.\n2. Zmiany umowy wymagają formy pisemnej pod rygorem nieważności.\n3. Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.\n\n",
+  "najem.6": "Podpisy: Halina Zawadzka, Krystyna Olszewska.\n",
+  "poradnia.1": "SZPITAL POWIATOWY IM. ŚW. ŁUKASZA W BRZEZINACH DOLNYCH\nPoradnia Diabetologiczna\nul. Szpitalna 4, 62-410 Brzeziny Dolne\n\nKARTA PORADY SPECJALISTYCZNEJ\n\nPacjentka: Krystyna Olszewska\nData urodzenia: 3 maja 1967 r.\nAdres: ul. Kasztanowa 9 m. 12, Brzeziny Dolne\nData porady: 9 kwietnia 2026 r., porada pierwszorazowa\nSkierowanie: od lekarza rodzinnego, lek. Barbary Gajewskiej\nLekarz: dr n. med. Olga Rutkowska, specjalista diabetologii\n\nRozpoznanie\nCukrzyca typu 2 (E11) rozpoznana w 2019 r., niewyrównana. Hipercholesterolemia. Otyłość I stopnia.\n\n",
+  "poradnia.2": "Wywiad\nPacjentka zgłasza wzmożone pragnienie i częste oddawanie moczu od około trzech miesięcy oraz spadek masy ciała o 4 kg w tym czasie. Dotychczas przyjmowała metforminę 500 mg dwa razy na dobę. Nie pali papierosów. Pracuje jako księgowa, w siedzącym trybie pracy. Matka pacjentki chorowała na cukrzycę typu 2. Od marca 2026 r. mieszka z dorosłym synem w nowym mieszkaniu na trzecim piętrze.\n\nBadanie przedmiotowe\nMasa ciała 88 kg, wzrost 164 cm, BMI 32,7, obwód talii 104 cm. Ciśnienie tętnicze 146/91 mmHg, tętno 76 na minutę. Na stopach bez owrzodzeń, czucie wibracji zachowane obustronnie.\n\n",
+  "poradnia.3": "Wyniki badań z dnia 2 kwietnia 2026 r.\nHemoglobina glikowana (HbA1c) 8,9%. Glukoza na czczo 187 mg/dl. Cholesterol całkowity 236 mg/dl, cholesterol LDL 151 mg/dl, cholesterol HDL 44 mg/dl, triglicerydy 205 mg/dl. Kreatynina 0,8 mg/dl, eGFR 84 ml/min/1,73 m². Albumina w moczu w normie. TSH 2,1 mIU/l.\n\nZalecenia\n1. Metformina 1000 mg dwa razy na dobę po posiłku (zwiększenie dawki).\n2. Włączono empagliflozynę 10 mg rano. W czasie jej przyjmowania należy pić co najmniej 2 litry płynów na dobę i dbać o higienę okolic intymnych.\n3. Atorwastatyna 20 mg wieczorem. Docelowe stężenie cholesterolu LDL poniżej 100 mg/dl.\n4. Samokontrola glikemii glukometrem: na czczo codziennie oraz dwa razy w tygodniu dwie godziny po obiedzie. Wyniki należy zapisywać w dzienniczku samokontroli.\n",
+  "poradnia.4": "5. Dieta z ograniczeniem węglowodanów prostych, o wartości około 1600 kcal na dobę. Skierowano na 3 spotkania z dietetykiem w poradni.\n6. Aktywność fizyczna: szybki marsz co najmniej 30 minut przez 5 dni w tygodniu.\n7. Skierowanie do poradni okulistycznej na badanie dna oka; ostatnie badanie wykonano w 2023 r.\n8. Pomiary ciśnienia tętniczego w domu dwa razy na dobę przez 2 tygodnie; wyniki do oceny przez lekarza rodzinnego.\n9. Kontrolne oznaczenie HbA1c i lipidogramu za 3 miesiące.\n10. Wizyta kontrolna w Poradni Diabetologicznej w dniu 16 lipca 2026 r. o godz. 9:40.\n\nUczulenia\nPacjentka nie zgłasza uczuleń na leki. Po plastrach z klejem akrylowym występuje zaczerwienienie skóry.\n\n",
+  "poradnia.5": "Edukacja\nPacjentkę poinformowano o objawach niedocukrzenia i sposobie postępowania: przy glikemii poniżej 70 mg/dl należy spożyć 15 g glukozy i powtórzyć pomiar po 15 minutach. Omówiono zasady postępowania w dniu choroby z gorączką lub wymiotami: należy wtedy odstawić empagliflozynę i skontaktować się z poradnią. Wydano zlecenie na 100 pasków testowych do glukometru.\n\nTelefon do poradni: 63 555 01 77.\n\nLekarz: dr n. med. Olga Rutkowska\n",
+  "umowa.1": "UMOWA O ŚWIADCZENIE POMOCY PRAWNEJ nr 14/2026\n\nzawarta w dniu 4 lutego 2026 r. w Brzezinach Dolnych pomiędzy:\n\nKancelarią Radcy Prawnego Agnieszka Dąbrowska, z siedzibą w Brzezinach Dolnych przy ul. Rynek 7 lok. 2, NIP 668-555-01-93, zwaną dalej Kancelarią,\n\na\n\nPanem Stanisławem Wróblewskim, zamieszkałym w Brzezinach Dolnych przy ul. Lipowej 15 m. 3, zwanym dalej Klientem.\n\n§ 1. Przedmiot umowy\n1. Klient zleca, a Kancelaria przyjmuje do prowadzenia sprawę o zapłatę zadośćuczynienia i odszkodowania za skutki wypadku z dnia 11 stycznia 2026 r.\n2. Roszczenia kierowane są przeciwko spółce Zarząd Nieruchomości Podgórze sp. z o.o., która odpowiada za utrzymanie chodnika, oraz przeciwko jej ubezpieczycielowi, Towarzystwu Ubezpieczeń Borealis S.A.\n",
+  "umowa.2": "3. Umowa obejmuje postępowanie przedsądowe oraz postępowanie przed sądem pierwszej instancji. Postępowanie apelacyjne wymaga odrębnej umowy.\n\n§ 2. Wysokość roszczeń\n1. Strony ustalają, że Kancelaria zażąda zadośćuczynienia w kwocie 85 000 zł oraz odszkodowania w kwocie 6 400 zł z tytułu kosztów leczenia, dojazdów i opieki.\n2. Kancelaria wyśle wezwanie do zapłaty do dnia 20 lutego 2026 r. i wyznaczy w nim termin zapłaty wynoszący 30 dni.\n\n",
+  "umowa.3": "§ 3. Wynagrodzenie\n1. Klient zapłaci opłatę wstępną w kwocie 1 500 zł brutto w terminie 7 dni od podpisania umowy.\n2. Za czynności w postępowaniu sądowym Kancelaria pobiera wynagrodzenie według stawki 280 zł netto za godzinę pracy, powiększone o podatek VAT w stawce 23%.\n3. Niezależnie od powyższego Kancelarii należy się premia za sukces w wysokości 12% kwoty faktycznie uzyskanej dla Klienta.\n4. Łączne wynagrodzenie godzinowe nie przekroczy 9 000 zł netto bez pisemnej zgody Klienta.\n5. Opłata wstępna podlega zaliczeniu na poczet premii za sukces.\n\n",
+  "umowa.4": "§ 4. Koszty\n1. Opłaty sądowe i zaliczki na biegłych ponosi Klient. Opłata od pozwu wyniesie 5% wartości przedmiotu sporu.\n2. Kancelaria przewiduje zaliczkę na opinię biegłego ortopedy w kwocie około 2 000 zł.\n3. Koszty zastępstwa procesowego zasądzone od przeciwnika przypadają Kancelarii.\n\n§ 5. Obowiązki stron\n1. Klient przekaże Kancelarii dokumentację medyczną, w tym kartę informacyjną leczenia szpitalnego, oraz rachunki i faktury w terminie 14 dni od podpisania umowy.\n2. Kancelaria będzie informować Klienta o stanie sprawy pisemnie lub pocztą elektroniczną do 10. dnia każdego miesiąca.\n3. Kancelaria nie zawrze ugody bez pisemnej zgody Klienta.\n4. Sprawę prowadzi osobiście radca prawny Agnieszka Dąbrowska, a w razie jej nieobecności aplikant radcowski Jakub Sienkiewicz.\n\n",
+  "umowa.5": "§ 6. Przedawnienie\nStrony odnotowują, że roszczenia Klienta przedawniają się z upływem 3 lat od dnia wypadku, to jest w dniu 11 stycznia 2029 r.\n\n§ 7. Rozwiązanie umowy\n1. Każda ze stron może wypowiedzieć umowę z zachowaniem 14-dniowego okresu wypowiedzenia.\n2. W razie wypowiedzenia umowy przez Klienta opłata wstępna nie podlega zwrotowi, a Kancelarii należy się wynagrodzenie za czynności już wykonane.\n\n",
+  "umowa.6": "§ 8. Postanowienia końcowe\n1. Wynagrodzenie jest płatne przelewem na rachunek Kancelarii w Banku Spółdzielczym w Brzezinach Dolnych w terminie 14 dni od doręczenia faktury.\n2. Kancelaria jest ubezpieczona od odpowiedzialności cywilnej do sumy gwarancyjnej 400 000 euro.\n3. Zmiany umowy wymagają formy pisemnej pod rygorem nieważności.\n4. Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.\n5. W sprawach nieuregulowanych umową stosuje się przepisy Kodeksu cywilnego o zleceniu.\n\nPodpisy: Agnieszka Dąbrowska, radca prawny (numer wpisu KL-2291), oraz Stanisław Wróblewski.\n",
+  "wypis.1": "SZPITAL POWIATOWY IM. ŚW. ŁUKASZA W BRZEZINACH DOLNYCH\nOddział Chirurgii Urazowo-Ortopedycznej\nul. Szpitalna 4, 62-410 Brzeziny Dolne\n\nKARTA INFORMACYJNA LECZENIA SZPITALNEGO\n\nNumer księgi głównej: 2026/00317\nPacjent: Stanisław Wróblewski\nData urodzenia: 22 sierpnia 1958 r.\nAdres: ul. Lipowa 15 m. 3, Brzeziny Dolne\nData przyjęcia: 11 stycznia 2026 r., godz. 17:40, w trybie nagłym\nData wypisu: 19 stycznia 2026 r.\nLekarz prowadzący: lek. Marta Kieliszek\nOrdynator: dr n. med. Paweł Jasiński\n\nRozpoznanie\nZłamanie szyjki prawej kości udowej (S72.0). Choroby współistniejące: nadciśnienie tętnicze, cukrzyca typu 2.\n\n",
+  "wypis.2": "Wywiad\nPacjent został przywieziony przez zespół ratownictwa medycznego po upadku na oblodzonym chodniku przed sklepem przy ul. Młyńskiej 8. Do upadku doszło 11 stycznia 2026 r. około godz. 16:15. Pacjent nie stracił przytomności. Zgłaszał silny ból prawego biodra i nie mógł stanąć na nodze. Mieszka z żoną na pierwszym piętrze, w budynku bez windy.\n\nBadania\nZdjęcie rentgenowskie wykonane przy przyjęciu wykazało złamanie szyjki prawej kości udowej z przemieszczeniem. Hemoglobina przy przyjęciu wynosiła 13,4 g/dl, a w pierwszej dobie po operacji 9,1 g/dl. Glikemia na czczo w dniu przyjęcia wynosiła 164 mg/dl. Kreatynina wynosiła 0,9 mg/dl. W badaniu EKG stwierdzono rytm zatokowy o częstości 82 na minutę.\n\n",
+  "wypis.3": "Leczenie\nDnia 12 stycznia 2026 r. wykonano w znieczuleniu podpajęczynówkowym połowiczą endoprotezoplastykę prawego stawu biodrowego z użyciem protezy cementowanej. Operował dr n. med. Paweł Jasiński. Zabieg trwał 70 minut i przebiegł bez powikłań. W dniu 13 stycznia przetoczono 2 jednostki koncentratu krwinek czerwonych z powodu niedokrwistości. W profilaktyce zakażenia podano przed zabiegiem cefazolinę w dawce 2 g dożylnie. Od pierwszej doby po operacji pacjent był usprawniany przez fizjoterapeutę. W dniu wypisu pacjent chodzi przy balkoniku z pełnym obciążaniem operowanej kończyny.\n\n",
+  "wypis.4": "Zalecenia\n1. Enoksaparyna 40 mg podskórnie raz na dobę przez 35 dni od operacji, czyli do 16 lutego 2026 r.\n2. Paracetamol 1 g doustnie w razie bólu, nie więcej niż 4 razy na dobę.\n3. Ketoprofen 100 mg dwa razy na dobę przez 7 dni, z osłoną żołądka: pantoprazol 20 mg rano.\n4. Leki przyjmowane stale bez zmian: ramipryl 5 mg rano, metformina 850 mg dwa razy na dobę.\n5. Zdjęcie szwów w poradni chirurgicznej w dniu 26 stycznia 2026 r.\n6. Kontrola w Poradni Ortopedycznej w dniu 2 marca 2026 r. o godz. 11:20, z kontrolnym zdjęciem rentgenowskim.\n7. Wystawiono skierowanie na rehabilitację w warunkach domowych, obejmujące 20 wizyt fizjoterapeuty.\n8. Przez 6 tygodni nie wolno zginać biodra powyżej 90 stopni, zakładać nogi na nogę ani spać na operowanym boku.\n",
+  "wypis.5": "9. Balkonik wypożyczono ze szpitalnej wypożyczalni sprzętu do dnia 30 kwietnia 2026 r.\n10. W razie gorączki powyżej 38 stopni, wycieku z rany albo obrzęku i bólu łydki należy niezwłocznie zgłosić się do izby przyjęć.\n\nUczulenia\nPacjent zgłasza uczulenie na penicylinę, po której wystąpiła wysypka.\n\nZwolnienie lekarskie\nWystawiono zwolnienie lekarskie na okres od 11 stycznia do 15 marca 2026 r.\n\nStan przy wypisie\nHemoglobina w dniu wypisu wynosiła 10,6 g/dl. Temperatura ciała 36,7 stopnia. Rana pooperacyjna goi się prawidłowo. Pacjent jest w stanie ogólnym dobrym i samodzielnie korzysta z toalety.\n\nTelefon do oddziału: 63 555 01 42.\n\nLekarz wypisujący: lek. Marta Kieliszek\n"
+ }
+}

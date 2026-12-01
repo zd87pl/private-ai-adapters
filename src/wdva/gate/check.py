@@ -64,6 +64,7 @@ from wdva.gate.readers import GIB, Readers, Row
 __all__ = [
     "ANSWER_SECONDS",
     "CLASSES",
+    "DOCUMENTS",
     "ENGINE_LINES",
     "EXIT_FAILED",
     "EXIT_NOT_READY",
@@ -73,6 +74,7 @@ __all__ = [
     "NOT_HELD",
     "NO_MEMORY",
     "PARTS",
+    "PL2_DOCUMENTS",
     "TABLES",
     "Asked",
     "Bars",
@@ -91,6 +93,7 @@ __all__ = [
     "ask",
     "bars",
     "bench",
+    "bench_pl2",
     "checked_machines",
     "classify",
     "engine_report",
@@ -136,6 +139,14 @@ EXIT_NOT_READY = 2
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 BENCH_DIR = DATA_DIR / "bench"
+CORPUS_DIR = BENCH_DIR / "corpus"
+
+DOCUMENTS = ("discharge", "engagement", "lab", "lease", "umowa", "wypis")
+"""The six invented documents the 90 questions are about, by the names of their files in
+``corpus``: the documents of the vault their passages were found in, and no others."""
+PL2_DOCUMENTS = ("najem", "poradnia", "umowa", "wypis")
+"""The four invented Polish documents the second set of Polish questions is about. Their
+passages were found in a vault of their own, so that the 90's passages stay as they were."""
 MACHINES_FILE = DATA_DIR / "checked_machines.json"
 
 _QUESTION_KEYS = ("id", "doc", "lang", "kind", "question", "gold")
@@ -229,21 +240,19 @@ def _wrong(name: str, what: str) -> CheckDataError:
     return CheckDataError(f"{name} of the check's data: {what}")
 
 
-@functools.lru_cache(maxsize=1)
-def bench() -> Bench:
-    """The questions, the passages and the draw of 30, read from the package."""
+def _questions(name: str) -> dict[str, Mapping[str, Any]]:
     questions: dict[str, Mapping[str, Any]] = {}
     try:
-        lines = (BENCH_DIR / "questions.jsonl").read_text(encoding="utf-8").splitlines()
+        lines = (BENCH_DIR / name).read_text(encoding="utf-8").splitlines()
     except (OSError, ValueError) as error:
         raise CheckDataError(f"the questions of the check cannot be read: {error}") from None
     for line in filter(None, (line.strip() for line in lines)):
         try:
             item = strict_json_loads(line)
         except ValueError as error:
-            raise _wrong("questions.jsonl", str(error)) from None
+            raise _wrong(name, str(error)) from None
         if not isinstance(item, dict) or tuple(item) != _QUESTION_KEYS:
-            raise _wrong("questions.jsonl", "a question does not have its six keys")
+            raise _wrong(name, "a question does not have its six keys")
         gold = item["gold"]
         plain = gold == "absent" or (
             isinstance(gold, list)
@@ -251,36 +260,66 @@ def bench() -> Bench:
             and all(isinstance(text, str) for group in gold for text in group)
         )
         if not all(isinstance(item[key], str) for key in _QUESTION_KEYS[:5]) or not plain:
-            raise _wrong("questions.jsonl", "a question has a value of the wrong kind")
+            raise _wrong(name, "a question has a value of the wrong kind")
         if item["id"] in questions:
-            raise _wrong("questions.jsonl", f"two questions have the id {item['id']}")
+            raise _wrong(name, f"two questions have the id {item['id']}")
         questions[item["id"]] = MappingProxyType(item)
+    return questions
 
-    held = _json(BENCH_DIR / "passages.json")
-    if not isinstance(held, dict) or not {"texts", *TABLES} <= set(held):
-        raise _wrong("passages.json", "a table is missing")
+
+def _passages(
+    name: str, questions: Mapping[str, Any], tables: Sequence[str]
+) -> tuple[dict[str, str], dict[str, Mapping[str, tuple[str, ...]]]]:
+    held = _json(BENCH_DIR / name)
+    if not isinstance(held, dict) or not {"texts", *tables} <= set(held):
+        raise _wrong(name, "a table is missing")
     texts = held["texts"]
     if not isinstance(texts, dict) or not all(isinstance(text, str) for text in texts.values()):
-        raise _wrong("passages.json", "texts must be an object of texts")
-    tables: dict[str, Mapping[str, tuple[str, ...]]] = {}
-    for name in TABLES:
-        table = held[name]
+        raise _wrong(name, "texts must be an object of texts")
+    found: dict[str, Mapping[str, tuple[str, ...]]] = {}
+    for table_name in tables:
+        table = held[table_name]
         if not isinstance(table, dict) or set(table) != set(questions):
-            raise _wrong("passages.json", f"the table {name} does not cover the questions")
+            raise _wrong(name, f"the table {table_name} does not cover the questions")
         for keys in table.values():
             if not isinstance(keys, list) or not all(key in texts for key in keys):
-                raise _wrong("passages.json", f"the table {name} names a passage that is not there")
-        tables[name] = MappingProxyType({ident: tuple(keys) for ident, keys in table.items()})
+                raise _wrong(name, f"the table {table_name} names a passage that is not there")
+        found[table_name] = MappingProxyType({ident: tuple(keys) for ident, keys in table.items()})
+    return dict(texts), found
 
+
+@functools.lru_cache(maxsize=1)
+def bench() -> Bench:
+    """The questions, the passages and the draw of 30, read from the package."""
+    questions = _questions("questions.jsonl")
+    texts, tables = _passages("passages.json", questions, TABLES)
     drawn = _json(BENCH_DIR / "draw30.json")
     ids = drawn.get("ids") if isinstance(drawn, dict) else None
     if not isinstance(ids, list) or len(set(ids)) != len(ids) or not set(ids) <= set(questions):
         raise _wrong("draw30.json", "the ids are not questions, each once")
     return Bench(
         questions=MappingProxyType(questions),
-        texts=MappingProxyType(dict(texts)),
+        texts=MappingProxyType(texts),
         tables=MappingProxyType(tables),
         draw=tuple(ids),
+    )
+
+
+@functools.lru_cache(maxsize=1)
+def bench_pl2() -> Bench:
+    """The second set of Polish questions, with the passages of their own vault.
+
+    Only the table ``product`` is held: the set was written after the
+    benchmark's search was last run. It has no draw. The check of a computer
+    does not ask it; ``tests/data/answers/make_reference.py --set pl2`` does.
+    """
+    questions = _questions("questions-pl2.jsonl")
+    texts, tables = _passages("passages-pl2.json", questions, ("product",))
+    return Bench(
+        questions=MappingProxyType(questions),
+        texts=MappingProxyType(texts),
+        tables=MappingProxyType(tables),
+        draw=(),
     )
 
 
