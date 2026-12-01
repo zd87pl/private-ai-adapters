@@ -123,7 +123,17 @@ from wdva._util import strict_json_loads
 from wdva._version import __version__
 from wdva.errors import WDVAError, WrongKeyError
 from wdva.gate import answer as answer_rules
-from wdva.gate import brand, extract, hostcheck, hostconfig, hostwrite, messages, paths, reading
+from wdva.gate import (
+    brand,
+    extract,
+    hostcheck,
+    hostconfig,
+    hostwrite,
+    language,
+    messages,
+    paths,
+    reading,
+)
 from wdva.gate.app import answering
 from wdva.gate.app.api import JSONObject, ServiceError
 from wdva.gate.app.startcheck import start_problem
@@ -1220,7 +1230,8 @@ class _Session:
     reader_idle: threading.Timer | None = None  # ends a process that has no work
     asks: dict[str, _Ask] = field(default_factory=dict)
     asking: str | None = None  # the id of the question the model is working on
-    bad_file: tuple[int, int] | None = None  # size and time of a file the model's process refused
+    # The size and time of each file the model's process refused, by its path.
+    bad_files: dict[str, tuple[int, int]] = field(default_factory=dict)
 
 
 class _AgentSide:
@@ -2397,13 +2408,37 @@ class GateService:
         if kept is None:  # cannot be: without a value the lock above was waited for
             kept = self._look_at_answers(now)
         found = kept[1]
-        bad = session.bad_file
-        if bad is not None and found.state == answering.READY and found.file is not None:
-            # The model's process refused these very bytes in this session.
-            if _size_and_time(found.file) == bad:
-                return replace(found, state="wrong_file")
-            session.bad_file = None
+        if (
+            found.state == answering.READY
+            and found.file is not None
+            and self._file_refused(session, found.file)
+        ):
+            return replace(found, state="wrong_file")
         return found
+
+    @staticmethod
+    def _file_refused(session: _Session, file: Path) -> bool:
+        """Whether the model's process refused these very bytes of the file in this session."""
+        bad = session.bad_files.get(str(file))
+        if bad is None:
+            return False
+        if _size_and_time(file) == bad:
+            return True
+        session.bad_files.pop(str(file), None)
+        return False
+
+    def _for_language(
+        self, session: _Session, found: answering.Facts, asked: str, bodies: list[str]
+    ) -> answering.Facts:
+        """The facts with the row that answers this question, by the language it is in.
+
+        A row of the question's own language whose file the model's process
+        refused in this session does not answer; the row for English does.
+        """
+        chosen = found.for_language(language.question_language(asked, bodies))
+        if chosen is found or chosen.file is None or self._file_refused(session, chosen.file):
+            return found
+        return chosen
 
     def _look_at_answers(self, now: float) -> tuple[float, answering.Facts]:
         kept = self._answers
@@ -2523,6 +2558,13 @@ class GateService:
             self._trial_counted(session, now)
             passages, reason, rarity = session.gate.owner_passages(asked)
             listed = session.gate.owner_listed()
+            # The question's language decides which model answers it (decision P2).
+            found = self._for_language(session, found, asked, [one.body for one in passages])
+            row, file = found.row, found.file
+            if row is None or file is None:  # cannot be: a row for a language has its file
+                raise ServiceError(
+                    409, "answers_not_ready", "Answers are not ready on this computer.", found.state
+                )
             with session.reader_guard:
                 if session.reader_closed:
                     raise _locked()
@@ -2599,7 +2641,7 @@ class GateService:
                     reader, session.reader = session.reader, None
                     session.reader_for = None
                     if refused is not None:
-                        session.bad_file = refused
+                        session.bad_files[str(file)] = refused
                 else:
                     reader = None  # a stop or a lock has taken and ended it
             if reader is not None:

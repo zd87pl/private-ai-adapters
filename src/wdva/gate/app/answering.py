@@ -23,12 +23,12 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Protocol
 
 from wdva.gate import answer as answer_rules
-from wdva.gate import check, enginesetup, modelstore, readers, reading
+from wdva.gate import check, enginesetup, language, modelstore, readers, reading
 from wdva.gate.app.api import JSONObject
 from wdva.gate.readers import Readers, Row
 
@@ -137,6 +137,30 @@ class Facts:
     """Whether the model's process is started with its limit on written files."""
     memory_bytes: int
     """This computer's memory, or 0 where the system does not say."""
+    by_language: Mapping[str, Facts] = field(default_factory=dict)
+    """For a language whose questions another row answers than :attr:`row`, the facts with
+    that row: its file lies in the folder, it fits, and it is offered for the language."""
+
+    def for_language(self, code: str) -> Facts:
+        """The facts with the row that answers questions in this language.
+
+        :attr:`row` is the row for English questions, and for the questions of
+        any language that no row of its own answers on this computer: a
+        language whose rows do not fit, or whose files are not in the folder.
+        """
+        return self.by_language.get(code, self)
+
+    @property
+    def rows(self) -> tuple[tuple[Row, tuple[str, ...]], ...]:
+        """Each row that answers here, with the languages whose questions it answers."""
+        if self.row is None:
+            return ()
+        answered: dict[str, tuple[Row, list[str]]] = {}
+        for code in language.LANGUAGES:
+            row = self.for_language(code).row
+            if row is not None:
+                answered.setdefault(row.id, (row, []))[1].append(code)
+        return tuple((row, tuple(codes)) for row, codes in answered.values())
 
 
 class _Read(Protocol):
@@ -319,16 +343,19 @@ def facts(*, demo: bool) -> Facts:
         return _without("engine_not_measured", memory)
     # A check that measured more than this computer's budget for a row: it does not fit here.
     too_large: list[str] = []
-    row_checked = checked.get("row")
-    if (
-        isinstance(row_checked, str)
-        and _engine_of(checked) == version
-        and _mapping(checked.get("memory")).get("fits_this") is False
-    ):
-        measured = readers.row_by_id(row_checked, readers=listed)
-        if measured is not None and measured.file.sha256 == checked.get("file_sha256"):
-            too_large.append(row_checked)
-    fitting = readers.fitting(memory, without=too_large, readers=listed)
+    for one in _rows_checked(checked):
+        row_checked = one.get("row")
+        if (
+            isinstance(row_checked, str)
+            and _engine_of(one) == version
+            and _mapping(one.get("memory")).get("fits_this") is False
+        ):
+            measured = readers.row_by_id(row_checked, readers=listed)
+            if measured is not None and measured.file.sha256 == one.get("file_sha256"):
+                too_large.append(row_checked)
+    # The row for English questions, which is also the one for any other language that
+    # has no row of its own here.
+    fitting = readers.fitting(memory, without=too_large, readers=listed, language=language.ENGLISH)
     there = [row for row in fitting if modelstore.state(row) == modelstore.PRESENT]
     row = readers.default_among(there or fitting)
     if row is None:
@@ -337,24 +364,80 @@ def facts(*, demo: bool) -> Facts:
         state, file = _file_state(row), modelstore.file_path(row)
     except ValueError:
         return _without("no_fit", memory)
-    about = [part for part in (checked, selftest) if _about(part, row, version)]
+    known = listed.engine(version)
+    found = _with_row(
+        Facts(
+            state=state,
+            row=row,
+            engine=listed.engine_files(readers.platform_key()),
+            engine_line=None if known is None else known.gpu_layers_line,
+            file=file,
+            checked=None,
+            gpu=None,
+            file_limit=True,
+            memory_bytes=memory,
+        ),
+        row,
+        file,
+        (checked, selftest),
+        version,
+    )
+    # Another language gets a row of its own only where one fits and its file lies in the
+    # folder (decision Q5); otherwise the row above answers its questions too.
+    others: dict[str, Facts] = {}
+    for code in language.LANGUAGES:
+        if code == language.ENGLISH:
+            continue
+        able = readers.fitting(memory, without=too_large, readers=listed, language=code)
+        own = readers.default_among(
+            [one for one in able if modelstore.state(one) == modelstore.PRESENT]
+        )
+        if own is None or own.id == row.id:
+            continue
+        try:
+            own_file = modelstore.file_path(own)
+        except ValueError:
+            continue
+        others[code] = _with_row(
+            replace(found, state=READY), own, own_file, (checked, selftest), version
+        )
+    return replace(found, by_language=others)
+
+
+def _rows_checked(checked: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """The record of each row of the saved check: the first, and the others of the same run."""
+    found = [checked] if checked else []
+    others = checked.get("other_rows")
+    if isinstance(others, list):
+        found.extend(one for one in others if isinstance(one, Mapping))
+    return found
+
+
+def _with_row(
+    found: Facts,
+    row: Row,
+    file: Path,
+    parts: Sequence[Mapping[str, Any]],
+    version: str | None,
+) -> Facts:
+    """The facts with ``row`` and what the saved check and self-test say about it."""
+    checked, selftest = parts
+    records = [one for one in _rows_checked(checked) if _about(one, row, version)]
+    about = [*records, *([selftest] if _about(selftest, row, version) else [])]
     gpu: bool | None = None
     for part in about:
         gpu = _gpu(part)
         if gpu is not None:
             break
-    known = listed.engine(version)
-    return Facts(
-        state=state,
+    return replace(
+        found,
         row=row,
-        engine=listed.engine_files(readers.platform_key()),
-        engine_line=None if known is None else known.gpu_layers_line,
         file=file,
-        checked=_passed(checked) if _about(checked, row, version) else None,
+        checked=_passed(records[0]) if records else None,
         gpu=gpu,
         # On a Mac the limit is used only once a check saw the model load with it.
         file_limit=sys.platform != "darwin" or any(_limit_worked(part) for part in about),
-        memory_bytes=memory,
+        by_language={},
     )
 
 

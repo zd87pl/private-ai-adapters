@@ -1097,18 +1097,22 @@ def fitting(
     *,
     without: Collection[str] = (),
     readers: Readers | None = None,
+    language: str | None = None,
 ) -> tuple[Row, ...]:
     """The rows that may answer on a computer with this much memory, in the list's order.
 
     ``without`` names rows, by id, that are left out although their figures
     fit: a check on this computer measured more than its budget for them.
-    ``readers`` is the shipped list unless a test hands in another.
+    ``language``, a code of :data:`LANGUAGES`, keeps only the rows offered for
+    questions in it; ``None`` keeps every row. ``readers`` is the shipped list
+    unless a test hands in another.
     """
     listed = load() if readers is None else readers
     return tuple(
         row
         for row in listed.rows
         if row.id not in without
+        and (language is None or language in row.languages)
         and may_answer(row)
         and fits(row, memory_bytes, listed.budget_gb, gpu_limit_bytes)
     )
@@ -1121,12 +1125,16 @@ def choose(
     reader: str | None = None,
     without: Collection[str] = (),
     readers: Readers | None = None,
+    language: str | None = None,
 ) -> Row | None:
     """The row that answers on a computer with this much memory, or ``None`` when none fits.
 
     Without ``reader`` it is the default among the rows of :func:`fitting`:
     only rows whose run through the product's own path is marked. That is what
-    the app calls.
+    the app calls. With ``language`` the rule of :func:`default_among` decides
+    among the rows offered for that language only, each with its own figure
+    of memory: so a computer can have one row for English and another for
+    Polish, or one row for both.
 
     With ``reader``, a row's id as it is given to ``--reader`` in a terminal,
     it is that row when it :func:`can_be_named` and fits this computer, and
@@ -1137,11 +1145,15 @@ def choose(
     """
     if reader is None:
         return default_among(
-            fitting(memory_bytes, gpu_limit_bytes, without=without, readers=readers)
+            fitting(
+                memory_bytes, gpu_limit_bytes, without=without, readers=readers, language=language
+            )
         )
     listed = load() if readers is None else readers
     row = row_by_id(reader, readers=listed)
     if row is None or row.id in without or not can_be_named(row):
+        return None
+    if language is not None and language not in row.languages:
         return None
     if memory_bytes > 0 and not fits(row, memory_bytes, listed.budget_gb, gpu_limit_bytes):
         return None

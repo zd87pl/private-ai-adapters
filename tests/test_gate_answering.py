@@ -1443,3 +1443,144 @@ def test_the_service_never_calls_the_model_under_a_lock_of_its_own() -> None:
             break
     else:
         raise AssertionError("no _end")
+
+
+# -- a row for each language (decisions P2, Q5 and Q6) -------------------------------------------
+
+
+def with_polish_row(computer: Computer, *, peak_of: readers.Row) -> readers.Row:
+    """The made-up list with a row offered for Polish only, better marked than the others."""
+    data = json.loads(readers.DATA_FILE.read_text(encoding="utf-8"))
+    rows = [row.as_dict() for row in computer.listed.rows]
+    polish = json.loads(json.dumps(rows[0]))
+    polish.update(id="polish-model.q4", name="Polish", languages=["pl"])
+    polish["file"].update(name="polish-model-q4.gguf", sha256="ef" * 32)
+    polish["memory"]["peak_bytes"] = peak_of.memory.peak_bytes
+    for marking in polish["scores"][-1]["marked"]:
+        marking.update(wrong=0, declined=marking["declined"] + marking["wrong"])
+    data["rows"] = [*rows, polish]
+    computer.listed = readers.parse(data)
+    computer.small, computer.large, computer.other, made = computer.listed.rows
+    return made
+
+
+def test_a_polish_row_answers_polish_questions_where_it_fits_and_its_file_is_there(
+    computer: Computer,
+) -> None:
+    polish = with_polish_row(computer, peak_of=computer.large)
+    computer.put(computer.large)
+    # Its file is not there: the English row answers Polish questions too (decision Q5).
+    found = computer.facts()
+    assert (found.row, found.state) == (computer.large, "ready")
+    assert found.for_language("pl") is found
+    assert found.for_language("en") is found
+    assert found.rows == ((computer.large, ("en", "pl")),)
+    # Its file is there: it answers Polish questions, and only those.
+    path = computer.put(polish)
+    found = computer.facts()
+    assert found.row == computer.large
+    assert found.for_language("en") is found
+    in_polish = found.for_language("pl")
+    assert (in_polish.row, in_polish.state, in_polish.file) == (polish, "ready", path)
+    assert (in_polish.engine, in_polish.memory_bytes) == (found.engine, found.memory_bytes)
+    assert in_polish.by_language == {}
+    assert found.rows == ((computer.large, ("en",)), (polish, ("pl",)))
+    # On a computer it does not fit, the English row answers both, whatever is in the folder.
+    computer.memory = 16 * 2**30
+    found = computer.facts()
+    assert found.row == computer.small
+    assert found.for_language("pl") is found
+    # Each row is held against the budget with its own peak, for one child runs at a time.
+    computer.memory = 32 * 2**30
+    assert computer.facts().for_language("pl").row == polish
+    # A file that cannot be the measured one is not there for this purpose.
+    path.write_bytes(b"x")
+    assert computer.facts().for_language("pl").row == computer.large
+
+
+def test_the_saved_check_of_every_row_counts(computer: Computer) -> None:
+    polish = with_polish_row(computer, peak_of=computer.large)
+    computer.put(computer.large)
+    computer.put(polish)
+    record = {
+        "date": "2026-11-27T11:00:00Z",
+        "engine": {"version": ENGINE, "gpu_build": True, "as_measured": True},
+        "row": polish.id,
+        "file_sha256": polish.file.sha256,
+        "load": {"layers_gpu": 40, "layers_total": 41},
+        "tries": {"file_limit": {"tried": True, "loaded": True, "answered": True}},
+        "speed": {"median_seconds": 30.5},
+        "memory": {"fits_this": True},
+        "answers": {"asked": 10, "same_class": 10},
+        "verdict": {"line": "PASSED on this computer.", "code": 0},
+    }
+    computer.checked("check", computer.large, other_rows=[record])
+    found = computer.facts()
+    assert found.checked == {"date": "2026-11-27T10:00:00Z", "same": 29, "n": 30, "seconds": 16.25}
+    in_polish = found.for_language("pl")
+    assert in_polish.checked == {
+        "date": "2026-11-27T11:00:00Z",
+        "same": 10,
+        "n": 10,
+        "seconds": 30.5,
+    }
+    assert (found.gpu, in_polish.gpu) == (True, False)
+    # A row the check measured above this computer's budget does not answer here.
+    computer.checked(
+        "check",
+        computer.large,
+        other_rows=[record | {"memory": {"fits_this": False}, "verdict": {"code": 1}}],
+    )
+    found = computer.facts()
+    assert found.for_language("pl") is found
+    assert found.row == computer.large
+
+
+POLISH_ROW = readers.load().rows[2]
+"""A row offered for Polish only (Bielik's, as the list holds it)."""
+CZYNSZ = "Ile wynosi rent?"
+"""A question in Polish that the sample's whole-word search finds passages for."""
+
+
+def with_polish(answers: Answers, **changes: Any) -> answering.Facts:
+    """Made-up facts in which Polish questions have a row of their own."""
+    polish = made_up(answers.folder, row=POLISH_ROW, file=answers.folder / POLISH_ROW.file.name)
+    found = made_up(answers.folder, by_language={"pl": replace(polish, **changes)})
+    answers.facts = found
+    return found
+
+
+def test_the_language_of_the_question_decides_which_model_answers(
+    unlocked: GateService, answers: Answers
+) -> None:
+    with_polish(answers)
+    answers.table({"answers": {"rent": {"text": "Czynsz wynosi 1450 EUR."}}})
+    in_polish = ask(unlocked, CZYNSZ)
+    assert in_polish["kind"] == "answer"
+    assert in_polish["reader"] == {"id": POLISH_ROW.id, "name": POLISH_ROW.name}
+    in_english = ask(unlocked, RENT)
+    assert in_english["reader"] == {"id": ROW.id, "name": ROW.name}
+    # Without a row of its own, a Polish question is answered by the English row.
+    answers.facts = made_up(answers.folder)
+    assert ask(unlocked, CZYNSZ)["reader"] == {"id": ROW.id, "name": ROW.name}
+
+
+def test_a_polish_file_the_child_refused_leaves_polish_to_the_english_row(
+    unlocked: GateService, answers: Answers
+) -> None:
+    with_polish(answers)
+    session = unlocked._session
+    assert session is not None
+    polish_file = answers.folder / POLISH_ROW.file.name
+    polish_file.write_bytes(b"not the model")
+    answers.table({"behaviour": {"load": {"refuse_with": "bad_file"}}})
+    failed = ask(unlocked, CZYNSZ)
+    assert (failed["kind"], failed["why"]) == ("failed", "wrong_file")
+    assert str(polish_file) in session.bad_files
+    # The English row is not touched by it, and now answers Polish questions too.
+    assert unlocked.state()["answers"]["state"] == "ready"
+    answers.table({})
+    assert ask(unlocked, CZYNSZ)["reader"]["id"] == ROW.id
+    # Once the file is another, the Polish row is tried again.
+    polish_file.write_bytes(b"another file")
+    assert ask(unlocked, CZYNSZ)["reader"]["id"] == POLISH_ROW.id

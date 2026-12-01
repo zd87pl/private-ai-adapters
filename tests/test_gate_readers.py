@@ -1447,3 +1447,77 @@ def test_the_polish_row_names_its_tokens_and_its_file() -> None:
     assert row.prompt.ends == ("<|im_end|>", "</s>")
     # Decision P2.6: a limit of its own, so that its answers are not cut short.
     assert row.decoding.max_new_tokens == 160
+
+
+# -- a row for each language (decision P2) ----------------------------------------------------
+
+
+def with_languages(row: dict[str, Any], *codes: str) -> dict[str, Any]:
+    row["languages"] = list(codes)
+    return row
+
+
+def test_the_rule_of_d4_decides_among_the_rows_of_each_language_with_each_rows_peak() -> None:
+    """Decisions P2.1 and Q6: the rule per language, each row held against the budget alone."""
+    listed = made_up(
+        with_languages(made_up_row("both", needs_gb=4.6, wrong=12), "en", "pl"),
+        with_languages(made_up_row("polish", needs_gb=8.4, wrong=4, right=49), "pl"),
+        with_languages(made_up_row("english", needs_gb=8.4, wrong=2, right=47), "en"),
+    )
+    # 16 GB: only the row of both languages fits; it answers both.
+    assert chosen(listed, 16, language="en") == "both"
+    assert chosen(listed, 16, language="pl") == "both"
+    # 32 GB: every row fits; each language takes the best of its own rows.
+    assert chosen(listed, 32, language="en") == "english"
+    assert chosen(listed, 32, language="pl") == "polish"
+    assert [row.id for row in readers.fitting(32 * GIB, readers=listed, language="pl")] == [
+        "both",
+        "polish",
+    ]
+    # A row offered only for Polish is never chosen for English. Without a language every
+    # row counts, as before the rows had languages, and the rule can then take it: so the
+    # app and the commands always name the language they choose for.
+    assert "polish" not in [
+        row.id for row in readers.fitting(32 * GIB, readers=listed, language="en")
+    ]
+    assert chosen(listed, 32) == "polish"
+    # Each row's own peak is held against the budget: two rows that fit one by one fit, for
+    # only one child runs at a time.
+    assert chosen(listed, 32, language="pl", without={"polish"}) == "both"
+    # A named row: only for a language it is offered for.
+    assert chosen(listed, 32, reader="polish") == "polish"
+    assert chosen(listed, 32, reader="polish", language="pl") == "polish"
+    assert chosen(listed, 32, reader="polish", language="en") is None
+
+
+def test_no_row_for_a_language_is_none_and_the_caller_takes_the_english_row() -> None:
+    listed = made_up(
+        with_languages(made_up_row("english", needs_gb=4.6), "en"),
+        with_languages(made_up_row("polish", needs_gb=8.4), "pl"),
+    )
+    assert chosen(listed, 16, language="pl") is None
+    assert chosen(listed, 16, language="en") == "english"
+    assert chosen(listed, 32, language="pl") == "polish"
+
+
+def test_the_shipped_list_offers_both_old_rows_for_both_languages_and_bielik_for_polish() -> None:
+    first, second, polish = readers.load().rows
+    assert first.languages == second.languages == ("en", "pl")
+    assert polish.languages == ("pl",)
+    # Bielik is not marked yet: on every computer the old rows answer both languages.
+    for gib in (16, 32, 128):
+        for code in ("en", "pl"):
+            row = readers.choose(gib * GIB, language=code)
+            assert row is not None
+            assert row.id != POLISH_ROW
+    # Marked as the stored run of its file was marked, it fits a 32 GB computer and not a
+    # 16 GB one. Which row answers Polish there is the rule's, on the marks it is given.
+    data = shipped()
+    row = data["rows"][2]
+    row["scores"].append(product_score(49, 10, 0))
+    row["status"] = "product-path"
+    marked = readers.parse(data)
+    assert chosen(marked, 16, language="pl") == first.id
+    assert readers.fitting(32 * GIB, readers=marked, language="pl")[-1].id == POLISH_ROW
+    assert POLISH_ROW not in [one.id for one in readers.fitting(16 * GIB, readers=marked)]
+    assert chosen(marked, 32, language="en") == second.id
