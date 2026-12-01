@@ -1344,9 +1344,11 @@ class GateService:
         # can start a program; the service's lock is not.
         self._answers: tuple[float, answering.Facts] | None = None
         self._answers_lock = threading.Lock()
-        # The threads that wait for an ended model's process to be gone: a new process is
-        # started only after them, so that two never run at once.
-        self._burying: set[threading.Thread] = set()
+        # One event for each ended model's process that is not yet gone, noted under the
+        # session's guard at the moment the process is taken from the session and set once
+        # it is gone: a new process is started only after all of them, so that two never
+        # run at once.
+        self._burying: set[threading.Event] = set()
         self._engine_asked = time.monotonic()
         self._start_checked: tuple[str | None] | None = None  # the one result of the start check
         self._backend = _AgentSide(self)
@@ -2464,26 +2466,42 @@ class GateService:
         self._answers = kept
         return kept
 
-    def _bury_reader(self, reader: reading.ReaderProcess) -> None:
+    def _burial(self) -> threading.Event:
+        """Note that a process is ending; called under the session's guard as it is taken.
+
+        The next process the service starts waits until the event is set.
+        """
+        burial = threading.Event()
+        self._burying.add(burial)
+        return burial
+
+    def _buried(self, burial: threading.Event) -> None:
+        burial.set()
+        self._burying.discard(burial)
+
+    def _end_reader(self, reader: reading.ReaderProcess, burial: threading.Event) -> None:
+        """End the model's process and wait until it is gone, then say so."""
+        try:
+            reader.kill()
+            with contextlib.suppress(Exception):  # it is ended whatever its pipes say
+                reader.close()
+        finally:
+            self._buried(burial)
+
+    def _bury_reader(self, reader: reading.ReaderProcess, burial: threading.Event) -> None:
         """End the model's process at once and without a wait; a thread of its own buries it.
 
-        The next process the service starts waits for that thread first.
+        ``burial`` was noted when the process was taken from the session; the
+        next process the service starts waits until it is set.
         """
         reader.kill()
         thread = threading.Thread(
-            target=self._buried, args=(reader,), name="answer-end", daemon=True
+            target=self._end_reader, args=(reader, burial), name="answer-end", daemon=True
         )
-        self._burying.add(thread)
         try:
             thread.start()
         except RuntimeError:  # no thread to be had: it is ended all the same
-            self._burying.discard(thread)
-
-    def _buried(self, reader: reading.ReaderProcess) -> None:
-        try:
-            reader.close()
-        finally:
-            self._burying.discard(threading.current_thread())
+            self._buried(burial)
 
     def _stop_reader(self, session: _Session) -> None:
         """The end of a session for the model: its process ended, every question forgotten.
@@ -2494,6 +2512,7 @@ class GateService:
         with session.reader_guard:
             session.reader_closed = True
             reader, session.reader = session.reader, None
+            burial = None if reader is None else self._burial()
             timers = [entry.timer for entry in session.asks.values()]
             timers.append(session.reader_idle)
             for entry in session.asks.values():
@@ -2505,8 +2524,8 @@ class GateService:
         for timer in timers:
             if timer is not None:
                 timer.cancel()
-        if reader is not None:
-            self._bury_reader(reader)
+        if reader is not None and burial is not None:
+            self._bury_reader(reader, burial)
 
     def _drop_ask(self, session: _Session, ask_id: str, entry: _Ask) -> None:
         """A timer's work: a finished answer that nobody fetched is dropped."""
@@ -2523,12 +2542,12 @@ class GateService:
             session.reader = None
             session.reader_idle = None
             # A question that comes now waits until this process is gone.
-            self._burying.add(threading.current_thread())
+            burial = self._burial()
         try:
             with contextlib.suppress(Exception):  # a timer thread has nobody to report to
                 reader.close()
         finally:
-            self._burying.discard(threading.current_thread())
+            self._buried(burial)
 
     @_translated
     def ask_question(self, *, question: str) -> JSONObject:
@@ -2685,19 +2704,21 @@ class GateService:
             pass
         if result is None:
             refused = _size_and_time(file) if why == "wrong_file" else None
+            burial: threading.Event | None = None
             with session.reader_guard:
                 # While this question is the one under way, the process is this thread's.
                 if session.asking == ask_id and not session.reader_closed:
                     reader, session.reader = session.reader, None
                     session.reader_for = None
+                    if reader is not None:
+                        # A question that a stop lets in now waits until it is gone.
+                        burial = self._burial()
                     if refused is not None:
                         session.bad_files[str(file)] = refused
                 else:
                     reader = None  # a stop or a lock has taken and ended it
-            if reader is not None:
-                reader.kill()
-                with contextlib.suppress(Exception):
-                    reader.close()
+            if reader is not None and burial is not None:
+                self._end_reader(reader, burial)
             result = answering.not_answered(
                 "failed",
                 why,
@@ -2730,6 +2751,7 @@ class GateService:
         """
         wanted = (row.id, str(file))
         old: reading.ReaderProcess | None = None
+        burial: threading.Event | None = None
         with session.reader_guard:
             if session.reader_closed or session.asks.get(ask_id) is not entry:
                 return None
@@ -2740,7 +2762,7 @@ class GateService:
                 old = reader
                 if old is not None:
                     # A question that comes while this one ends the old process waits too.
-                    self._burying.add(threading.current_thread())
+                    burial = self._burial()
                 # Kept before it is started, so that a lock at any moment finds and ends it.
                 reader = reading.ReaderProcess(engine=found.engine, file_limit=found.file_limit)
                 session.reader = reader
@@ -2748,16 +2770,15 @@ class GateService:
             entry.state = "loading" if fresh else "writing"
         if idle is not None:
             idle.cancel()
-        if old is not None:
-            old.kill()
-            try:
-                with contextlib.suppress(Exception):  # it is ended whatever its pipes say
-                    old.close()  # waits for the process: it is gone before the next one starts
-            finally:
-                self._burying.discard(threading.current_thread())
+        if old is not None and burial is not None:
+            # Waits for the process: it is gone before the next one starts.
+            self._end_reader(old, burial)
         if fresh:
-            for burying in list(self._burying):  # one that a stop or a failure ended
-                burying.join(timeout=_left(deadline))
+            for burying in list(self._burying):  # one that a stop, a failure or an idle end ended
+                if not burying.wait(timeout=_left(deadline)):
+                    # Never a second process beside one that is still ending: this
+                    # question is slow instead, and the next one waits again.
+                    raise reading.ReaderTimeout
             reader.start()
             reader.load(row, file, engine_line=found.engine_line, timeout=_left(deadline))
             with session.reader_guard:
@@ -2907,6 +2928,7 @@ class GateService:
             raise _invalid("Say which answer is meant.")
         session = self._unlocked()
         reader: reading.ReaderProcess | None = None
+        burial: threading.Event | None = None
         with session.reader_guard:
             entry = session.asks.pop(id, None)
             timer = None if entry is None else entry.timer
@@ -2916,10 +2938,13 @@ class GateService:
                 session.asking = None
                 reader, session.reader = session.reader, None
                 session.reader_for = None
+                if reader is not None:
+                    # Noted before the guard is let go: the next question waits for it.
+                    burial = self._burial()
         if timer is not None:
             timer.cancel()
-        if reader is not None:
-            self._bury_reader(reader)
+        if reader is not None and burial is not None:
+            self._bury_reader(reader, burial)
         return {}
 
     # -- documents ----------------------------------------------------------------------

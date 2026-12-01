@@ -1808,6 +1808,85 @@ def test_never_two_children_whatever_the_order_of_questions_stops_and_idle_ends(
     assert until(lambda: not workers(), 5.0)
 
 
+def test_a_stop_while_a_failed_child_ends_starts_no_second_child_beside_it(
+    unlocked: GateService, answers: Answers, starts: Starts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A child that refused for want of memory is waited for, though a stop lets a question in."""
+    session = unlocked._session
+    assert session is not None
+    monkeypatch.setattr(answering, "ASK_SECONDS", 5.0)
+    answers.table({"behaviour": {"answer": {"refuse_with": "out_of_memory"}}})
+    ending = slow_end(monkeypatch, 1.5)
+    ask_id = unlocked.ask_question(question=RENT)["id"]
+    assert ending.wait(10.0)  # the failed child is being ended by the question's thread
+    unlocked.ask_stop(id=ask_id)
+    assert session.asking is None
+    answers.table(slow(0.0))
+    second = unlocked.ask_question(question=RENT)["id"]
+    assert wait(unlocked, second)["kind"] == "answer"
+    assert starts.count == 2
+    assert starts.overlaps == [], "a child started while the failed one was not yet gone"
+
+
+def test_a_question_after_a_stop_waits_for_the_stopped_child_even_while_it_is_killed(
+    unlocked: GateService, answers: Answers, starts: Starts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The stopped child is noted as ending before the stop lets the next question in."""
+    session = unlocked._session
+    assert session is not None
+    answers.table(slow(5.0))
+    ask_id = unlocked.ask_question(question=RENT)["id"]
+    child = child_of(unlocked)
+    kill = reading.ReaderProcess.kill
+    killing = threading.Event()
+
+    def slowly(process: reading.ReaderProcess) -> None:
+        killing.set()
+        time.sleep(0.8)
+        kill(process)
+
+    monkeypatch.setattr(reading.ReaderProcess, "kill", slowly)
+    stopper = threading.Thread(target=lambda: unlocked.ask_stop(id=ask_id))
+    stopper.start()
+    assert killing.wait(5.0)
+    assert session.asking is None
+    monkeypatch.setattr(reading.ReaderProcess, "kill", kill)
+    answers.table(slow(0.0))
+    second = unlocked.ask_question(question=RENT)["id"]
+    assert wait(unlocked, second)["kind"] == "answer"
+    stopper.join(5.0)
+    assert gone(child)
+    assert starts.count == 2
+    assert starts.overlaps == [], "a child started while the stopped one was alive"
+
+
+def test_a_child_that_is_not_gone_by_the_deadline_means_no_new_child(
+    unlocked: GateService, answers: Answers, starts: Starts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The next question never starts a child beside one that is still ending: it fails as slow."""
+    session = unlocked._session
+    assert session is not None
+    answers.table(slow(5.0))
+    ask_id = unlocked.ask_question(question=RENT)["id"]
+    child = child_of(unlocked)
+    ending = slow_end(monkeypatch, 3.0)
+    unlocked.ask_stop(id=ask_id)
+    assert ending.wait(5.0)
+    asked_for = answering.ASK_SECONDS
+    monkeypatch.setattr(answering, "ASK_SECONDS", 1.0)
+    answers.table(slow(0.0))
+    result = wait(unlocked, unlocked.ask_question(question=RENT)["id"])
+    assert (result["kind"], result["why"]) == ("failed", "slow")
+    assert starts.count == 1, "a child was started beside one that was still ending"
+    assert starts.overlaps == []
+    assert until(lambda: gone(child), 5.0)
+    # Once it is gone, the next question starts a child again.
+    monkeypatch.setattr(answering, "ASK_SECONDS", asked_for)
+    answers.table(slow(0.0))
+    assert ask(unlocked, RENT)["kind"] == "answer"
+    assert starts.count == 2
+
+
 # -- the decline in the question's language (decision Q4) ------------------------------------------
 
 

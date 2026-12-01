@@ -937,7 +937,10 @@ when the vault locks. Where the list has a model of its own for Polish
 questions and its file is there, a question in the other language ends
 that process, and the other model's process is started only once the first
 is gone: there is never more than one, and a lock or a stop during the
-change waits for neither. Each model's file is held to its own SHA-256 as
+change waits for neither. The same holds for a process ended any other way
+(a stop, a failure, a lock, ten idle minutes): the next question starts a
+process only once it is gone, and if it is not gone before that question's
+time is up, the question fails as slow and starts nothing. Each model's file is held to its own SHA-256 as
 the first is. Positions 10 to 13 say what can go wrong around it.
 
 This is written from the code and its tests. A walk-through drove the page
