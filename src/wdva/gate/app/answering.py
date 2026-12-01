@@ -375,8 +375,8 @@ def facts(*, demo: bool) -> Facts:
     )
     # Another language gets a row of its own only where one fits and its file lies in the
     # folder (decision Q5); otherwise the row above answers its questions too. A row offered
-    # for that language alone comes first (decision R1): its file is there only if the owner
-    # said yes to it at setup.
+    # for that language alone comes first (decision R1): its file is there only by the owner's
+    # hand (a yes at setup, --with-polish, --reader or --from), however it came.
     others: dict[str, Facts] = {}
     for code in language.LANGUAGES:
         if code == language.ENGLISH:

@@ -47,6 +47,7 @@ from wdva.gate.readers import GIB, Readers, Row
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the gate does not run on Windows yet"
 )
+ROOT = Path(__file__).resolve().parent.parent
 
 ENGINE_OK = (
     f"The engine is installed: llama-cpp-python {VERSION}, "
@@ -1492,6 +1493,27 @@ def test_a_check_of_another_engine_or_file_does_not_keep_the_polish_row_out(scen
     held = check.load_saved()
     assert held is not None
     assert check.found_too_large(held["check"], scene.listed, VERSION) == [polish.id]
+
+
+def test_a_polish_row_fetched_by_its_id_answers_polish_as_the_guide_says(scene: Scene) -> None:
+    """The file of a row for Polish alone answers Polish questions however it came into the
+    folder: here by ``--reader``, without the second question (decision R1, finding F3 of the
+    b7 review). The guide says so, and does not tie it to the second question alone."""
+    polish = with_polish(scene)
+    console = Console()
+    assert setup(scene, console, fetcher=Fetcher(), reader=polish.id, yes=True) == 0
+    assert modelsetup.SECOND_QUESTION not in console.asked
+    assert modelstore.state(polish) == modelstore.PRESENT
+    present = [
+        one
+        for one in readers.fitting(scene.machine.memory_bytes, readers=scene.listed, language="pl")
+        if modelstore.state(one) == modelstore.PRESENT
+    ]
+    assert readers.default_for(present, "pl") == polish
+    guide = " ".join((ROOT / "docs" / "GATE.md").read_text(encoding="utf-8").split())
+    assert "Where Bielik's file is in the models folder, it answers your Polish questions." in guide
+    assert "The app does not ask how the file came there" in guide
+    assert "If you say yes to Bielik at setup, it answers" not in guide
 
 
 def test_with_polish_is_not_taken_with_a_named_row(scene: Scene) -> None:

@@ -552,17 +552,20 @@ Until it is set to answer, the app does not use it, `wdva gate setup` does not o
 `wdva gate check` names it as not checked; `--reader bielik-minitron-7b-v3.0-instruct.q4_k_m`
 fetches and checks it by hand, on a Mac where it fits.
 
-**If you say yes to Bielik at setup, it answers your Polish questions.** Once it is set to answer,
-`wdva gate setup` offers it on a Mac where it fits as a second question, after the model for
-English, and its answer is no unless you type y (or give `--with-polish`; `--yes` alone leaves it
-out). Where its file is in the models folder, it fits your Mac and it may answer, every Polish
-question goes to it and every English question to the model for English, even where the list's rule
-of marks alone would keep the model for English on Polish questions as well. That is your choice,
+**Where Bielik's file is in the models folder, it answers your Polish questions.** Once it is set
+to answer, `wdva gate setup` offers it on a Mac where it fits as a second question, after the model
+for English, and its answer is no unless you type y (or give `--with-polish`; `--yes` alone leaves
+it out). The app does not ask how the file came there: a yes at that question, `--with-polish`,
+`--reader bielik-minitron-7b-v3.0-instruct.q4_k_m`, `--from`, or a copy you put there yourself all
+count alike. However it came there, where its file is in the models folder, it fits your Mac and it
+may answer, every Polish question goes to it and every English question to the model for English,
+even where the list's rule of marks alone would keep the model for English on Polish questions as
+well. That is your choice,
 and it has a measured cost: on the second set of Polish questions below it gave 5 wrong or invented
 answers where gemma-4-E4B-it gave 1, and on a processor without a graphics processor it was three
 to four times slower; on the 90 questions of the test its answers measured as well as the others'.
-Say no, or remove its file from the models folder, and the model for English answers Polish
-questions again.
+Say no and fetch it no other way, or remove its file from the models folder, and the model for
+English answers Polish questions again.
 
 **It is offered because it is made for Polish, not because it measured better.** On the 24
 Polish questions of the test with an answer, its stored run was marked right on 16, against 13
