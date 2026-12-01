@@ -2029,6 +2029,59 @@ def test_a_short_english_question_is_answered_in_english_by_the_english_model(
     assert told == ["en"]
 
 
+class _PromptsTaken:
+    """A stand-in for the model's process that keeps each prompt it is given."""
+
+    def __init__(self) -> None:
+        self.prompts: list[list[list[str]]] = []
+
+    def answer(self, pieces: list[list[str]], **_: Any) -> dict[str, Any]:
+        self.prompts.append(pieces)
+        return {"text": "NOT FOUND", "seconds": 0.1, "tokens_read": 1, "tokens_written": 1}
+
+
+@pytest.mark.parametrize(
+    ("question", "row", "code"),
+    [(CZYNSZ, POLISH_ROW, "pl"), ("Rent due in ten days?", ROW, "en")],
+)
+def test_the_check_names_the_language_as_the_app_does_when_asked_to(
+    unlocked: GateService,
+    answers: Answers,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    row: readers.Row,
+    code: str,
+) -> None:
+    """Decision R2: what ``make_reference.py --name-language`` puts to a model (check.ask with
+    ``name_language``) is, piece for piece, the prompt the app builds for that question."""
+    built: list[tuple[Any, ...]] = []
+    build = answer_rules.build_prompt
+
+    def noted(*args: Any, **kwargs: Any) -> Any:
+        pieces = build(*args, **kwargs)
+        built.append((args, kwargs, pieces))
+        return pieces
+
+    monkeypatch.setattr(answer_rules, "build_prompt", noted)
+    with_polish(answers)
+    answers.table({"answers": {"Answer in": {"text": f"On the third day. {ONLY_ANSWERED}"}}})
+    card = ask(unlocked, question)
+    assert (card["kind"], card["reader"]["id"]) == ("answer", row.id)
+    ((args, kwargs, the_apps),) = built
+    used, asked, bodies = args
+    assert (used, asked, kwargs["language"]) == (row, question, code)
+    # The bench's vault holds no words to replace; this one's are not in these passages.
+    assert build(used, asked, bodies, language=code) == the_apps
+    child = _PromptsTaken()
+    one = {"id": "Q", "question": asked}
+    check.ask(child, row, [one], {"Q": bodies}, ask_without=False, name_language=True)  # type: ignore[arg-type]
+    assert child.prompts == [the_apps]
+    # Without the option the prompt is the measured one, which names no language.
+    check.ask(child, row, [one], {"Q": bodies}, ask_without=False)  # type: ignore[arg-type]
+    assert child.prompts[-1] != the_apps
+    assert child.prompts[-1] == build(row, asked, bodies, no_passage_ok=True)
+
+
 def test_the_page_says_a_decline_in_its_own_words() -> None:
     """The card of a decline shows the page's text in the page's language, never the reply's."""
     source = (Path(wdva.__file__).parent / "gate" / "app" / "static" / "home.js").read_text(

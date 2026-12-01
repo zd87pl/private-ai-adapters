@@ -4,9 +4,10 @@
 
     python tests/data/answers/make_reference.py ROW_ID --table product --out DIR
         [--list LIST.json] [--file FILE] [--bars RIGHT,DECLINED,OPEN] [--first N]
-        [--timeout SECONDS]
+        [--timeout SECONDS] [--name-language]
     python tests/data/answers/make_reference.py ROW_ID --set pl2 --table product --out DIR
         --bars RIGHT,DECLINED,OPEN [--list LIST.json] [--file FILE] [--first N] [--timeout SECONDS]
+        [--name-language]
 
 This is the run a row of the list of measured models is accepted on. The model
 is run by the process the app runs it in (:class:`wdva.gate.reading.ReaderProcess`,
@@ -51,6 +52,13 @@ files with ``.first-N`` in their names: a trial, never a reference.
 ``--timeout`` gives each answer SECONDS instead of the check's own
 :data:`wdva.gate.check.ANSWER_SECONDS` (120), for a computer slower than the
 row's; the run's file says which was used.
+
+``--name-language`` builds each prompt as the app builds it, naming the
+language to answer in (decision Q4): the language
+:func:`wdva.gate.language.question_language` decides from the question and
+its passages, as the app's service does. Left out, the prompt is the one the
+stored runs and references were made with, which names no language. The run's
+file says which (``language_named``), and so does its ``path``.
 
 ``--set pl2`` puts the second set of Polish questions instead of the 90
 (``questions-pl2.jsonl``: 45 with an answer, 10 without), with the passages the
@@ -172,6 +180,7 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--first", type=int, metavar="N")
     parser.add_argument("--timeout", type=float, metavar="SECONDS")
     parser.add_argument("--set", dest="questions", choices=("90", "pl2"), default="90")
+    parser.add_argument("--name-language", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -223,7 +232,8 @@ def run(arguments: argparse.Namespace) -> int:
     print(
         f"row {row.id} | file {file} ({file.stat().st_size:,} bytes) | table {table} | "
         f"{len(ids)} questions, {sum(1 for ident in ids if not keys[ident])} without a passage"
-        f"{' (put all the same)' if ask_without else ' (not put to the model)'}",
+        f"{' (put all the same)' if ask_without else ' (not put to the model)'}"
+        f"{' | the prompt names the language' if arguments.name_language else ''}",
         flush=True,
     )
 
@@ -268,6 +278,7 @@ def run(arguments: argparse.Namespace) -> int:
                 ask_without=ask_without,
                 each=each,
                 timeout=arguments.timeout,
+                name_language=arguments.name_language,
             )
         except reading.ReaderError as error:
             stopped = error.code
@@ -325,8 +336,14 @@ def run(arguments: argparse.Namespace) -> int:
             "ReaderProcess), the row's prompt builder, check.ask and check.classify; "
             f"{platform.system()} {platform.machine()}, {os.cpu_count()} processor cores, "
             f"graphics processor: {'yes' if info.get('gpu_build') else 'no'}"
+            + (
+                "; the prompt names the question's language as the app's does"
+                if arguments.name_language
+                else ""
+            )
         ),
         "product_path": True,
+        "language_named": arguments.name_language,
         "passages": table,
         "questions": "questions-pl2.jsonl" if pl2 else "questions.jsonl",
         "trial": trial,

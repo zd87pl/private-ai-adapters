@@ -955,6 +955,55 @@ def test_on_the_apps_own_passages_a_question_without_one_is_not_put(
     assert code == (0 if all(record["bars_met"].values()) else 1)
 
 
+def test_the_option_name_language_builds_each_prompt_as_the_app_does(
+    scene: Scene,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Decision R2: ``--name-language`` tells the model the language the app's rule decides
+    from the question and its passages; left out, the prompt names none, as stored runs did."""
+    from wdva.gate import answer as answer_rules
+    from wdva.gate import language
+
+    runner = script("make_reference")
+    data = check.bench()
+    told: dict[str, str | None] = {}
+    build = answer_rules.build_prompt
+
+    def noted(row: Any, question: str, texts: Any, **kwargs: Any) -> Any:
+        told[question] = kwargs.get("language")
+        return build(row, question, texts, **kwargs)
+
+    monkeypatch.setattr(answer_rules, "build_prompt", noted)
+    words = [ROW, "--table", "product", "--first", "90"]
+    runner.main([*words, "--out", str(tmp_path / "plain")])
+    assert "the prompt names the language" not in capsys.readouterr().out
+    assert set(told.values()) == {None}
+    plain = json.loads(
+        (tmp_path / "plain" / f"{ROW}.product.first-90.run.json").read_text(encoding="utf-8")
+    )
+    assert plain["language_named"] is False
+    assert "language" not in plain["path"]
+    told.clear()
+    runner.main([*words, "--out", str(tmp_path / "named"), "--name-language"])
+    assert "the prompt names the language" in capsys.readouterr().out
+    named = json.loads(
+        (tmp_path / "named" / f"{ROW}.product.first-90.run.json").read_text(encoding="utf-8")
+    )
+    assert named["language_named"] is True
+    assert named["path"].endswith("the prompt names the question's language as the app's does")
+    put = [ident for ident in data.questions if data.tables["product"][ident]]
+    assert len(told) == len(put)
+    for ident in put:
+        question = data.questions[ident]["question"]
+        assert told[question] == language.question_language(
+            question, data.passages("product", ident)
+        )
+        assert told[question] == data.questions[ident]["lang"], ident
+    assert Counter(told.values()) == Counter(data.questions[ident]["lang"] for ident in put)
+
+
 def test_a_missed_bar_is_said_and_ends_with_status_1(
     scene: Scene, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

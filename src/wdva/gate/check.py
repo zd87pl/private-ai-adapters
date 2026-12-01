@@ -60,7 +60,7 @@ from typing import Any
 from wdva._util import atomic_write, strict_json_loads
 from wdva.gate import answer, benchrule, brand, enginesetup, modelstore, readers, reading
 from wdva.gate.errors import GateError
-from wdva.gate.language import ENGLISH
+from wdva.gate.language import ENGLISH, question_language
 from wdva.gate.readers import GIB, Readers, Row
 
 __all__ = [
@@ -615,6 +615,7 @@ def ask(
     ask_without: bool,
     each: Callable[[Asked], None] | None = None,
     timeout: float | None = None,
+    name_language: bool = False,
 ) -> list[Asked]:
     """Put questions to a loaded model, one answer each, with the row's own settings.
 
@@ -624,6 +625,11 @@ def ask(
     the empty text, which the rule calls a decline. ``each`` is called after
     every question, and an answer gets :data:`ANSWER_SECONDS` unless ``timeout``
     says otherwise. A :class:`wdva.gate.reading.ReaderError` is not caught.
+
+    With ``name_language`` the prompt names the language to answer in as the
+    app's does (decision Q4): the one :func:`wdva.gate.language.question_language`
+    decides from the question and its passages. Left out, the prompt is the one
+    every measured run and reference was made with.
     """
     asked = []
     timeout = ANSWER_SECONDS if timeout is None else timeout
@@ -633,7 +639,11 @@ def ask(
         if not texts and not ask_without:
             one = Asked(ident, "", put=False)
         else:
-            pieces = answer.build_prompt(row, question["question"], texts, no_passage_ok=True)
+            asked_text = str(question["question"])
+            spoken = question_language(asked_text, texts) if name_language else None
+            pieces = answer.build_prompt(
+                row, asked_text, texts, no_passage_ok=True, language=spoken
+            )
             reply = child.answer(
                 pieces,
                 max_new_tokens=row.decoding.max_new_tokens,
