@@ -522,6 +522,13 @@ What these numbers are, and what they are not:
   then says "Answers are not installed yet." Run `wdva gate setup` again: the model file is
   still there, so only the engine is asked about; the model then gets its one test question
   again.
+- **Environments made by uv share the engine's files.** uv links an installed file to the copy
+  in its cache, so the engine's files in Locktender's environment are the same files as in uv's
+  cache and in every other environment uv filled from it: a change to one is a change to all.
+  Locktender hashes them at every start, so a changed file is seen ("the engine's files are not
+  the ones that were measured"), and `wdva gate setup` then installs the engine again without
+  the cache. To test with a changed file, install the engine into a separate environment with
+  `uv pip install --link-mode=copy` (or pip) first.
 - **A fix of the engine reaches you as an update of Locktender.** The list of measured engine
   versions is part of the package. A version on which a flaw is known is taken off it; Home
   then says "This version of the engine has a known flaw. Answers are off until you update."
