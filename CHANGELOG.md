@@ -145,6 +145,27 @@ changes only when the bytes on disk do.
   says that this computer was checked. On the project's Linux machine it
   passed for the smaller model, on the processor only. It exists because the
   project has no Mac: on a Mac it is the first run there is.
+- **A model for each language of a question.** Each model of the list names
+  the languages it is offered for. A question's language is decided by a
+  small rule of words of the app's own (Polish letters, Polish and English
+  function words; else the language of most of its passages; else English),
+  and the question goes to the model for that language that fits the
+  computer and whose file is there, else to the model for English. The model
+  is told the language to answer in, and a decline is said in the page's own
+  words. One model runs at a time: a question in the other language ends the
+  loaded model's process and waits until it is gone before the other starts,
+  and the box says "Loading the model…" meanwhile. `wdva gate setup` offers a
+  model of its own for Polish as a second `[y/N]` question where one fits;
+  `wdva gate check` checks every model whose file is in the models folder, each
+  on the questions of its languages. Settings lists each model with the
+  language of its questions, and the card's foot names the model that
+  answered. The list holds a third model, Bielik-Minitron-7B-v3.0-Instruct
+  (SpeakLeash, Apache-2.0), offered for Polish only because it is made for
+  Polish, not because it measured better (16 of 24 Polish questions right in
+  its stored run, against 13 and 15). Its answers through the app are not
+  marked yet, so it does not answer in this version. A second set of 55
+  Polish questions, with two more invented Polish documents, ships beside the
+  test for the runs that come before its numbers are trusted.
 - **"Connect" writes Locktender's entry into an AI app's settings file.**
   Three tiles on Home stand for a program whose settings file the app can
   write: "Claude" for Claude Desktop, "ChatGPT" for the ChatGPT desktop app
