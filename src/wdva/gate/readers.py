@@ -70,6 +70,7 @@ __all__ = [
     "FORMAT",
     "GIB",
     "GPU_HEADROOM_GB",
+    "LANGUAGES",
     "PLATFORM_KEYS",
     "ROLES",
     "SEARCH_MODEL_GB",
@@ -129,6 +130,8 @@ PLATFORM_KEYS = ("macosx_11_0_arm64", "manylinux_x86_64", "manylinux_aarch64")
 """The keys under which an engine version's ready files stand, one per platform."""
 
 ROLES = ("reader", "search", "writer")
+LANGUAGES = ("en", "pl")
+"""The languages a row may be offered for: the codes of a row's ``languages``."""
 STATUS_ANSWERS = "product-path"
 """The one status with which a row may answer, and so be a default."""
 STATUSES = ("measured", STATUS_ANSWERS, "refused")
@@ -332,6 +335,8 @@ class Row:
 
     id: str
     role: str
+    languages: tuple[str, ...]
+    """The languages of the questions the row is offered for, as codes of :data:`LANGUAGES`."""
     name: str
     maker: str
     licence: str
@@ -806,6 +811,18 @@ def _hub(value: Any, path: str) -> str:
     return _formed(value, path, _HUB, "a hub name of the form owner/name")
 
 
+def _languages(value: Any, path: str) -> tuple[str, ...]:
+    """At least one code of :data:`LANGUAGES`, none twice, in the row's own order."""
+    codes = tuple(
+        _one_of(code, f"{path}[{at}]", LANGUAGES) for at, code in enumerate(_list(value, path))
+    )
+    if not codes:
+        _fail(f"{path} must name at least one language")
+    if len(set(codes)) != len(codes):
+        _fail(f"{path} must name each language once")
+    return codes
+
+
 def _row(value: Any, path: str) -> Row:
     items = _object(value, path, _keys(Row))
     licence = _licence(items["licence"], f"{path}.licence")
@@ -833,6 +850,7 @@ def _row(value: Any, path: str) -> Row:
     return Row(
         id=_formed(items["id"], f"{path}.id", _ID, "lower-case letters, digits, dots and hyphens"),
         role=_one_of(items["role"], f"{path}.role", ROLES),
+        languages=_languages(items["languages"], f"{path}.languages"),
         name=_line(items["name"], f"{path}.name"),
         maker=_line(items["maker"], f"{path}.maker"),
         licence=licence,

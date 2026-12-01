@@ -4,6 +4,7 @@
 
     python tests/data/answers/make_reference.py ROW_ID --table product --out DIR
         [--list LIST.json] [--file FILE] [--bars RIGHT,DECLINED,OPEN] [--first N]
+        [--timeout SECONDS]
 
 This is the run a row of the list of measured models is accepted on. The model
 is run by the process the app runs it in (:class:`wdva.gate.reading.ReaderProcess`,
@@ -45,6 +46,9 @@ ROW_ID is looked up in the shipped list, or in ``--list`` for a row that is
 not listed yet. FILE is the model file; left out, it is the row's file in the
 models folder. ``--first N`` puts only the first N questions and writes the
 files with ``.first-N`` in their names: a trial, never a reference.
+``--timeout`` gives each answer SECONDS instead of the check's own
+:data:`wdva.gate.check.ANSWER_SECONDS` (120), for a computer slower than the
+row's; the run's file says which was used.
 
 Exit status 0: the run was made and the bars are met. 1: a bar is missed, or
 the model's process stopped. 2: the script could not run.
@@ -157,6 +161,7 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--file", metavar="FILE")
     parser.add_argument("--bars", metavar="RIGHT,DECLINED,OPEN")
     parser.add_argument("--first", type=int, metavar="N")
+    parser.add_argument("--timeout", type=float, metavar="SECONDS")
     return parser.parse_args(argv)
 
 
@@ -247,6 +252,7 @@ def run(arguments: argparse.Namespace) -> int:
                 passages,
                 ask_without=ask_without,
                 each=each,
+                timeout=arguments.timeout,
             )
         except reading.ReaderError as error:
             stopped = error.code
@@ -313,6 +319,9 @@ def run(arguments: argparse.Namespace) -> int:
         "stopped": stopped,
         "not_put": [one.id for one in asked if not one.put],
         "cut": [one.id for one in asked if one.cut],
+        "answer_timeout_seconds": (
+            check.ANSWER_SECONDS if arguments.timeout is None else arguments.timeout
+        ),
         "decoding": {
             "max_new_tokens": row.decoding.max_new_tokens,
             "repeat_penalty": row.decoding.repeat_penalty,

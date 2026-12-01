@@ -34,6 +34,7 @@ SHIPPED: dict[str, Any] = json.loads(readers.DATA_FILE.read_text(encoding="utf-8
 ANSWERS = Path(__file__).resolve().parent / "data" / "answers"
 DEFAULT_ROW = "phi-4-mini-instruct.q4_k_m"
 SECOND_ROW = "gemma-4-e4b-it.q4_0"
+POLISH_ROW = "bielik-minitron-7b-v3.0-instruct.q4_k_m"
 """The row for a computer with 32 GB or more: its maker's own 4-bit file (decision L1)."""
 THIS_MACHINE = 16_868_675_584
 """The memory of the machine the stage was built on, as the system reports it: "16 GB"."""
@@ -316,6 +317,10 @@ REFUSED: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
     ("a layout without the question", no_user_slot, 'the slot "user"'),
     ("an unknown status", set_in("rows", 0, "status", to="listed"), "status must be one of"),
     ("an unknown role", set_in("rows", 0, "role", to="judge"), "role must be one of"),
+    ("no language", set_in("rows", 0, "languages", to=[]), "at least one language"),
+    ("an unknown language", set_in("rows", 0, "languages", to=["en", "de"]), "must be one of"),
+    ("a language twice", set_in("rows", 0, "languages", to=["pl", "pl"]), "each language once"),
+    ("languages that are no list", set_in("rows", 0, "languages", to="pl"), "must be a list"),
     (
         "the status that answers without a product-path score",
         status_without_a_product_score,
@@ -601,7 +606,7 @@ def test_the_default_row_names_its_tokens_and_its_file() -> None:
 
 def test_the_second_row_names_its_tokens_and_its_file() -> None:
     """Decision L1: the row for 32 GB or more, as it was proved on its file."""
-    assert [row.id for row in readers.load().rows] == [DEFAULT_ROW, SECOND_ROW]
+    assert [row.id for row in readers.load().rows] == [DEFAULT_ROW, SECOND_ROW, POLISH_ROW]
     row, default = readers.row_by_id(SECOND_ROW), readers.row_by_id(DEFAULT_ROW)
     assert row is not None
     assert default is not None
@@ -1198,8 +1203,10 @@ def both_marked(**marks: tuple[int, int, int]) -> Readers:
         {{"default": DEFAULT_ROW, "second": SECOND_ROW}[key]: to for key, to in marks.items()}
     )
     data = shipped()
-    assert [row["id"] for row in data["rows"]] == list(counts)
+    assert [row["id"] for row in data["rows"]] == [*counts, POLISH_ROW]
     for row in data["rows"]:
+        if row["id"] not in counts:
+            continue
         row["scores"] = [score for score in row["scores"] if not score["product_path"]]
         row["scores"].append(product_score(*counts[row["id"]]))
         row["status"] = "product-path"
@@ -1209,7 +1216,7 @@ def both_marked(**marks: tuple[int, int, int]) -> Readers:
 def test_the_two_listed_rows_are_chosen_by_memory_once_both_are_marked() -> None:
     """Decision L1: the second row from 32 GB up, the default row for 16 GB, none for 8 GB."""
     listed = both_marked()
-    default, second = listed.rows
+    default, second = listed.rows[:2]
     assert (default.id, second.id) == (DEFAULT_ROW, SECOND_ROW)
     assert [chosen(listed, gib) for gib in (4, 8, 15, 16, 24, 29.9, 30, 32, 64, 128)] == [
         None,
@@ -1264,7 +1271,7 @@ def test_the_marks_decide_between_the_two_listed_rows_and_not_their_size() -> No
 def test_either_listed_row_can_be_asked_for_by_its_id_where_it_fits() -> None:
     """Decision L4.3, for the list as it ships and as it stands once both rows are marked."""
     for listed in (readers.load(), both_marked()):
-        default, second = listed.rows
+        default, second = listed.rows[:2]
         # The larger row on a computer it fits; the smaller one also on a large computer.
         assert readers.choose(32 * GIB, reader=SECOND_ROW, readers=listed) is second
         assert readers.choose(128 * GIB, reader=SECOND_ROW, readers=listed) is second
@@ -1381,8 +1388,12 @@ def test_the_shipped_list_has_a_default_for_16_gb_and_for_32_gb() -> None:
         assert row.role == "reader"
         assert readers.may_answer(row)
     assert readers.choose(THIS_MACHINE) is not None
-    first, second = readers.load().rows
+    first, second, polish = readers.load().rows
     assert (first.id, second.id) == ("phi-4-mini-instruct.q4_k_m", "gemma-4-e4b-it.q4_0")
+    # The Polish row is measured and not yet marked through the product's path: it answers nothing.
+    assert polish.id == POLISH_ROW
+    assert polish.status == "measured"
+    assert not readers.may_answer(polish)
     assert readers.choose(8 * GIB) is None
     assert readers.choose(16 * GIB) is first
     assert readers.choose(24 * GIB) is first
@@ -1391,3 +1402,48 @@ def test_the_shipped_list_has_a_default_for_16_gb_and_for_32_gb() -> None:
     # With the second row set aside (a check that measured too much for it), the first again.
     assert readers.choose(32 * GIB, without=(second.id,)) is first
     assert [row.status for row in (first, second)] == [readers.STATUS_ANSWERS] * 2
+
+
+def test_each_row_names_the_languages_it_is_offered_for() -> None:
+    listed = readers.load()
+    assert readers.LANGUAGES == ("en", "pl")
+    for row in listed.rows:
+        assert row.languages, row.id
+        assert set(row.languages) <= set(readers.LANGUAGES), row.id
+        assert row.as_dict()["languages"] == list(row.languages)
+
+
+def test_the_polish_row_names_its_tokens_and_its_file() -> None:
+    """Decision P1: Bielik-Minitron, its maker's 4-bit file, as it was proved on that file."""
+    row = readers.row_by_id(POLISH_ROW)
+    assert row is not None
+    assert row.role == "reader"
+    assert row.languages == ("pl",)
+    assert row.status == "measured"
+    assert row.file.hub == "speakleash/Bielik-Minitron-7B-v3.0-Instruct-GGUF"
+    assert row.file.revision == "2d8c947d590de1602ca60c73939822a2e7d55b23"
+    assert row.file.name == "minitron-Bielik-7B-v3.0-Instruct-GGUF.Q4_K_M.gguf"
+    assert row.file.bytes == 4_501_556_256
+    assert row.file.sha256 == "0c1475426645924970b9ed1383df1ce89c47b991e7b78ce9a12d3fde94455b16"
+    assert row.by_its_maker
+    # The file has 131 control tokens, and none user-defined, unknown or unused. Every one is
+    # the tokenizer's start, end or unknown token, a ChatML turn marker, a function-call marker
+    # or a reserved slot (<|control_6|> to <|control_128|>), so none is text.
+    ids = {text: ident for ident, text in row.tokens.markers}
+    assert len(row.tokens.markers) == 131
+    assert row.tokens.text == ()
+    assert {name: ids[name] for name in ("<unk>", "<s>", "</s>", "<|im_start|>", "<|im_end|>")} == {
+        "<unk>": 0,
+        "<s>": 1,
+        "</s>": 2,
+        "<|im_start|>": 32000,
+        "<|im_end|>": 32001,
+    }
+    assert [ids[f"<|control_{n}|>"] for n in (6, 128)] == [32005, 32127]
+    # The file's own template: ChatML after the start token, no thinking switch, no trim.
+    assert row.prompt.layout[0] == ("marker", "<s>")
+    assert row.prompt.user_form == "passages-then-question-1"
+    assert row.prompt.thinking.kind == "none"
+    assert row.prompt.ends == ("<|im_end|>", "</s>")
+    # Decision P2.6: a limit of its own, so that its answers are not cut short.
+    assert row.decoding.max_new_tokens == 160
