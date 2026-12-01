@@ -15,6 +15,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -462,8 +463,16 @@ def test_the_limits_the_child_sets_on_itself(start: Start) -> None:
     assert ask(reader, "hello")["text"] == "hello world"
     assert limits(reader)["Max file size"] == ["0", "0"]
     assert limits(reader)["Max core file size"] == ["0", "0"]
-    assert os.readlink(f"/proc/{reader.pid}/fd/1") == os.devnull
-    assert os.readlink(f"/proc/{reader.pid}/fd/2") == os.devnull
+    if os.geteuid() == 0:
+        assert os.readlink(f"/proc/{reader.pid}/fd/1") == os.devnull
+        assert os.readlink(f"/proc/{reader.pid}/fd/2") == os.devnull
+    else:
+        # The child made itself non-dumpable: its descriptors are root's to see, not those
+        # of its own user. That standard output goes to the null device is then seen in
+        # the trace (test_under_a_trace_the_child_opens_no_socket_and_writes_no_file).
+        assert os.stat(f"/proc/{reader.pid}/fd").st_uid == 0
+        with pytest.raises(PermissionError):
+            os.readlink(f"/proc/{reader.pid}/fd/1")
 
     free = start(file_limit=False)
     assert free.info()["file_limit"] is False
@@ -571,16 +580,29 @@ CALL = re.compile(r"^(\d+)\s+(\w+)\(")
 
 
 def tracer(folder: Path) -> list[str]:
-    """The command that traces a child into ``folder / "trace"``, or a skip where it cannot."""
+    """The command that traces a child into ``folder / "trace"``, or a skip where it cannot.
+
+    The child makes itself non-dumpable before it reads a request. From then on a
+    tracer of the child's own user sees no more than numbers: neither the names of
+    the descriptors nor the paths that are opened. So where this test does not run
+    as root, the tracer is root, through ``sudo`` without a password, and the child
+    still runs as this user (``strace -u``).
+    """
     strace = shutil.which("strace")
     if strace is None:
         pytest.skip("strace is not installed here")
     command = [strace, "-f", "-qq", "-y", "-o", str(folder / "trace"), "-e", f"trace={TRACED}"]
+    if os.geteuid() != 0:
+        sudo = shutil.which("sudo")
+        if sudo is None:
+            pytest.skip("a non-dumpable child is traced by root, and sudo is not installed here")
+        user = pwd.getpwuid(os.geteuid()).pw_name
+        command = [sudo, "-n", "--preserve-env", strace, "-u", user, *command[1:]]
     tried = subprocess.run(
         [*command, sys.executable, "-c", "pass"], capture_output=True, check=False
     )
     if tried.returncode != 0:
-        pytest.skip("strace cannot trace a process here")
+        pytest.skip("strace cannot trace a process here, or not as root")
     return command
 
 
@@ -629,6 +651,11 @@ def test_under_a_trace_the_child_opens_no_socket_and_writes_no_file(
     for_writing = [line for line in opened if FOR_WRITING.search(line)]
     assert {line.split('"')[1] for line in for_writing} == {os.devnull}
     own = next(i for i, (_, line) in enumerate(calls) if f'"{os.devnull}", O_WRONLY' in line)
+    pointed = next(line for name, line in calls[own:] if name in ("dup2", "dup3"))
+    assert re.fullmatch(
+        rf"\d+\s+dup[23]\(\d+<{os.devnull}>, 1<pipe:\[\d+\]>.*\)\s+=\s+1<{os.devnull}>",
+        pointed,
+    ), pointed
     assert not STARTING_CALLS & {name for name, _ in calls[own:]}
     assert [line for _, line in calls[own + 1 :] if line in for_writing] == []
     # Every write is a reply, on the one pipe to the parent.

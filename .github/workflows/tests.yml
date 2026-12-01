@@ -291,6 +291,17 @@ jobs:
           tests/test_gate_setup.py
           tests/test_gate_benchdata.py
           tests/test_fetch.py
+      # The trace of the model's process needs a tracer that is root (the process
+      # makes itself non-dumpable), so as the runner's user it goes through sudo.
+      # A skip there would leave the trace unshown, so here a skip fails.
+      - name: Show that the trace of the model's process ran and was not skipped
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          pytest -rs tests/test_gate_reader_engine.py -k under_a_trace | tee trace-test.txt
+          if grep -q "skipped" trace-test.txt; then
+            echo "the trace of the model's process was skipped"
+            exit 1
+          fi
       # A skip of that one test (the site answered with an error, or no network)
       # would leave the Mac's certificates unshown, so here a skip fails.
       - name: Show that the header request went out and was not skipped
