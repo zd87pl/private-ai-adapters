@@ -410,7 +410,8 @@ questions in Polish, a model offered for Polish fits this Mac as well. Without i
 above answers them." and "Download it too? [y/N]". Anything but `y` downloads nothing more, and
 the model above answers Polish questions too. Today no such model may answer yet, so the
 question is not asked: [Questions in Polish](#questions-in-polish) says why. `--reader` still
-names one model and asks about that one alone; `--yes` answers this question with yes as well.
+names one model and asks about that one alone. `--yes` answers this question with no, so a
+scripted setup fetches nothing more; `--with-polish` fetches that model without asking.
 
 The model file lies in a folder of its own, `~/Library/Application Support/locktender-models`,
 outside the folder of every vault. It is a public file and is not sealed; it holds nothing of
@@ -549,14 +550,15 @@ fetches and checks it by hand, on a Mac where it fits.
 
 **If you say yes to Bielik at setup, it answers your Polish questions.** Once it is set to answer,
 `wdva gate setup` offers it on a Mac where it fits as a second question, after the model for
-English, and its answer is no unless you type y. If its file is in the
-models folder, fits your Mac and may answer, every Polish question goes to it, and every English
-question to the model for English, even though the list's rule for English would keep the model
-for English on Polish questions too. That is your choice, and it has a measured cost: on the
-second set of Polish questions below it gave 5 wrong or invented answers where gemma-4-E4B-it gave
-1, and on a processor without a graphics processor it was three to four times slower; on the 90
-questions of the test its answers measured as well as the others'. Say no, or remove its file
-from the models folder, and the model for English answers Polish questions again.
+English, and its answer is no unless you type y (or give `--with-polish`; `--yes` alone leaves it
+out). Where its file is in the models folder, it fits your Mac and it may answer, every Polish
+question goes to it and every English question to the model for English, even where the list's rule
+of marks alone would keep the model for English on Polish questions as well. That is your choice,
+and it has a measured cost: on the second set of Polish questions below it gave 5 wrong or invented
+answers where gemma-4-E4B-it gave 1, and on a processor without a graphics processor it was three
+to four times slower; on the 90 questions of the test its answers measured as well as the others'.
+Say no, or remove its file from the models folder, and the model for English answers Polish
+questions again.
 
 **It is offered because it is made for Polish, not because it measured better.** On the 24
 Polish questions of the test with an answer, its stored run was marked right on 16, against 13
@@ -2480,16 +2482,17 @@ will fetch and from where, and asks first. It is the only command of the package
 | `--from FILE` | Take the model file from `FILE` instead of downloading it. The file is copied, and accepted only when its size and SHA-256 are on the list. |
 | `--verify` | Only hash the model file that is there and say whether it is the measured one. Installs and fetches nothing. |
 | `--no-model` | Stop after the engine; fetch no model file. |
-| `--yes` | Answer yes to both questions. For scripts. |
+| `--yes` | Answer yes to the questions about the engine and the model, and no to the one about a model of its own for Polish. For scripts. |
+| `--with-polish` | Also fetch the model of its own for questions in Polish, without asking, where one fits this computer and may answer; otherwise say that none does. Not taken with `--reader`. |
 | `--reader ID` | Take another model of the list, by its id, instead of the one chosen for this computer's memory. It must fit this computer's memory. On a computer that does not say how much memory it has, the command warns that the model was held against no budget. |
 
-`--from`, `--verify` and `--no-model` exclude each other. The ids are `phi-4-mini-instruct.q4_k_m`
+`--from`, `--verify`, `--no-model` and `--with-polish` exclude each other. The ids are `phi-4-mini-instruct.q4_k_m`
 and `gemma-4-e4b-it.q4_0`. The command ends with 0 when answers are set up (or, with
 `--verify`, when the file is the measured one); with 1 when you answered no, the installer or
 the download failed, the file you handed over is not on the list, or the model failed its test
 question; with 2 when answers are not offered on this computer, no installer can be run, no
-measured model fits its memory, the id is not on the list, or `--verify` found no file or
-another file.
+measured model fits its memory, the id is not on the list, `--with-polish` was given with
+`--reader`, or `--verify` found no file or another file.
 
 ```bash
 wdva gate setup
@@ -2497,6 +2500,7 @@ wdva gate setup --from ~/Downloads/gemma-4-E4B_q4_0-it.gguf
 wdva gate setup --verify
 wdva gate setup --reader phi-4-mini-instruct.q4_k_m
 wdva gate setup --yes --no-model
+wdva gate setup --yes --with-polish
 ```
 
 **`wdva gate check`** asks the model 30 fixed questions about invented documents that ship with

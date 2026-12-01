@@ -210,11 +210,18 @@ def test_the_options_of_the_two_commands() -> None:
     both = parser.parse_args(["gate", "setup", "--yes", "--no-model"])
     assert (both.yes, both.no_model) == (True, True)
     assert parser.parse_args(["gate", "setup", "--reader", "a.row", "--yes"]).reader == "a.row"
+    assert plain.with_polish is False
+    polish = parser.parse_args(["gate", "setup", "--yes", "--with-polish"])
+    assert (polish.yes, polish.with_polish) == (True, True)
     assert parser.parse_args(["gate", "check", "--full"]).full is True
     refused = [
         ["setup", "--from", "F", "--verify"],
         ["setup", "--verify", "--no-model"],
         ["setup", "--from", "F", "--no-model"],
+        ["setup", "--with-polish", "--verify"],
+        ["setup", "--with-polish", "--no-model"],
+        ["setup", "--with-polish", "--from", "F"],
+        ["check", "--with-polish"],
         ["setup", "--store", "/v"],  # neither command opens a vault
         ["check", "--store", "/v"],
         ["setup", "--ver"],  # no abbreviation
@@ -1054,7 +1061,17 @@ def test_the_command_hands_on_the_real_download_and_asked_no_connects_nowhere(
     assert out.endswith("Download now? [y/N] Nothing was downloaded.\n")
     assert handed["download"] is fetch.download
     assert handed["errors"] is fetch.FetchError
-    assert set(handed) == {"download", "errors", "source", "verify", "yes", "no_model", "reader"}
+    assert set(handed) == {
+        "download",
+        "errors",
+        "source",
+        "verify",
+        "yes",
+        "no_model",
+        "reader",
+        "with_polish",
+    }
+    assert handed["with_polish"] is False
     assert not modelstore.check_json_path().parent.exists()
 
 
@@ -1276,12 +1293,55 @@ def test_a_named_row_or_a_brought_file_gets_no_second_question(scene: Scene) -> 
     assert console.asked == []
 
 
-def test_yes_answers_the_second_question_too(scene: Scene) -> None:
+def test_yes_leaves_the_second_question_at_no(scene: Scene) -> None:
+    """Decision R3: --yes answers the questions about the engine and the first model; the
+    second question's answer is no unless --with-polish is given, so a scripted setup of a
+    Mac that only wants English fetches nothing more."""
     polish = with_polish(scene)
     console, fetcher = Console(), Fetcher()
     assert setup(scene, console, fetcher=fetcher, yes=True) == 0
     assert console.asked == []
+    assert [call["dest"] for call in fetcher.calls] == [modelstore.file_path(scene.row)]
+    assert console.said[-1] == (
+        "Nothing more was downloaded. Questions in Polish are answered by the model above."
+    )
+    assert modelstore.state(polish) == modelstore.MISSING
+
+
+@pytest.mark.parametrize("yes", [True, False])
+def test_with_polish_fetches_the_polish_row_without_the_second_question(
+    scene: Scene, yes: bool
+) -> None:
+    polish = with_polish(scene)
+    console, fetcher = Console() if yes else Console("y"), Fetcher()
+    assert setup(scene, console, fetcher=fetcher, yes=yes, with_polish=True) == 0
+    assert console.asked == ([] if yes else [modelsetup.MODEL_QUESTION])
     assert [call["dest"] for call in fetcher.calls] == [
         modelstore.file_path(scene.row),
         modelstore.file_path(polish),
     ]
+    assert modelsetup.SECOND_INTRO.format(language="Polish", word="computer") in console.said
+    held = check.load_saved()
+    assert held is not None
+    assert [one["row"] for one in held["selftest"]["other_rows"]] == [polish.id]
+
+
+def test_with_polish_where_no_row_of_its_own_for_polish_fits_says_so(scene: Scene) -> None:
+    """The shipped list's case today, or a computer the Polish row does not fit."""
+    console, fetcher = Console(), Fetcher()
+    assert setup(scene, console, fetcher=fetcher, yes=True, with_polish=True) == 0
+    assert [call["dest"] for call in fetcher.calls] == [modelstore.file_path(scene.row)]
+    assert console.said[-1] == modelsetup.NO_SECOND.format(language="Polish")
+    assert console.said[-1] == (
+        "No model of its own for questions in Polish fits this computer. "
+        "Questions in Polish are answered by the model above."
+    )
+
+
+def test_with_polish_is_not_taken_with_a_named_row(scene: Scene) -> None:
+    with_polish(scene)
+    console, fetcher = Console(), Fetcher()
+    code = setup(scene, console, fetcher=fetcher, reader=scene.row.id, with_polish=True)
+    assert code == 2
+    assert console.said == [modelsetup.WITH_POLISH_NAMED]
+    assert (console.asked, fetcher.calls) == ([], [])

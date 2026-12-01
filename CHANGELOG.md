@@ -155,7 +155,8 @@ changes only when the bytes on disk do.
   words. One model runs at a time: a question in the other language ends the
   loaded model's process and waits until it is gone before the other starts,
   and the box says "Loading the model…" meanwhile. `wdva gate setup` offers a
-  model of its own for Polish as a second `[y/N]` question where one fits;
+  model of its own for Polish as a second `[y/N]` question where one fits
+  (`--yes` answers it with no, `--with-polish` fetches it without asking);
   `wdva gate check` checks every model whose file is in the models folder, each
   on the questions of its languages. Settings lists each model with the
   language of its questions, and the card's foot names the model that

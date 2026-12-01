@@ -94,6 +94,7 @@ def _cmd_setup(args: argparse.Namespace) -> int:
         yes=args.yes,
         no_model=args.no_model,
         reader=args.reader,
+        with_polish=args.with_polish,
     )
 
 
@@ -206,6 +207,12 @@ def add_gate_parser(subparsers: _SubParsers) -> None:
     )
     how.add_argument(
         "--no-model", action="store_true", help="stop after the engine; fetch no model file"
+    )
+    how.add_argument(
+        "--with-polish",
+        action="store_true",
+        help="also fetch the model for questions in Polish where one of its own fits, "
+        "without asking (--yes alone leaves it out)",
     )
     p.add_argument("--yes", action="store_true", help="answer yes to the questions")
     p.add_argument("--reader", metavar="ID", default=None, help=reader_help)

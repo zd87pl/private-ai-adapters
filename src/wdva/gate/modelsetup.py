@@ -32,7 +32,7 @@ from wdva.gate import brand, check, enginesetup, modelstore, readers, reading
 from wdva.gate.check import Machine
 from wdva.gate.enginesetup import Command, InstalledEngine, InstallResult
 from wdva.gate.errors import GateError
-from wdva.gate.language import ENGLISH
+from wdva.gate.language import ENGLISH, POLISH
 from wdva.gate.modelstore import ModelStoreError
 from wdva.gate.readers import Readers, Row
 
@@ -51,12 +51,14 @@ __all__ = [
     "NOT_ON_LIST",
     "NO_FIT",
     "NO_MEMORY",
+    "NO_SECOND",
     "ON_GPU",
     "RUN_CHECK",
     "SECOND_INTRO",
     "SECOND_NOT",
     "SECOND_QUESTION",
     "SECOND_THERE",
+    "WITH_POLISH_NAMED",
     "Download",
     "Install",
     "engine_block",
@@ -112,6 +114,11 @@ SECOND_INTRO = (
 SECOND_QUESTION = "Download it too? [y/N] "
 SECOND_NOT = "Nothing more was downloaded. Questions in {language} are answered by the model above."
 SECOND_THERE = "The model for questions in {language} is there too: {name}."
+NO_SECOND = (
+    "No model of its own for questions in {language} fits this computer. "
+    "Questions in {language} are answered by the model above."
+)
+WITH_POLISH_NAMED = "--with-polish is not taken with --reader, which names one model."
 
 FETCH_SENTENCES = {
     "stopped": "The download stopped: {reason}. Run the command again to continue.",
@@ -473,6 +480,7 @@ def run(
     yes: bool = False,
     no_model: bool = False,
     reader: str | None = None,
+    with_polish: bool = False,
     question: Question | None = None,
     say: Say = print,
     install: Install = enginesetup.install,
@@ -487,10 +495,15 @@ def run(
     asked), ``say`` (where lines go), ``listed`` and ``machine``.
 
     ``source`` is a file the owner brought (``--from``), ``verify`` only hashes
-    the model file that is there, ``yes`` answers every question with yes (also the one
-    about a model for another language),
-    ``no_model`` stops after the engine, ``reader`` names a row by its id.
+    the model file that is there, ``yes`` answers the questions about the engine and
+    the first model with yes and the one about a model for Polish with no
+    (decision R3), ``with_polish`` fetches that model without asking (it is not
+    taken with ``reader``), ``no_model`` stops after the engine, ``reader`` names
+    a row by its id.
     """
+    if with_polish and reader is not None:
+        say(WITH_POLISH_NAMED)
+        return EXIT_NOT_READY
     listed = readers.load() if listed is None else listed
     machine = Machine.here() if machine is None else machine
     question = input if question is None else question
@@ -562,7 +575,8 @@ def run(
     say(ON_GPU.format(word=machine.word) if found.on_gpu else RUN_CHECK)
     if reader is not None or source is not None:
         return EXIT_DONE  # --reader names one row, and --from brings one file
-    for code, second in _second_rows(listed, machine, row):
+    seconds = _second_rows(listed, machine, row)
+    for code, second in seconds:
         stop = _second_step(
             second,
             code,
@@ -572,11 +586,14 @@ def run(
             download=download,
             errors=errors,
             yes=yes,
+            wanted=with_polish and code == POLISH,
             question=question,
             say=say,
         )
         if stop is not None:
             return stop
+    if with_polish and POLISH not in [code for code, _ in seconds]:
+        say(NO_SECOND.format(language=check.LANGUAGE_WORDS.get(POLISH, POLISH)))
     return EXIT_DONE
 
 
@@ -602,13 +619,16 @@ def _second_step(
     download: Download,
     errors: type[Exception],
     yes: bool,
+    wanted: bool,
     question: Question,
     say: Say,
 ) -> int | None:
     """Offer the row for one more language as a question of its own (decision P2.5).
 
     A computer that only wants English downloads nothing more: the question
-    is ``[y/N]``. An exit code to stop with, or ``None``.
+    is ``[y/N]``, and ``yes`` answers it with no (decision R3). ``wanted``
+    (``--with-polish``) fetches it without asking. An exit code to stop with,
+    or ``None``.
     """
     language = check.LANGUAGE_WORDS.get(code, code)
     state = modelstore.state(row)
@@ -623,7 +643,7 @@ def _second_step(
         counts[-1] += f" {NOT_SMALL_MAC}"
     for line in _row_lines(row, counts):
         say(line)
-    if not _yes(SECOND_QUESTION, yes=yes, question=question):
+    if not wanted and (yes or not _yes(SECOND_QUESTION, yes=False, question=question)):
         say(SECOND_NOT.format(language=language))
         return None
     stop = _fetch(row, download, errors, say, _Bar(sys.stdout, minutes=True))
