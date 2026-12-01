@@ -411,7 +411,11 @@ above answers them." and "Download it too? [y/N]". Anything but `y` downloads no
 the model above answers Polish questions too. Today no such model may answer yet, so the
 question is not asked: [Questions in Polish](#questions-in-polish) says why. `--reader` still
 names one model and asks about that one alone. `--yes` answers this question with no, so a
-scripted setup fetches nothing more; `--with-polish` fetches that model without asking.
+scripted setup fetches nothing more; `--with-polish` fetches that model without asking. Where a
+saved `wdva gate check` found that model needs more memory than this Mac may give it, it is
+neither offered nor fetched, as the app would never use it. Where `--with-polish` fetches nothing,
+it says why (no such model fits, or the one that fits is not set to answer yet) and the command
+ends with 2.
 
 The model file lies in a folder of its own, `~/Library/Application Support/locktender-models`,
 outside the folder of every vault. It is a public file and is not sealed; it holds nothing of
@@ -2485,7 +2489,7 @@ will fetch and from where, and asks first. It is the only command of the package
 | `--verify` | Only hash the model files that are there and say of each whether it is the measured one: the chosen model's, then every other model's in the models folder that `wdva gate check` would check, each under its own heading. With `--reader`, that model's alone. Installs and fetches nothing. |
 | `--no-model` | Stop after the engine; fetch no model file. |
 | `--yes` | Answer yes to the questions about the engine and the model, and no to the one about a model of its own for Polish. For scripts. |
-| `--with-polish` | Also fetch the model of its own for questions in Polish, without asking, where one fits this computer and may answer; otherwise say that none does. Not taken with `--reader`. |
+| `--with-polish` | Also fetch the model of its own for questions in Polish, without asking, where one fits this computer and may answer; otherwise say why none was fetched (none fits, or the one that fits is not set to answer yet) and end with 2. Not taken with `--reader`. |
 | `--reader ID` | Take another model of the list, by its id, instead of the one chosen for this computer's memory. It must fit this computer's memory. On a computer that does not say how much memory it has, the command warns that the model was held against no budget. |
 
 `--from`, `--verify`, `--no-model` and `--with-polish` exclude each other. The ids are
@@ -2494,7 +2498,8 @@ set up (or, with `--verify`, when every file it hashed is the measured one); wit
 the download failed, the file you handed over is not on the list, or the model failed its test
 question; with 2 when answers are not offered on this computer, no installer can be run, no
 measured model fits its memory, the id is not on the list, `--with-polish` was given with
-`--reader`, or `--verify` found no file or another file for one of the models.
+`--reader` or fetched no model for Polish, or `--verify` found no file or another file for one
+of the models.
 
 ```bash
 wdva gate setup

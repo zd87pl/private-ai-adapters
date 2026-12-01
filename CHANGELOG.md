@@ -156,7 +156,9 @@ changes only when the bytes on disk do.
   loaded model's process and waits until it is gone before the other starts,
   and the box says "Loading the model…" meanwhile. `wdva gate setup` offers a
   model of its own for Polish as a second `[y/N]` question where one fits
-  (`--yes` answers it with no, `--with-polish` fetches it without asking),
+  (`--yes` answers it with no, `--with-polish` fetches it without asking, or
+  says why nothing was fetched and ends with 2; a model a saved check found
+  too large for the computer is neither offered nor fetched),
   and `wdva gate setup --verify` hashes every model's file that the check
   would check;
   `wdva gate check` checks every model whose file is in the models folder, each

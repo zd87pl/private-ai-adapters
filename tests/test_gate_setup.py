@@ -1380,15 +1380,118 @@ def test_with_polish_fetches_the_polish_row_without_the_second_question(
 
 
 def test_with_polish_where_no_row_of_its_own_for_polish_fits_says_so(scene: Scene) -> None:
-    """The shipped list's case today, or a computer the Polish row does not fit."""
+    """A list without a row of its own for Polish, or a computer the Polish row does not fit.
+
+    The model for English is set up, but what was asked for did not come: the
+    command does not end as done (exit 2), so a script can tell."""
     console, fetcher = Console(), Fetcher()
-    assert setup(scene, console, fetcher=fetcher, yes=True, with_polish=True) == 0
+    assert setup(scene, console, fetcher=fetcher, yes=True, with_polish=True) == 2
     assert [call["dest"] for call in fetcher.calls] == [modelstore.file_path(scene.row)]
     assert console.said[-1] == modelsetup.NO_SECOND.format(language="Polish")
     assert console.said[-1] == (
         "No model of its own for questions in Polish fits this computer. "
         "Questions in Polish are answered by the model above."
     )
+
+
+def test_with_polish_says_a_fitting_row_is_not_set_to_answer_yet(scene: Scene) -> None:
+    """The shipped list's case today: Bielik fits a 32 GB computer but is "measured".
+
+    The owner is told that, not that it does not fit; nothing is fetched for
+    it and the command ends with 2."""
+    scene.listed = made_up_list(polish="measured")
+    scene.row = scene.listed.rows[0]
+    polish = readers.row_by_id("made-up.polish", readers=scene.listed)
+    assert polish is not None
+    assert readers.fits(polish, scene.machine.memory_bytes, scene.listed.budget_gb, None)
+    assert not readers.may_answer(polish)
+    console, fetcher = Console(), Fetcher()
+    assert setup(scene, console, fetcher=fetcher, yes=True, with_polish=True) == 2
+    assert [call["dest"] for call in fetcher.calls] == [modelstore.file_path(scene.row)]
+    assert console.said[-1] == modelsetup.NOT_YET_SECOND.format(language="Polish", name="Polski")
+    assert console.said[-1] == (
+        "The model of its own for questions in Polish, Polski, fits this computer but is not set "
+        "to answer yet, so it was not downloaded. "
+        "Questions in Polish are answered by the model above."
+    )
+    assert "fits this computer. " not in console.said[-1]
+
+
+def test_a_row_not_set_to_answer_is_said_to_fit_only_where_it_fits(scene: Scene) -> None:
+    """A row that may not answer, on a computer its memory does not fit, or that a check
+    found too large here: the sentence that says it fits is not chosen."""
+    listed = made_up_list(polish="measured")
+    polish = readers.row_by_id("made-up.polish", readers=listed)
+    assert polish is not None
+    assert modelsetup._not_yet_answering(listed, scene.machine, "pl", ()) == polish
+    assert modelsetup._not_yet_answering(listed, scene.machine, "pl", (polish.id,)) is None
+    nowhere = dataclasses.replace(scene.machine, memory_bytes=0)
+    assert modelsetup._not_yet_answering(listed, nowhere, "pl", ()) is None
+    # A row that may answer is not one that waits.
+    assert (
+        modelsetup._not_yet_answering(made_up_list(polish="product-path"), scene.machine, "pl", ())
+        is None
+    )
+
+
+def saved_check_found_too_large(scene: Scene, row: Row) -> None:
+    """A check on this computer, with this engine and file, found ``row`` over its budget."""
+    modelstore.ensure_dir()
+    assert check.save(
+        "check",
+        {
+            "date": "2026-11-27T10:00:00Z",
+            "engine": {"version": VERSION, "gpu_build": True, "as_measured": True},
+            "row": scene.row.id,
+            "file_sha256": scene.row.file.sha256,
+            "memory": {"fits_this": True},
+            "verdict": {"line": "PASSED on this computer.", "code": 0},
+            "other_rows": [
+                {
+                    "row": row.id,
+                    "file_sha256": row.file.sha256,
+                    "engine": {"version": VERSION},
+                    "memory": {"fits_this": False},
+                    "verdict": {"code": 1},
+                }
+            ],
+        },
+    )
+
+
+@pytest.mark.parametrize("with_flag", [True, False])
+def test_a_polish_row_a_check_found_too_large_here_is_neither_fetched_nor_offered(
+    scene: Scene, with_flag: bool
+) -> None:
+    """The app leaves such a row out (``answering.facts``), so the setup fetches no file for it."""
+    polish = with_polish(scene)
+    saved_check_found_too_large(scene, polish)
+    console, fetcher = (Console(), Fetcher()) if with_flag else (Console("y", "y"), Fetcher())
+    code = setup(scene, console, fetcher=fetcher, yes=with_flag, with_polish=with_flag)
+    assert [call["dest"] for call in fetcher.calls] == [modelstore.file_path(scene.row)]
+    assert modelsetup.SECOND_QUESTION not in console.asked
+    if with_flag:
+        assert code == 2
+        assert console.said[-1] == modelsetup.NO_SECOND.format(language="Polish")
+    else:
+        assert code == 0
+
+
+def test_a_check_of_another_engine_or_file_does_not_keep_the_polish_row_out(scene: Scene) -> None:
+    polish = with_polish(scene)
+    for changed in ({"file_sha256": "ef" * 32}, {"engine": {"version": "0.0.1"}}):
+        saved_check_found_too_large(scene, dataclasses.replace(polish))
+        held = check.load_saved()
+        assert held is not None
+        part = copy.deepcopy(dict(held["check"]))
+        part["other_rows"][0].update(changed)
+        assert check.save("check", part)
+        assert check.found_too_large(part, scene.listed, VERSION) == []
+    assert check.found_too_large({}, scene.listed, VERSION) == []
+    saved_check_found_too_large(scene, polish)
+    held = check.load_saved()
+    assert held is not None
+    assert check.found_too_large(held["check"], scene.listed, VERSION) == [polish.id]
 
 
 def test_with_polish_is_not_taken_with_a_named_row(scene: Scene) -> None:

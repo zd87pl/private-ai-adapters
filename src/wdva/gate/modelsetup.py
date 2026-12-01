@@ -24,7 +24,7 @@ from __future__ import annotations
 import os
 import sys
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -49,6 +49,7 @@ __all__ = [
     "NOT_MEASURED",
     "NOT_OFFERED",
     "NOT_ON_LIST",
+    "NOT_YET_SECOND",
     "NO_FIT",
     "NO_MEMORY",
     "NO_SECOND",
@@ -116,6 +117,11 @@ SECOND_NOT = "Nothing more was downloaded. Questions in {language} are answered 
 SECOND_THERE = "The model for questions in {language} is there too: {name}."
 NO_SECOND = (
     "No model of its own for questions in {language} fits this computer. "
+    "Questions in {language} are answered by the model above."
+)
+NOT_YET_SECOND = (
+    "The model of its own for questions in {language}, {name}, fits this computer but is not "
+    "set to answer yet, so it was not downloaded. "
     "Questions in {language} are answered by the model above."
 )
 WITH_POLISH_NAMED = "--with-polish is not taken with --reader, which names one model."
@@ -576,7 +582,12 @@ def run(
     say(ON_GPU.format(word=machine.word) if found.on_gpu else RUN_CHECK)
     if reader is not None or source is not None:
         return EXIT_DONE  # --reader names one row, and --from brings one file
-    seconds = _second_rows(listed, machine, row)
+    saved = check.load_saved() or {}
+    checked = saved.get("check")
+    too_large = check.found_too_large(
+        checked if isinstance(checked, Mapping) else {}, listed, found.engine
+    )
+    seconds = _second_rows(listed, machine, row, too_large)
     for code, second in seconds:
         stop = _second_step(
             second,
@@ -594,7 +605,14 @@ def run(
         if stop is not None:
             return stop
     if with_polish and POLISH not in [code for code, _ in seconds]:
-        say(NO_SECOND.format(language=check.LANGUAGE_WORDS.get(POLISH, POLISH)))
+        # Asked for Polish and nothing for Polish came: say why, and do not end as done.
+        language = check.LANGUAGE_WORDS.get(POLISH, POLISH)
+        waiting = _not_yet_answering(listed, machine, POLISH, too_large)
+        if waiting is None:
+            say(NO_SECOND.format(language=language))
+        else:
+            say(NOT_YET_SECOND.format(language=language, name=waiting.name))
+        return EXIT_NOT_READY
     return EXIT_DONE
 
 
@@ -643,16 +661,38 @@ def _languages(row: Row) -> str:
     return " and ".join(check.LANGUAGE_WORDS.get(code, code) for code in row.languages)
 
 
-def _second_rows(listed: Readers, machine: Machine, first: Row) -> list[tuple[str, Row]]:
-    """For each language but English, the row of its own that fits here, if it is another."""
+def _second_rows(
+    listed: Readers, machine: Machine, first: Row, too_large: Sequence[str] = ()
+) -> list[tuple[str, Row]]:
+    """For each language but English, the row of its own that fits here, if it is another.
+
+    ``too_large`` names the rows a saved check found need more than this
+    computer's budget: the app never answers with them, so none is offered.
+    """
     found = []
     for code in readers.LANGUAGES:
         if code == ENGLISH:
             continue
-        row = readers.choose(machine.memory_bytes, readers=listed, language=code)
+        row = readers.choose(machine.memory_bytes, readers=listed, language=code, without=too_large)
         if row is not None and row.id != first.id:
             found.append((code, row))
     return found
+
+
+def _not_yet_answering(
+    listed: Readers, machine: Machine, code: str, too_large: Sequence[str]
+) -> Row | None:
+    """A row offered for ``code`` alone that fits this computer but may not answer yet."""
+    for row in listed.rows:
+        if (
+            row.languages == (code,)
+            and row.id not in too_large
+            and readers.can_be_named(row)
+            and not readers.may_answer(row)
+            and readers.fits(row, machine.memory_bytes, listed.budget_gb, None)
+        ):
+            return row
+    return None
 
 
 def _second_step(

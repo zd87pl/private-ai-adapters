@@ -99,6 +99,7 @@ __all__ = [
     "checked_machines",
     "classify",
     "engine_report",
+    "found_too_large",
     "load_saved",
     "main",
     "named_unheld",
@@ -1801,6 +1802,34 @@ def save(part: str, found: Mapping[str, Any]) -> bool:
     except OSError:
         return False
     return True
+
+
+def found_too_large(checked: Mapping[str, Any], listed: Readers, version: str | None) -> list[str]:
+    """The rows, by id, that the saved check ``checked`` found need more than the budget here.
+
+    ``checked`` is the part ``check`` of ``check.json``: its first row and the
+    others of the same run (``other_rows``). Only a record made with the engine
+    ``version`` and about the file the list holds for the row counts. The app
+    leaves such a row out, and the setup fetches no file for it.
+    """
+    found: list[str] = []
+    records = [checked] if checked else []
+    others = checked.get("other_rows")
+    if isinstance(others, list):
+        records.extend(one for one in others if isinstance(one, Mapping))
+    for one in records:
+        row_id, engine, memory = one.get("row"), one.get("engine"), one.get("memory")
+        made_with = engine.get("version") if isinstance(engine, Mapping) else engine
+        if (
+            isinstance(row_id, str)
+            and made_with == version
+            and isinstance(memory, Mapping)
+            and memory.get("fits_this") is False
+        ):
+            measured = readers.row_by_id(row_id, readers=listed)
+            if measured is not None and measured.file.sha256 == one.get("file_sha256"):
+                found.append(row_id)
+    return found
 
 
 # ---------------------------------------------------------------------------

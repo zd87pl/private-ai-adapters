@@ -343,17 +343,7 @@ def facts(*, demo: bool) -> Facts:
     ):
         return _without("engine_not_measured", memory)
     # A check that measured more than this computer's budget for a row: it does not fit here.
-    too_large: list[str] = []
-    for one in _rows_checked(checked):
-        row_checked = one.get("row")
-        if (
-            isinstance(row_checked, str)
-            and _engine_of(one) == version
-            and _mapping(one.get("memory")).get("fits_this") is False
-        ):
-            measured = readers.row_by_id(row_checked, readers=listed)
-            if measured is not None and measured.file.sha256 == one.get("file_sha256"):
-                too_large.append(row_checked)
+    too_large = check.found_too_large(checked, listed, version)
     # The row for English questions, which is also the one for any other language that
     # has no row of its own here.
     fitting = readers.fitting(memory, without=too_large, readers=listed, language=language.ENGLISH)
