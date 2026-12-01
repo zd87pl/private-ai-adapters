@@ -436,7 +436,8 @@ PASSED on this computer, on the processor only.
 
 On a Mac the paragraphs say "this Mac", the second line of the first paragraph is meant to read
 "Graphics processor: yes, {n} of {n} layers (the engine's own report).", and the last line is
-one of these. The exit code is 0 for a pass, 1 for a failure and 2 where something is missing.
+one of these. The exit code is 0 for a pass, 1 for a failure and 2 where something is missing or
+is not the measured one.
 
 | Last line | It means | What to do |
 | --- | --- | --- |
@@ -2393,8 +2394,8 @@ the same facts to `check.json` in the models folder
 | `--reader ID` | Check another model of the list, by its id. |
 
 It ends with 0 for `PASSED`, with 1 for a `FAILED` line about loading, the graphics processor,
-the answers or the memory, and with 2 where something is missing: the engine, a model that
-fits, or the model file. Speed never fails the check; it is printed.
+the answers or the memory, and with 2 where something is missing or is not the measured one: the
+engine, a model that fits, or the model file. Speed never fails the check; it is printed.
 
 ```bash
 wdva gate check
