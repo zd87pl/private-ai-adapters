@@ -1584,3 +1584,213 @@ def test_a_polish_file_the_child_refused_leaves_polish_to_the_english_row(
     # Once the file is another, the Polish row is tried again.
     polish_file.write_bytes(b"another file")
     assert ask(unlocked, CZYNSZ)["reader"]["id"] == POLISH_ROW.id
+
+
+# -- one child at a time: the swap on a change of language (decisions P2.4 and Q6) ---------------
+
+
+class Starts:
+    """Each start of a child, with the children of this test that were alive at that moment."""
+
+    def __init__(self, answers: Answers, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.answers = answers
+        self.overlaps: list[list[int]] = []
+        start = reading.ReaderProcess.start  # the one that notes each pid
+
+        def checked(process: reading.ReaderProcess) -> None:
+            if process.pid is None:
+                alive = [pid for pid in answers.started if not gone(pid)]
+                if alive:
+                    self.overlaps.append(alive)
+            start(process)
+
+        monkeypatch.setattr(reading.ReaderProcess, "start", checked)
+
+    @property
+    def count(self) -> int:
+        return len(self.answers.started)
+
+
+@pytest.fixture
+def starts(answers: Answers, monkeypatch: pytest.MonkeyPatch) -> Starts:
+    return Starts(answers, monkeypatch)
+
+
+def slow_end(monkeypatch: pytest.MonkeyPatch, seconds: float) -> threading.Event:
+    """Ending a child takes this long, as a large model's memory may take to be given back."""
+    close = reading.ReaderProcess.close
+    ending = threading.Event()
+
+    def slowly(process: reading.ReaderProcess) -> None:
+        ending.set()
+        time.sleep(seconds)
+        close(process)
+
+    monkeypatch.setattr(reading.ReaderProcess, "close", slowly)
+    return ending
+
+
+def test_a_question_in_the_other_language_ends_the_child_before_the_next_starts(
+    unlocked: GateService, answers: Answers, starts: Starts
+) -> None:
+    with_polish(answers)
+    answers.table(
+        {"load": {"hash_seconds": 0.1}, "behaviour": {"load": {"sleep": 0.3}}, **slow(0.1)}
+    )
+    session = unlocked._session
+    assert session is not None
+    assert ask(unlocked, RENT)["reader"]["id"] == ROW.id
+    english = child_of(unlocked)
+    # The same language again: the same child, which is never said to be loading.
+    ask_id = unlocked.ask_question(question=RENT)["id"]
+    assert unlocked.ask_result(id=ask_id)["state"] == "writing"
+    assert wait(unlocked, ask_id)["kind"] == "answer"
+    assert child_of(unlocked) == english
+    # The other language: the card says "Loading the model…" as for a first question, the
+    # old child is gone, and one child runs.
+    ask_id = unlocked.ask_question(question=CZYNSZ)["id"]
+    assert unlocked.ask_result(id=ask_id)["state"] == "loading"
+    result = wait(unlocked, ask_id)
+    assert result["reader"]["id"] == POLISH_ROW.id
+    polish = child_of(unlocked)
+    assert polish != english
+    assert gone(english)
+    assert session.reader_for == (POLISH_ROW.id, str(answers.folder / POLISH_ROW.file.name))
+    # And back.
+    ask_id = unlocked.ask_question(question=RENT)["id"]
+    assert unlocked.ask_result(id=ask_id)["state"] == "loading"
+    assert wait(unlocked, ask_id)["reader"]["id"] == ROW.id
+    assert gone(polish)
+    assert starts.count == 3
+    assert starts.overlaps == []
+
+
+def test_the_old_child_is_waited_for_before_the_new_one_starts(
+    unlocked: GateService, answers: Answers, starts: Starts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_polish(answers)
+    answers.table(slow(0.0))
+    assert ask(unlocked, RENT)["kind"] == "answer"
+    english = child_of(unlocked)
+    ending = slow_end(monkeypatch, 0.8)
+    began = time.monotonic()
+    ask_id = unlocked.ask_question(question=CZYNSZ)["id"]
+    assert ending.wait(5.0)
+    # While the old one ends, nothing new is started and the page hears "loading".
+    assert starts.count == 1
+    assert unlocked.ask_result(id=ask_id)["state"] == "loading"
+    assert wait(unlocked, ask_id)["reader"]["id"] == POLISH_ROW.id
+    assert time.monotonic() - began >= 0.8
+    assert gone(english)
+    assert starts.count == 2
+    assert starts.overlaps == []
+
+
+def test_a_question_stopped_during_the_swap_starts_nothing(
+    unlocked: GateService, answers: Answers, starts: Starts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_polish(answers)
+    answers.table(slow(0.0))
+    session = unlocked._session
+    assert session is not None
+    assert ask(unlocked, RENT)["kind"] == "answer"
+    english = child_of(unlocked)
+    ending = slow_end(monkeypatch, 0.8)
+    ask_id = unlocked.ask_question(question=CZYNSZ)["id"]
+    assert ending.wait(5.0)
+    assert in_time(lambda: unlocked.ask_stop(id=ask_id), 0.5) == {}
+    with refused(404, "not_found"):
+        unlocked.ask_result(id=ask_id)
+    assert until(lambda: not workers(), 5.0)
+    assert gone(english)
+    assert starts.count == 1, "a stopped question started a model"
+    assert (session.reader, session.asking, session.asks) == (None, None, {})
+    # The next question is answered by a new child, in whichever language.
+    monkeypatch.undo()
+    with_polish(answers)
+    answers.table(slow(0.0))
+    assert ask(unlocked, CZYNSZ)["reader"]["id"] == POLISH_ROW.id
+
+
+@pytest.mark.parametrize("how", ["lock now", "the app is stopped"])
+def test_the_vault_locks_during_the_swap_without_waiting_for_the_model(
+    unlocked: GateService,
+    answers: Answers,
+    starts: Starts,
+    monkeypatch: pytest.MonkeyPatch,
+    how: str,
+) -> None:
+    with_polish(answers)
+    answers.table(slow(0.0))
+    session = unlocked._session
+    assert session is not None
+    assert ask(unlocked, RENT)["kind"] == "answer"
+    english = child_of(unlocked)
+    ending = slow_end(monkeypatch, 1.5)
+    unlocked.ask_question(question=CZYNSZ)
+    assert ending.wait(5.0)
+    began = time.monotonic()
+    if how == "lock now":
+        assert in_time(unlocked.lock, 1.0)["locked"] is True
+    else:
+        in_time(lambda: unlocked.close("interrupt"), 1.0)
+    assert time.monotonic() - began < 1.0, "the lock waited for the model"
+    assert until(lambda: not workers(), 5.0)
+    assert gone(english)
+    assert starts.count == 1, "a model was started after the lock"
+    assert (session.reader, session.asks, session.asking, session.reader_closed) == (
+        None,
+        {},
+        None,
+        True,
+    )
+
+
+def test_never_two_children_whatever_the_order_of_questions_stops_and_idle_ends(
+    unlocked: GateService,
+    answers: Answers,
+    starts: Starts,
+    gate_clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A race: questions in both languages, stops at once and a little later, an idle end."""
+    with_polish(answers)
+    answers.table(
+        {
+            "load": {"hash_seconds": 0.01},
+            "behaviour": {"load": {"sleep": 0.05}},
+            "answers": {
+                RENT: {"text": "On the third day.", "seconds": 0.05},
+                CZYNSZ: {"text": "Czynsz wynosi 1450 EUR.", "seconds": 0.05},
+            },
+        }
+    )
+    monkeypatch.setattr(answering, "IDLE_SECONDS", 0.05)
+    session = unlocked._session
+    assert session is not None
+    questions = [RENT, CZYNSZ, CZYNSZ, RENT, CZYNSZ, RENT, RENT, CZYNSZ]
+    for number in range(48):
+        if number and number % TRIAL_PER_MINUTE == 0:
+            gate_clock.advance(seconds=61)
+        question = questions[number % len(questions)]
+        try:
+            ask_id = unlocked.ask_question(question=question)["id"]
+        except Exception:  # busy: a stopped question's worker has not finished yet
+            assert until(lambda: session.asking is None, 5.0)
+            continue
+        if number % 5 == 1:
+            unlocked.ask_stop(id=ask_id)
+        elif number % 5 == 3:
+            time.sleep(0.03 * (number % 4))
+            unlocked.ask_stop(id=ask_id)
+        else:
+            result = wait(unlocked, ask_id)
+            assert result["kind"] == "answer"
+            wanted = POLISH_ROW.id if question == CZYNSZ else ROW.id
+            assert result["reader"]["id"] == wanted
+        if number % 7 == 0:
+            time.sleep(0.12)  # long enough for the idle end now and then
+        assert until(lambda: session.asking is None, 5.0)
+    assert starts.count > 10
+    assert starts.overlaps == []
+    assert until(lambda: not workers(), 5.0)
