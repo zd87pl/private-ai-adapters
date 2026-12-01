@@ -1566,8 +1566,11 @@ Mechanisms: a limit of zero bytes on written files, where it works; nothing
 kept by the app.
 
 **Holds.** Locktender writes nothing of a question, a passage or an answer
-to any file, and keeps them in memory only until the result is fetched,
-stopped or two minutes old. On Linux the model's process runs with a limit
+to any file, and keeps no reference to them after the result is fetched,
+stopped or two minutes old. The memory they took is freed but not cleared: it
+may hold them, in the app's process and in the system's swap, until it is
+reused, also after the store locks. The model's process holds them until it
+is ended, at the latest when the store locks. On Linux the model's process runs with a limit
 of zero bytes on the files it may write, and under a trace it opened no file
 for writing but the null device. `check.json` holds no text.
 
